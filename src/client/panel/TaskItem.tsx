@@ -32,14 +32,21 @@ export function TaskItem({
   onAction?: (action: 'accept' | 'delete') => void
   /** 验收批次的子任务，用于气泡里的通过数 */
   contained?: TaskRow[]
+  /** 这一行在批量模式里能不能被选；false 时勾选框画成禁用态。 */
+  pickable?: boolean
   /** 外部传入的悬停操作（详情里的批次子任务用它做通过/不通过）。 */
   actions?: React.ReactNode
 }) {
   const isAccept = variant === 'accept'
   const picking = mode !== null && mode !== undefined
+  const selectable = pickable !== false
   const icon = picking
     ? (
-      <span className={`${css.check} ${picked ? css.checkOn : ''}`}>
+      <span
+        className={`${css.check} ${picked ? css.checkOn : ''}`}
+        data-disabled={selectable ? undefined : 'true'}
+        aria-disabled={selectable ? undefined : true}
+      >
         {picked ? <IconCheck size={12} /> : null}
       </span>
     )

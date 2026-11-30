@@ -250,6 +250,7 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
                 t={t}
                 variant="dev"
                 mode={scope === 'dev' ? mode : null}
+                pickable={canPick(task.id, 'dev')}
                 picked={mode === 'delete' && scope === 'dev' ? chosen.includes(task.id) : undefined}
                 selected={pickedTask?.id === task.id}
                 onSelect={() => (mode === null ? pickTask(task) : togglePick(task.id, 'dev'))}
@@ -287,6 +288,7 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
             selected={pickedTask?.id === batch.id}
             onSelect={() => (mode === null ? pickTask(batch) : togglePick(batch.id, 'accept'))}
             mode={scope === 'accept' ? mode : null}
+            pickable={canPick(batch.id, 'accept')}
             picked={mode === 'delete' && scope === 'accept' ? chosen.includes(batch.id) : undefined}
             actions={mode === null
               ? (

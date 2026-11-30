@@ -1042,6 +1042,7 @@
 }
 
 .check {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1521,4 +1522,21 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .detailBar .barFill { transition: none; }
+}
+
+/* 批量模式下不能选的行：勾选框是禁用态（灰框 + 斜杠），不参与高亮。 */
+.check[data-disabled='true'] {
+  border-color: var(--dsw-alias-border-l2);
+  background: transparent;
+  cursor: not-allowed;
+}
+.check[data-disabled='true']::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9px;
+  height: 1px;
+  background: var(--dsw-alias-label-tertiary);
+  transform: translate(-50%, -50%) rotate(-45deg);
 }
