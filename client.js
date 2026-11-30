@@ -2235,6 +2235,12 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
           next2[widest] -= cut;
           excess2 -= cut;
         }
+        const used = next2.reduce((sum, value) => sum + value, 0);
+        const openOrderSaved = order.filter((index) => collapsed[index] !== true);
+        const tailSaved = openOrderSaved[openOrderSaved.length - 1];
+        if (tailSaved !== void 0 && avail.current - used > 0.5) {
+          next2[tailSaved] += avail.current - used;
+        }
         setSizes(next2);
         return;
       }
@@ -2547,7 +2553,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
           const raw = persisted[pane.key];
           if (raw === void 0) return "\u2014";
           return Math.round(raw < 1 ? raw * availNow : raw);
-        })(), /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelDebugSep }, "/"), /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelDebugLabel }, "\u5F53\u524D"), heights[index] === void 0 || heights[index] <= 0 ? "\u2014" : Math.round(heights[index])),
+        })(), /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelDebugSep }, "/"), /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelDebugLabel }, "\u5F53\u524D"), heights[index] === void 0 || heights[index] <= 2 ? "\u2014" : Math.round(heights[index])),
         /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelTitle }, pane.title),
         pane.count === void 0 ? null : /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelCount }, pane.count),
         /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelTail }, pane.actions, /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelChev }, Chevron()))

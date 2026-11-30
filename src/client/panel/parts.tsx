@@ -407,6 +407,14 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
           next[widest] -= cut
           excess -= cut
         }
+        // 恢复出来的总和可能小于可用高度（折叠块只算标题行、或记录总高大于当前）：
+        // 余量给最后一个展开分区，别留成底部空白。
+        const used = next.reduce((sum, value) => sum + value, 0)
+        const openOrderSaved = order.filter((index) => collapsed[index] !== true)
+        const tailSaved = openOrderSaved[openOrderSaved.length - 1]
+        if (tailSaved !== undefined && avail.current - used > 0.5) {
+          next[tailSaved] += avail.current - used
+        }
         setSizes(next)
         return
       }
@@ -771,7 +779,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
                 })()}
                 <span className={css.panelDebugSep}>/</span>
                 <span className={css.panelDebugLabel}>当前</span>
-                {heights[index] === undefined || heights[index] <= 0 ? '—' : Math.round(heights[index])}
+                {heights[index] === undefined || heights[index] <= 2 ? '—' : Math.round(heights[index])}
               </span>
               <span className={css.panelTitle}>{pane.title}</span>
               {pane.count === undefined ? null : <span className={css.panelCount}>{pane.count}</span>}
