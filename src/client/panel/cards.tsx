@@ -9,12 +9,21 @@ import css from './ui.module.css'
 
 /* ── 文本工具（列表行、详情、气泡共用） ─────────────────────────── */
 
-export function timeText(value?: string | null): string {
+/** 相对时间，和 DSH 会话项右侧一致：刚刚 / N 分钟 / N 小时 / N 天 / N 个月前 / N 年前。 */
+export function timeText(value?: string | null, t?: Translate): string {
   if (!value) return ''
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return String(value)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+  const minutes = Math.floor((Date.now() - date.getTime()) / 60000)
+  if (minutes < 1) return t ? t('time.now') : '刚刚'
+  if (minutes < 60) return t ? t('time.minutes', { count: minutes }) : `${minutes}分钟`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return t ? t('time.hours', { count: hours }) : `${hours}小时`
+  const days = Math.floor(hours / 24)
+  if (days < 30) return t ? t('time.days', { count: days }) : `${days}天`
+  const months = Math.floor(days / 30)
+  if (months < 12) return t ? t('time.months', { count: months }) : `${months}个月前`
+  return t ? t('time.years', { count: Math.floor(months / 12) }) : `${Math.floor(months / 12)}年前`
 }
 
 export function usageText(usage?: TokenUsage | null): string {
@@ -63,7 +72,7 @@ export function TaskCard({ task, t }: { task: TaskRow, t: Translate }) {
       <Row label={t('fact.slot')}>{slotText(task) || '—'}</Row>
       <Row label={t('fact.base')}>{base || task.base || '—'}</Row>
       <Row label={t('fact.usage')}>{usageText(task.usage) || '—'}</Row>
-      <Row label={t('fact.createdAt')}>{timeText(task.createdAt) || '—'}</Row>
+      <Row label={t('fact.createdAt')}>{timeText(task.createdAt, t) || '—'}</Row>
     </>
   )
 }
@@ -81,7 +90,7 @@ export function AcceptCard({ batch, contained, t }: { batch: TaskRow, contained:
       <Row label={t('section.devTasks')}>{`${total}　·　${t('accept.passed')} ${passed}`}</Row>
       <Row label={t('fact.base')}>{batch.base ?? batch.baseGroup ?? '—'}</Row>
       <Row label={t('fact.usage')}>{usageText(batch.usage) || '—'}</Row>
-      <Row label={t('fact.createdAt')}>{timeText(batch.createdAt) || '—'}</Row>
+      <Row label={t('fact.createdAt')}>{timeText(batch.createdAt, t) || '—'}</Row>
     </>
   )
 }
@@ -101,7 +110,7 @@ export function ScheduleCard({ schedule, t }: { schedule: ScheduleRow, t: Transl
       <Row label={t('fact.slot')}>{targets.join('　') || '—'}</Row>
       <Row label={t('fact.taskCount')}>{String((schedule.taskIds ?? []).length)}</Row>
       <Row label={t('fact.usage')}>{usageText(schedule.usage) || '—'}</Row>
-      <Row label={t('fact.createdAt')}>{timeText(schedule.createdAt) || '—'}</Row>
+      <Row label={t('fact.createdAt')}>{timeText(schedule.createdAt, t) || '—'}</Row>
     </>
   )
 }

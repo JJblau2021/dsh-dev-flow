@@ -625,7 +625,7 @@ function DetailPane({ task, diff, t, ui, contained, onPick, onAction, onJudgeTas
         {kv(t('fact.branch'), Object.values(task.slots ?? {})[0]?.branch || '—')}
         {kv(t('fact.base'), base)}
         {kv(t('fact.usage'), usageText(task.usage) || '—')}
-        {kv(t('fact.createdAt'), timeText(task.createdAt) || '—')}
+        {kv(t('fact.createdAt'), timeText(task.createdAt, t) || '—')}
         {task.pausedAt ? kv(t('fact.paused'), task.pausedAt) : null}
         {task.stoppedAt ? kv(t('fact.stopped'), task.stoppedAt) : null}
         {isBatch && contained && contained.length > 0 ? kv(t('section.devTasks'), String(contained.length)) : null}

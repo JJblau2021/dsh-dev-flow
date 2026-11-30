@@ -732,6 +732,12 @@ var zh = {
   "fact.warning": "\u8B66\u544A",
   "fact.usage": "\u7528\u91CF",
   "fact.createdAt": "\u521B\u5EFA\u4E8E",
+  "time.now": "\u521A\u521A",
+  "time.minutes": "{count}\u5206\u949F",
+  "time.hours": "{count}\u5C0F\u65F6",
+  "time.days": "{count}\u5929",
+  "time.months": "{count}\u4E2A\u6708\u524D",
+  "time.years": "{count}\u5E74\u524D",
   "fact.paused": "\u6682\u505C\u4E8E",
   "fact.stopped": "\u505C\u6B62\u4E8E",
   "usage.total": "\u5171",
@@ -974,6 +980,12 @@ var en = {
   "fact.warning": "Warning",
   "fact.usage": "Usage",
   "fact.createdAt": "Created",
+  "time.now": "just now",
+  "time.minutes": "{count} min",
+  "time.hours": "{count} h",
+  "time.days": "{count} d",
+  "time.months": "{count} mo",
+  "time.years": "{count} y",
   "fact.paused": "Paused at",
   "fact.stopped": "Stopped at",
   "usage.total": "total",
@@ -2849,12 +2861,20 @@ function openTaskOrder(status) {
 }
 
 // src/client/panel/cards.tsx
-function timeText(value) {
+function timeText(value, t) {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  const minutes = Math.floor((Date.now() - date.getTime()) / 6e4);
+  if (minutes < 1) return t ? t("time.now") : "\u521A\u521A";
+  if (minutes < 60) return t ? t("time.minutes", { count: minutes }) : `${minutes}\u5206\u949F`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return t ? t("time.hours", { count: hours }) : `${hours}\u5C0F\u65F6`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return t ? t("time.days", { count: days }) : `${days}\u5929`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return t ? t("time.months", { count: months }) : `${months}\u4E2A\u6708\u524D`;
+  return t ? t("time.years", { count: Math.floor(months / 12) }) : `${Math.floor(months / 12)}\u5E74\u524D`;
 }
 function usageText(usage) {
   if (!usage || usage.totalTokens <= 0) return "";
@@ -2875,16 +2895,16 @@ function Row({ label, children }) {
 }
 function TaskCard({ task, t }) {
   const base = Object.entries(task.bases ?? {}).map(([repo, branch]) => `${repo} ${branch}`).join("\u3000");
-  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: ui_default.cardTitle }, task.title), /* @__PURE__ */ React.createElement(Row, { label: t("fact.branch") }, branchText(task) || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.state") }, /* @__PURE__ */ React.createElement(Status, { tone: toneOf(task.status), label: statusText(t, task.status) })), /* @__PURE__ */ React.createElement(Row, { label: t("fact.slot") }, slotText(task) || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.base") }, base || task.base || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.usage") }, usageText(task.usage) || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.createdAt") }, timeText(task.createdAt) || "\u2014"));
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: ui_default.cardTitle }, task.title), /* @__PURE__ */ React.createElement(Row, { label: t("fact.branch") }, branchText(task) || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.state") }, /* @__PURE__ */ React.createElement(Status, { tone: toneOf(task.status), label: statusText(t, task.status) })), /* @__PURE__ */ React.createElement(Row, { label: t("fact.slot") }, slotText(task) || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.base") }, base || task.base || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.usage") }, usageText(task.usage) || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.createdAt") }, timeText(task.createdAt, t) || "\u2014"));
 }
 function AcceptCard({ batch, contained, t }) {
   const passed = contained.filter((task) => task.status === "accepted" || task.acceptance === "accepted").length;
   const total = contained.length || (batch.taskIds ?? []).length;
-  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: ui_default.cardTitle }, batch.title), /* @__PURE__ */ React.createElement(Row, { label: t("fact.state") }, /* @__PURE__ */ React.createElement(Status, { tone: toneOf(batch.status), label: statusText(t, batch.status) })), /* @__PURE__ */ React.createElement(Row, { label: t("section.devTasks") }, `${total}\u3000\xB7\u3000${t("accept.passed")} ${passed}`), /* @__PURE__ */ React.createElement(Row, { label: t("fact.base") }, batch.base ?? batch.baseGroup ?? "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.usage") }, usageText(batch.usage) || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.createdAt") }, timeText(batch.createdAt) || "\u2014"));
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: ui_default.cardTitle }, batch.title), /* @__PURE__ */ React.createElement(Row, { label: t("fact.state") }, /* @__PURE__ */ React.createElement(Status, { tone: toneOf(batch.status), label: statusText(t, batch.status) })), /* @__PURE__ */ React.createElement(Row, { label: t("section.devTasks") }, `${total}\u3000\xB7\u3000${t("accept.passed")} ${passed}`), /* @__PURE__ */ React.createElement(Row, { label: t("fact.base") }, batch.base ?? batch.baseGroup ?? "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.usage") }, usageText(batch.usage) || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.createdAt") }, timeText(batch.createdAt, t) || "\u2014"));
 }
 function ScheduleCard({ schedule, t }) {
   const targets = (schedule.slots ?? []).map((slot) => [slot.repo, slot.number].filter(Boolean).join("/")).filter((text) => text !== "");
-  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: ui_default.cardTitle }, schedule.title), /* @__PURE__ */ React.createElement(Row, { label: t("fact.state") }, /* @__PURE__ */ React.createElement(Status, { tone: toneOf(schedule.status), label: statusText(t, schedule.status) })), /* @__PURE__ */ React.createElement(Row, { label: t("fact.base") }, schedule.base ?? schedule.baseGroup ?? "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.slot") }, targets.join("\u3000") || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.taskCount") }, String((schedule.taskIds ?? []).length)), /* @__PURE__ */ React.createElement(Row, { label: t("fact.usage") }, usageText(schedule.usage) || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.createdAt") }, timeText(schedule.createdAt) || "\u2014"));
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: ui_default.cardTitle }, schedule.title), /* @__PURE__ */ React.createElement(Row, { label: t("fact.state") }, /* @__PURE__ */ React.createElement(Status, { tone: toneOf(schedule.status), label: statusText(t, schedule.status) })), /* @__PURE__ */ React.createElement(Row, { label: t("fact.base") }, schedule.base ?? schedule.baseGroup ?? "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.slot") }, targets.join("\u3000") || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.taskCount") }, String((schedule.taskIds ?? []).length)), /* @__PURE__ */ React.createElement(Row, { label: t("fact.usage") }, usageText(schedule.usage) || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.createdAt") }, timeText(schedule.createdAt, t) || "\u2014"));
 }
 function DiffPreview({ file, t }) {
   return /* @__PURE__ */ React.createElement("div", { className: ui_default.diffPreview }, /* @__PURE__ */ React.createElement("div", { className: ui_default.diffPreviewHead }, /* @__PURE__ */ React.createElement("span", { className: ui_default.diffPreviewPath }, file.path)), /* @__PURE__ */ React.createElement("div", { className: ui_default.diffPreviewBody }, /* @__PURE__ */ React.createElement(FileDiff, { state: diffStateOf(file), split: false, wrap: false, t, retry: () => void 0 })));
@@ -3389,7 +3409,7 @@ function DetailPane({ task, diff, t, ui, contained, onPick, onAction, onJudgeTas
       disabled: busy,
       onClick: () => onJudgeTask(task, "accepted")
     }
-  )), actionsFor(task, isBatch, t, ui, onAction, busy))), task.warnings && task.warnings.length > 0 ? /* @__PURE__ */ React.createElement(Alert, { items: task.warnings }) : null, /* @__PURE__ */ React.createElement("div", { className: ui_default.kvGrid }, kv(t("fact.slot"), slotText(task) || "\u2014"), kv(t("fact.branch"), Object.values(task.slots ?? {})[0]?.branch || "\u2014"), kv(t("fact.base"), base), kv(t("fact.usage"), usageText(task.usage) || "\u2014"), kv(t("fact.createdAt"), timeText(task.createdAt) || "\u2014"), task.pausedAt ? kv(t("fact.paused"), task.pausedAt) : null, task.stoppedAt ? kv(t("fact.stopped"), task.stoppedAt) : null, isBatch && contained && contained.length > 0 ? kv(t("section.devTasks"), String(contained.length)) : null, !isBatch && deps.length > 0 ? kv(t("fact.depends"), String(deps.length)) : null, files.length > 0 ? kv(t("fact.changeFiles"), String(files.length)) : null), isBatch && contained && contained.length > 0 ? /* @__PURE__ */ React.createElement("div", { className: ui_default.detailList }, contained.map((child) => /* @__PURE__ */ React.createElement(
+  )), actionsFor(task, isBatch, t, ui, onAction, busy))), task.warnings && task.warnings.length > 0 ? /* @__PURE__ */ React.createElement(Alert, { items: task.warnings }) : null, /* @__PURE__ */ React.createElement("div", { className: ui_default.kvGrid }, kv(t("fact.slot"), slotText(task) || "\u2014"), kv(t("fact.branch"), Object.values(task.slots ?? {})[0]?.branch || "\u2014"), kv(t("fact.base"), base), kv(t("fact.usage"), usageText(task.usage) || "\u2014"), kv(t("fact.createdAt"), timeText(task.createdAt, t) || "\u2014"), task.pausedAt ? kv(t("fact.paused"), task.pausedAt) : null, task.stoppedAt ? kv(t("fact.stopped"), task.stoppedAt) : null, isBatch && contained && contained.length > 0 ? kv(t("section.devTasks"), String(contained.length)) : null, !isBatch && deps.length > 0 ? kv(t("fact.depends"), String(deps.length)) : null, files.length > 0 ? kv(t("fact.changeFiles"), String(files.length)) : null), isBatch && contained && contained.length > 0 ? /* @__PURE__ */ React.createElement("div", { className: ui_default.detailList }, contained.map((child) => /* @__PURE__ */ React.createElement(
     TaskItem,
     {
       key: child.id,
