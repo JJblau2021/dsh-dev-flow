@@ -514,6 +514,24 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     window.setTimeout(persist, 240)
   }
 
+  // 「当前高度」跟随实际渲染：每次尺寸/折叠变化后立刻量一帧，过渡结束再量一次。
+  useEffect(() => {
+    const sample = () => {
+      setAvailNow(avail.current)
+      setHeights(panes.map((_, index) => {
+        const node = panels.current[index]
+        return node === undefined || node === null ? 0 : node.getBoundingClientRect().height
+      }))
+    }
+    const frame = requestAnimationFrame(sample)
+    const settle = window.setTimeout(sample, 260)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.clearTimeout(settle)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sizes, collapsed])
+
   // 高度一变（折叠、展开、拖拽、被相邻块挤压）立刻按分配值记录一次，
   // 再在 180ms 过渡结束后按 DOM 实测校准一次。
   useEffect(() => {

@@ -2328,6 +2328,21 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     window.setTimeout(persist, 240);
   };
   (0, import_react2.useEffect)(() => {
+    const sample = () => {
+      setAvailNow(avail.current);
+      setHeights(panes.map((_, index) => {
+        const node = panels.current[index];
+        return node === void 0 || node === null ? 0 : node.getBoundingClientRect().height;
+      }));
+    };
+    const frame = requestAnimationFrame(sample);
+    const settle = window.setTimeout(sample, 260);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(settle);
+    };
+  }, [sizes, collapsed]);
+  (0, import_react2.useEffect)(() => {
     if (sizes.length === panes.length) {
       const layout = {
         order: orderRef.current.map((index) => panes[index].key),
