@@ -266,7 +266,7 @@ export interface PaneDef {
 }
 
 const HEAD = 24
-const MIN_BODY = 40
+const MIN_BODY = 88
 
 export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   panes: PaneDef[]
@@ -488,26 +488,23 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
         if (target !== undefined) next[target] += freed
         return next
       }
-      // 自适应分区 = 除自己以外所有展开的分区。每块能缩的量 = 当前高度 − 最小高度。
-      const position = order.indexOf(index)
-      const adaptive = [...order.slice(position + 1).reverse(), ...order.slice(0, position).reverse()]
-        .filter((at) => at !== index && collapsed[at] !== true)
-      const capacity = adaptive.map((at) => ({
-        at,
-        // 先减空白，再逐块缩到「标题 + 最小内容高」为止。
-        room: Math.max(0, next[at] - floorOf(at)),
-      }))
+      let need = (expanded.current[index] ?? HEAD + 140) - HEAD
+      next[index] = HEAD
       const spare = Math.max(0, avail.current - prev.reduce((sum, value) => sum + value, 0))
-      const totalRoom = capacity.reduce((sum, item) => sum + item.room, 0)
-      const desired = Math.max(HEAD + MIN_BODY, expanded.current[index] ?? HEAD + 140) - HEAD
-      // 只在「留白 + 可缩总量」之内展开，绝不把任何自适应分区压到最小高度以下。
-      const granted = Math.min(desired, spare + totalRoom)
-      next[index] = HEAD + granted
-      let need = Math.max(0, granted - spare)
-      for (const item of capacity) {
+      const fromSpare = Math.min(need, spare)
+      next[index] += fromSpare
+      need -= fromSpare
+      // 展开要占地：先由下到上缩下方的自适应分区（最下面的先缩），
+      // 不够再向上由近到远缩上方的。折叠块固定标题行高，借不出来，跳过。
+      const position = order.indexOf(index)
+      const below = order.slice(position + 1).reverse()
+      const above = order.slice(0, position).reverse()
+      for (const neighbour of [...below, ...above]) {
         if (need <= 0) break
-        const take = Math.min(need, item.room)
-        next[item.at] -= take
+        if (neighbour === undefined || collapsed[neighbour] === true) continue
+        const take = Math.min(need, Math.max(0, next[neighbour] - floorOf(neighbour)))
+        next[neighbour] -= take
+        next[index] += take
         need -= take
       }
       return next

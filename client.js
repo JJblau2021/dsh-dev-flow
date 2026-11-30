@@ -2113,7 +2113,7 @@ function Pairs({ items }) {
   ))));
 }
 var HEAD = 24;
-var MIN_BODY = 40;
+var MIN_BODY = 88;
 function SplitGroup({ panes, footer, expandKey, expandSignal }) {
   const [heights, setHeights] = (0, import_react2.useState)([]);
   const [availNow, setAvailNow] = (0, import_react2.useState)(0);
@@ -2305,23 +2305,21 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
         if (target !== void 0) next[target] += freed;
         return next;
       }
-      const position = order.indexOf(index);
-      const adaptive = [...order.slice(position + 1).reverse(), ...order.slice(0, position).reverse()].filter((at) => at !== index && collapsed[at] !== true);
-      const capacity = adaptive.map((at) => ({
-        at,
-        // 先减空白，再逐块缩到「标题 + 最小内容高」为止。
-        room: Math.max(0, next[at] - floorOf(at))
-      }));
+      let need = (expanded.current[index] ?? HEAD + 140) - HEAD;
+      next[index] = HEAD;
       const spare = Math.max(0, avail.current - prev.reduce((sum, value) => sum + value, 0));
-      const totalRoom = capacity.reduce((sum, item) => sum + item.room, 0);
-      const desired = Math.max(HEAD + MIN_BODY, expanded.current[index] ?? HEAD + 140) - HEAD;
-      const granted = Math.min(desired, spare + totalRoom);
-      next[index] = HEAD + granted;
-      let need = Math.max(0, granted - spare);
-      for (const item of capacity) {
+      const fromSpare = Math.min(need, spare);
+      next[index] += fromSpare;
+      need -= fromSpare;
+      const position = order.indexOf(index);
+      const below = order.slice(position + 1).reverse();
+      const above = order.slice(0, position).reverse();
+      for (const neighbour of [...below, ...above]) {
         if (need <= 0) break;
-        const take = Math.min(need, item.room);
-        next[item.at] -= take;
+        if (neighbour === void 0 || collapsed[neighbour] === true) continue;
+        const take = Math.min(need, Math.max(0, next[neighbour] - floorOf(neighbour)));
+        next[neighbour] -= take;
+        next[index] += take;
         need -= take;
       }
       return next;
