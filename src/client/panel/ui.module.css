@@ -408,16 +408,13 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
+  /* 无论有没有滚动条，右侧都预留同样宽度：内容右缘不会因为滚动条出现/消失而跳动 */
+  scrollbar-gutter: stable;
   padding-bottom: 4px;
 }
 
 /* 折叠时 body 仍在流里，由分区高度裁切，这样收起/展开时内容是跟着高度一起被裁开的 */
 .panelCollapsed .panelBody {
-  overflow: hidden;
-}
-
-/* 展开/收起过渡期间：内容不滚动，避免滚动条随高度变化闪一下 */
-.panelBodyLocked {
   overflow: hidden;
 }
 
