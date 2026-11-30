@@ -5,7 +5,7 @@ import type { Tone } from './parts'
 const TONES: Record<string, Tone> = {
   developing: 'run',
   running: 'run',
-  accepting: 'run',
+  accepting: 'pulse',
   scheduling: 'run',
   dispatched: 'ok',
   /* 待验收是「等你处理」，还没通过：用警告色提示需要人介入 */

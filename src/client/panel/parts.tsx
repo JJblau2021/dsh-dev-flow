@@ -6,7 +6,7 @@ import css from './ui.module.css'
 
 /* ── 状态灯 + 状态词 ───────────────────────────────────────────────── */
 
-export type Tone = 'ok' | 'warn' | 'err' | 'idle' | 'run'
+export type Tone = 'ok' | 'warn' | 'err' | 'idle' | 'run' | 'pulse'
 
 const LAMP_CLASS: Record<Tone, string> = {
   ok: css.lampOk,
@@ -14,6 +14,7 @@ const LAMP_CLASS: Record<Tone, string> = {
   err: css.lampErr,
   idle: css.lampIdle,
   run: css.lampRun,
+  pulse: css.lampPulse,
 }
 
 export function Status({ tone, label }: { tone: Tone, label: string }) {

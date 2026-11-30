@@ -3,7 +3,7 @@ import type { TaskRow, Translate } from '../types'
 import type { UiKit } from '../ui'
 import { AcceptCard, TaskCard, branchText } from './cards'
 import {
-  IconAcceptTask, IconAction, IconBadgeCheck, IconCheck, IconCircleCheck, IconCircleX,
+  IconAcceptTask, IconAction, IconBadgeCheck, IconCheck,
   IconDevTask, IconTrash, IconTrashOff, Item, Status,
 } from './parts'
 import { statusText, toneOf } from './status'
@@ -17,7 +17,7 @@ export type TaskRowVariant = 'dev' | 'accept' | 'plain'
  */
 export function TaskItem({
   task, t, ui, variant = 'dev', selected, onSelect, mode, picked, busy,
-  onAction, contained, onJudge,
+  onAction, contained, actions: customActions,
 }: {
   task: TaskRow
   t: Translate
@@ -32,7 +32,8 @@ export function TaskItem({
   onAction?: (action: 'accept' | 'delete') => void
   /** 验收批次的子任务，用于气泡里的通过数 */
   contained?: TaskRow[]
-  onJudge?: (child: TaskRow, result: 'accepted' | 'rejected') => void
+  /** 外部传入的悬停操作（详情里的批次子任务用它做通过/不通过）。 */
+  actions?: React.ReactNode
 }) {
   const isAccept = variant === 'accept'
   const picking = mode !== null && mode !== undefined
@@ -64,31 +65,13 @@ export function TaskItem({
     )
   }
 
-  const actions = isAccept
-    ? (
-      onJudge === undefined || task.status !== 'accepting'
-        ? null
-        : (
-          <>
-            <IconAction
-              ui={ui}
-              label={t('action.fail')}
-              icon={<IconCircleX />}
-              disabled={busy}
-              onClick={(event) => { event.stopPropagation(); onJudge(task, 'rejected') }}
-            />
-            <IconAction
-              ui={ui}
-              label={t('action.pass')}
-              icon={<IconCircleCheck />}
-              disabled={busy}
-              onClick={(event) => { event.stopPropagation(); onJudge(task, 'accepted') }}
-            />
-          </>
-        )
-    )
-    : (
-      onAction === undefined ? null : (
+  // 列表行自己不带「通过/不通过」——标记通过只出现在任务详情里；
+  // 详情里的批次子任务通过 customActions 传进来。
+  const actions = customActions !== undefined
+    ? customActions
+    : isAccept || onAction === undefined
+      ? null
+      : (
         <>
           <IconAction
             ui={ui}
@@ -107,7 +90,6 @@ export function TaskItem({
           />
         </>
       )
-    )
 
   return (
     <Item

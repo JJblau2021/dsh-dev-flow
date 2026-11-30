@@ -596,20 +596,31 @@
 .lampErr { background: var(--dsw-alias-state-error-primary); }
 .lampIdle { background: var(--dsw-alias-label-tertiary); }
 
-.lampRun {
+/* 呼吸灯：进行中（蓝）与验收中（琥珀）共用同一套动效，只换 --lamp 颜色。 */
+.lampRun,
+.lampPulse {
   width: 7px;
   height: 7px;
-  background: var(--dsw-alias-state-business-primary);
+  background: var(--lamp);
   animation: breathe 1.9s ease-in-out infinite;
 }
 
-.lampRun::after {
+.lampRun::after,
+.lampPulse::after {
   content: '';
   position: absolute;
   inset: -2px;
   border-radius: 50%;
-  background: var(--dsw-alias-state-business-primary);
+  background: var(--lamp);
   opacity: 0.22;
+}
+
+.lampRun {
+  --lamp: var(--dsw-alias-state-business-primary);
+}
+
+.lampPulse {
+  --lamp: var(--dsw-alias-state-warn-primary);
 }
 
 @keyframes breathe {
@@ -618,7 +629,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lampRun { animation: none; }
+  .lampRun,
+  .lampPulse { animation: none; }
 }
 
 /* ── 指标与说明 ────────────────────────────────────────────── */
@@ -965,6 +977,9 @@
   align-items: center;
   gap: 2px;
   flex: none;
+  /* 与子面板头部的折叠箭头同一墨迹右缘：26px 盒里字形内缩 5px，
+     箭头又靠 -5px 外移，这里补 -7px 把图标墨迹拉回同一条竖线。 */
+  margin-right: -7px;
 }
 
 .check {
@@ -1058,12 +1073,6 @@
 }
 
 /* 详情头部的操作按钮组 */
-.detailActions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex: none;
-}
 
 .check {
   display: flex;
@@ -1130,6 +1139,18 @@
 
 .iconDanger {
   color: var(--dsw-alias-state-error-primary);
+}
+
+/* 悬停时不要把危险色冲成默认墨色（.iconButton:hover 的优先级更低，这里压住） */
+@media (hover: hover) {
+  .iconButton.iconDanger:not(:disabled):hover {
+    color: var(--dsw-alias-state-error-primary);
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  .iconButton.iconPrimary:not(:disabled):hover {
+    color: var(--dsw-alias-label-primary);
+  }
 }
 
 /* 行尾：悬停时把状态换成操作键，宽度不变避免跳动 */

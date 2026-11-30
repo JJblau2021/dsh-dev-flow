@@ -331,6 +331,30 @@ export function deleteAcceptances(workspace, ids) {
 }
 
 /**
+ * 批量删除调度任务：任务记录里的 `scheduleId` 一并清掉，避免留下悬空引用。
+ * 正在跑的调度也可以删——它只是「每 30 秒扫一次」的登记项，删掉后不再被巡检。
+ * @param {string} workspace
+ * @param {string[]} ids
+ * @returns {string[]} 真正删掉的 id
+ */
+export function deleteSchedules(workspace, ids) {
+  const state = loadState(workspace);
+  const removed = [];
+  for (const id of [...new Set((Array.isArray(ids) ? ids : []).map((item) => String(item)))]) {
+    const schedule = state.schedules?.[id];
+    if (schedule === undefined) continue;
+    for (const task of Object.values(state.tasks ?? {})) {
+      if (task.scheduleId === id) task.scheduleId = null;
+    }
+    delete state.schedules[id];
+    removed.push(id);
+  }
+  if (removed.length === 0) throw new FlowError('没有要删除的调度任务', 'missing');
+  saveState(workspace, state);
+  return removed;
+}
+
+/**
  * 批量删除已经结束的开发任务，并删掉它们占用的 `df-task/<id>` 分支。
  * 先把所有 id 校验完再动手；任何一个不合法都不会删掉半批。
  * 分支删不掉时只记 warning，任务记录和槽位引用仍然清理。

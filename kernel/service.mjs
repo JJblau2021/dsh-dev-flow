@@ -1,4 +1,4 @@
-import { deleteAcceptances, deleteDevTasks, finishAcceptance, finishTaskAcceptance, mergePendingTask, pauseDevTask, refreshSchedules, resumeDevTask, saveBaseGroup, sessionEnabled, setSessionEnabled, settlePendingMerges, settleStaleAcceptSlots, startAcceptance, stopDevTask } from './flow.mjs';
+import { deleteAcceptances, deleteDevTasks, deleteSchedules, finishAcceptance, finishTaskAcceptance, mergePendingTask, pauseDevTask, refreshSchedules, resumeDevTask, saveBaseGroup, sessionEnabled, setSessionEnabled, settlePendingMerges, settleStaleAcceptSlots, startAcceptance, stopDevTask } from './flow.mjs';
 import { diffTask } from './diff.mjs';
 import { loadPluginSettings, savePluginSettings } from './plugin-settings.mjs';
 import { hasState, initializeWorkspace, loadState } from './state.mjs';
@@ -82,6 +82,14 @@ export function handle(workspace, sessionId, endpoint, payload = {}, settingsHom
     const ids = Array.isArray(payload.ids) ? payload.ids.map(String) : [];
     deleteAcceptances(workspace, ids);
     return snapshot(workspace, sessionId, loadPluginSettings(settingsHome));
+  }
+  if (endpoint === 'schedule-delete') {
+    const ids = Array.isArray(payload.ids) ? payload.ids.map(String) : [];
+    const removed = deleteSchedules(workspace, ids);
+    return {
+      deleted: removed,
+      snapshot: snapshot(workspace, sessionId, loadPluginSettings(settingsHome)),
+    };
   }
   if (endpoint === 'task-delete') {
     const ids = Array.isArray(payload.ids) ? payload.ids.map(String) : [];

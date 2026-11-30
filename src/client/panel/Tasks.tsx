@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { UiKit } from '../ui'
 import type { Call, ScheduleRow, Snapshot, TaskDiff, TaskDiffFile, TaskRow, Translate, TokenUsage } from '../types'
 import { TaskItem } from './TaskItem'
-import { Alert, Empty, IconAcceptTask, IconAction, IconBadgeCheck, IconCancel, IconCircleCheck, IconCircleX, IconDevTask, IconMerge, IconPause, IconPlay, IconSchedule, IconSelectAll, IconStop, IconTrash, Item, SplitGroup, Status } from './parts'
+import { Alert, Empty, IconAcceptTask, IconAction, IconBadgeCheck, IconCancel, IconCheck, IconCircleCheck, IconCircleX, IconDevTask, IconMerge, IconPause, IconPlay, IconSchedule, IconSelectAll, IconStop, IconTrash, Item, SplitGroup, Status } from './parts'
 import type { PaneDef } from './parts'
 import { branchText, DiffPreview, slotText, timeText, usageText, AcceptCard, ScheduleCard, TaskCard } from './cards'
 import { openTaskOrder, statusText, toneOf } from './status'
@@ -36,6 +36,8 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
   const [pickTick, setPickTick] = useState(0)
   /** null = 普通浏览；delete / accept = 正在批量选择。 */
   const [mode, setMode] = useState<'delete' | 'accept' | null>(null)
+  /** 选择模式作用在哪个分区：开发 / 验收 / 调度。 */
+  const [scope, setScope] = useState<'dev' | 'accept' | 'schedule'>('dev')
   const [chosen, setChosen] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
@@ -71,6 +73,23 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus?.tick])
 
+  /** 一次性把一批开发任务统一标记（详情里的「全部通过 / 全部不通过」）。 */
+  const judgeMany = async (batch: TaskRow, targets: TaskRow[], result: 'accepted' | 'rejected' = 'accepted') => {
+    if (busy || targets.length === 0) return
+    setBusy(true)
+    setNote('')
+    try {
+      for (const target of targets) {
+        await call('accept-task', { sessionId, id: batch.id, taskId: target.id, result })
+      }
+      await reload()
+    } catch (reason) {
+      setNote(reason instanceof Error ? reason.message : String(reason))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const pickTask = (task: TaskRow) => {
     // 子行可能只带精简字段（依赖行只有 id/title/status/branch），优先用顶层完整对象。
     const full = tasks.find((item) => item.id === task.id) ?? task
@@ -100,31 +119,89 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
     }
   }
 
-  const startMode = (next: 'delete' | 'accept') => {
+  const startMode = (next: 'delete' | 'accept', at: 'dev' | 'accept' | 'schedule' = 'dev') => {
     setMode(next)
+    setScope(at)
     setChosen([])
     setNote('')
   }
 
-  const canPick = (task: TaskRow) => (mode === 'delete' ? task.deletable === true : task.selectable === true)
+  /** 这一行能不能被选：开发任务看 deletable/selectable，验收批次看是否还在进行，调度始终可选。 */
+  const canPick = (id: string, at: 'dev' | 'accept' | 'schedule' = scope) => {
+    if (mode === 'accept') return tasks.find((task) => task.id === id)?.selectable === true
+    if (at === 'schedule') return true
+    if (at === 'accept') return tasks.find((task) => task.id === id)?.status !== 'accepting'
+    return tasks.find((task) => task.id === id)?.deletable === true
+  }
 
-  const togglePick = (task: TaskRow) => {
-    if (!canPick(task)) {
-      setNote(mode === 'delete'
-        ? t('note.notDeletable')
-        : t('note.notSelectable'))
+  const togglePick = (id: string, at: 'dev' | 'accept' | 'schedule' = scope) => {
+    if (!canPick(id, at)) {
+      setNote(mode === 'accept' ? t('note.notSelectable') : t('note.notDeletable'))
       return
     }
-    setChosen((prev) => (prev.includes(task.id) ? prev.filter((id) => id !== task.id) : [...prev, task.id]))
+    setChosen((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]))
   }
 
   const confirmBatch = () => {
     if (chosen.length === 0) return
-    if (mode === 'delete') {
-      void run('task-delete', { ids: chosen })
+    if (mode === 'accept') {
+      void run('accept-start', { id: `b-${Date.now().toString(36)}`, taskIds: chosen })
       return
     }
-    void run('accept-start', { id: `b-${Date.now().toString(36)}`, taskIds: chosen })
+    if (scope === 'schedule') {
+      void run('schedule-delete', { ids: chosen })
+      return
+    }
+    if (scope === 'accept') {
+      void run('accept-delete', { ids: chosen })
+      return
+    }
+    void run('task-delete', { ids: chosen })
+  }
+
+  // 单条开发任务的判定：只有它所属批次还在「验收中」时才给通过/不通过。
+  const judgeBatch = pickedTask !== null && pickedTask.kind !== 'accept' && typeof pickedTask.batchId === 'string'
+    ? tasks.find((task) => task.id === pickedTask.batchId && task.status === 'accepting')
+    : undefined
+
+  /** 选择模式的工具条：空闲时给「发起验收 / 批量删除」，选择中给「取消 / 全选 / 执行」。 */
+  const renderBar = (at: 'dev' | 'accept' | 'schedule', pickable: string[]) => {
+    const deleting = mode === 'delete' && scope === at
+    const accepting = mode === 'accept' && scope === at
+    const barCount = deleting || accepting ? chosen.length : 0
+    const active = deleting || accepting
+    return (
+      <div className={css.actionbar}>
+        <span className={css.actionbarText}>
+          {active ? (note !== '' ? note : `${t('note.selected')} ${barCount}`) : ''}
+        </span>
+        {active
+          ? (
+            <>
+              <IconAction ui={ui} label={t('action.cancel')} icon={<IconCancel />} onClick={() => { setMode(null); setChosen([]); setNote('') }} />
+              <IconAction ui={ui} label={t('action.selectAll')} icon={<IconSelectAll />} onClick={() => setChosen(pickable)} />
+              <IconAction
+                ui={ui}
+                label={busy
+                  ? (deleting ? t('action.deleting') : t('action.working'))
+                  : `${deleting ? t('action.batchDelete') : t('action.accept')} ${barCount}`}
+                icon={deleting ? <IconTrash /> : <IconBadgeCheck />}
+                disabled={busy || barCount === 0}
+                tone={deleting ? 'danger' : 'primary'}
+                onClick={confirmBatch}
+              />
+            </>
+          )
+          : (
+            <>
+              {at === 'dev'
+                ? <IconAction ui={ui} label={t('action.accept')} icon={<IconBadgeCheck />} onClick={() => startMode('accept', 'dev')} />
+                : null}
+              <IconAction ui={ui} label={t('action.batchDelete')} icon={<IconTrash />} tone="danger" onClick={() => startMode('delete', at)} />
+            </>
+          )}
+      </div>
+    )
   }
 
   const panes: PaneDef[] = [
@@ -140,7 +217,23 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
           />
         </span>
       ),
-      content: <SchedulePane schedules={schedules} t={t} pickedId={pickedId} onPick={pickSchedule} />,
+      content: (
+        <>
+          {renderBar('schedule', schedules.map((schedule) => schedule.id))}
+          <SchedulePane
+            schedules={schedules}
+            t={t}
+            ui={ui}
+            busy={busy}
+            pickedId={pickedId}
+            mode={scope === 'schedule' ? mode : null}
+            chosen={chosen}
+            onPick={pickSchedule}
+            onToggle={(id) => togglePick(id, 'schedule')}
+            onDelete={(id) => { void run('schedule-delete', { ids: [id] }) }}
+          />
+        </>
+      ),
     },
     {
       key: 'dev',
@@ -148,34 +241,7 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
       count: dev.length,
       content: (
         <>
-          <div className={css.actionbar}>
-            <span className={css.actionbarText}>
-              {mode === null ? '' : (note !== '' ? note : `${t('note.selected')} ${chosen.length}`)}
-            </span>
-            {mode === null
-              ? (
-                <>
-                  <IconAction ui={ui} label={t('action.accept')} icon={<IconBadgeCheck />} onClick={() => startMode('accept')} />
-                  <IconAction ui={ui} label={t('action.batchDelete')} icon={<IconTrash />} onClick={() => startMode('delete')} />
-                </>
-              )
-              : (
-                <>
-                  <IconAction ui={ui} label={t('action.cancel')} icon={<IconCancel />} onClick={() => { setMode(null); setChosen([]); setNote('') }} />
-                  <IconAction ui={ui} label={t('action.selectAll')} icon={<IconSelectAll />} onClick={() => setChosen(dev.filter(canPick).map((task) => task.id))} />
-                  <IconAction
-                    ui={ui}
-                    label={busy
-                      ? (mode === 'delete' ? t('action.deleting') : t('action.working'))
-                      : `${mode === 'delete' ? t('action.batchDelete') : t('action.accept')} ${chosen.length}`}
-                    icon={mode === 'delete' ? <IconTrash /> : <IconBadgeCheck />}
-                    disabled={busy || chosen.length === 0}
-                    tone={mode === 'delete' ? 'danger' : 'primary'}
-                    onClick={confirmBatch}
-                  />
-                </>
-              )}
-          </div>
+          {renderBar('dev', dev.filter((task) => task.deletable === true).map((task) => task.id))}
           {dev.length === 0
             ? <Empty text={t('section.emptyDev')} />
             : dev.map((task) => (
@@ -184,10 +250,10 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
                 task={task}
                 t={t}
                 variant="dev"
-                mode={mode}
-                picked={mode === null ? undefined : chosen.includes(task.id)}
+                mode={scope === 'dev' ? mode : null}
+                picked={mode === 'delete' && scope === 'dev' ? chosen.includes(task.id) : undefined}
                 selected={pickedTask?.id === task.id}
-                onSelect={() => (mode === null ? pickTask(task) : togglePick(task))}
+                onSelect={() => (mode === null ? pickTask(task) : togglePick(task.id, 'dev'))}
                 ui={ui}
                 busy={busy}
                 onAction={mode === null
@@ -205,9 +271,12 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
       key: 'accept',
       title: t('section.acceptTasks'),
       count: accept.length,
-      content: accept.length === 0
-        ? <Empty text={t('section.emptyAccept')} />
-        : accept.map((batch) => (
+      content: (
+        <>
+          {renderBar('accept', accept.filter((batch) => batch.status !== 'accepting').map((batch) => batch.id))}
+          {accept.length === 0
+            ? <Empty text={t('section.emptyAccept')} />
+            : accept.map((batch) => (
           <TaskItem
             key={batch.id}
             task={batch}
@@ -216,11 +285,29 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
             ui={ui}
             busy={busy}
             contained={containedTasks(tasks, batch)}
-            onJudge={(child, result) => { void run('accept-task', { id: batch.id, taskId: child.id, result }) }}
             selected={pickedTask?.id === batch.id}
-            onSelect={() => pickTask(batch)}
+            onSelect={() => (mode === null ? pickTask(batch) : togglePick(batch.id, 'accept'))}
+            mode={scope === 'accept' ? mode : null}
+            picked={mode === 'delete' && scope === 'accept' ? chosen.includes(batch.id) : undefined}
+            actions={mode === null
+              ? (
+                <IconAction
+                  ui={ui}
+                  label={t('action.deleteBatch')}
+                  icon={<IconTrash />}
+                  tone="danger"
+                  disabled={busy || batch.status === 'accepting'}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    void run('accept-delete', { ids: [batch.id] })
+                  }}
+                />
+              )
+              : undefined}
           />
-        )),
+            ))}
+        </>
+      ),
     },
     {
       key: 'detail',
@@ -240,7 +327,15 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
               if (action === 'delete') void run('task-delete', { ids: [pickedTask.id] })
               else void run(endpoint, { taskId: pickedTask.id })
             }}
-            onJudge={(child, result) => { void run('accept-task', { id: pickedTask.id, taskId: child.id, result }) }}
+            onJudgeTask={judgeBatch === undefined
+              ? undefined
+              : (target, result) => { void run('accept-task', { id: judgeBatch.id, taskId: target.id, result }) }}
+            onJudgeAll={pickedTask.kind === 'accept' && pickedTask.status === 'accepting'
+              ? (targets, result) => { void judgeMany(pickedTask, targets, result) }
+              : undefined}
+            onDeleteBatch={pickedTask.kind === 'accept'
+              ? () => { void run('accept-delete', { ids: [pickedTask.id] }) }
+              : undefined}
             onOpenDiff={(index) => openDiff?.(pickedTask.id, pickedTask.title, index)}
           />
         )
@@ -256,31 +351,63 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
 /* ── 调度 ─────────────────────────────────────────────────────────── */
 
 function SchedulePane({
-  schedules, t, pickedId, onPick,
+  schedules, t, ui, busy, pickedId, mode, chosen, onPick, onToggle, onDelete,
 }: {
   schedules: ScheduleRow[]
   t: Translate
+  ui?: UiKit
+  busy?: boolean
   pickedId: string | null
+  mode?: 'delete' | 'accept' | null
+  chosen: string[]
   onPick: (schedule: ScheduleRow) => void
+  onToggle: (id: string) => void
+  onDelete: (id: string) => void
 }) {
   if (schedules.length === 0) return <Empty text={t('section.emptySchedule')} />
+  const picking = mode === 'delete'
   return (
     <>
       {schedules.map((schedule) => {
         const target = schedule.slots?.[0]
+        const icon = picking
+          ? (
+            <span className={`${css.check} ${chosen.includes(schedule.id) ? css.checkOn : ''}`}>
+              {chosen.includes(schedule.id) ? <IconCheck size={12} /> : null}
+            </span>
+          )
+          : <IconSchedule />
         return (
           <Item
             key={schedule.id}
-            icon={<IconSchedule />}
+            icon={icon}
             title={schedule.title}
             titleAttr={schedule.title}
             suffix={[
               schedule.baseGroup,
               target ? [target.repo, target.number].filter(Boolean).join('/') : undefined,
             ].filter(Boolean).join('　') || undefined}
-            trail={<Status tone={toneOf(schedule.status)} label={statusText(t, schedule.status)} />}
+            trail={picking
+              ? undefined
+              : (
+                <span className={css.trailSwap}>
+                  <span className={css.trailStatus}>
+                    <Status tone={toneOf(schedule.status)} label={statusText(t, schedule.status)} />
+                  </span>
+                  <span className={css.trailActions}>
+                    <IconAction
+                      ui={ui}
+                      label={t('action.deleteBatch')}
+                      icon={<IconTrash />}
+                      tone="danger"
+                      disabled={busy}
+                      onClick={(event) => { event.stopPropagation(); onDelete(schedule.id) }}
+                    />
+                  </span>
+                </span>
+              )}
             selected={pickedId === schedule.id}
-            onClick={() => onPick(schedule)}
+            onClick={() => (picking ? onToggle(schedule.id) : onPick(schedule))}
             card={<ScheduleCard schedule={schedule} t={t} />}
           />
         )
@@ -405,7 +532,7 @@ function FileRow({
   return row
 }
 
-function DetailPane({ task, diff, t, ui, contained, onPick, onAction, onJudge, busy, onOpenDiff }: {
+function DetailPane({ task, diff, t, ui, contained, onPick, onAction, onJudgeTask, onJudgeAll, onDeleteBatch, busy, onOpenDiff }: {
   task: TaskRow
   diff: TaskDiff | null
   t: Translate
@@ -413,7 +540,12 @@ function DetailPane({ task, diff, t, ui, contained, onPick, onAction, onJudge, b
   contained?: TaskRow[]
   onPick?: (task: TaskRow) => void
   onAction?: (action: 'pause' | 'resume' | 'stop' | 'merge' | 'delete') => void
-  onJudge?: (child: TaskRow, result: 'accepted' | 'rejected') => void
+  /** 标记单条开发任务通过 / 不通过（只在该任务所属批次仍在验收中时给）。 */
+  onJudgeTask?: (task: TaskRow, result: 'accepted' | 'rejected') => void
+  /** 批次详情里的「全部通过 / 全部不通过」：把开发任务一次标记。 */
+  onJudgeAll?: (targets: TaskRow[], result: 'accepted' | 'rejected') => void
+  /** 批次详情里的「删除」：删掉整条验收批次。 */
+  onDeleteBatch?: () => void
   busy?: boolean
 }) {
   const files = diff?.files ?? []
@@ -423,14 +555,67 @@ function DetailPane({ task, diff, t, ui, contained, onPick, onAction, onJudge, b
     : (task.base ?? '—')
   const isBatch = task.kind === 'accept'
   const deps = task.dependsOn ?? []
+  const judging = isBatch && task.status === 'accepting' && contained !== undefined && contained.length > 0
   return (
     <div className={css.detail}>
       <div className={css.detailHead}>
         <span className={css.detailHeadIcon}>{isBatch ? <IconAcceptTask /> : <IconDevTask />}</span>
         <span className={css.detailHeadTitle} title={task.title}>{task.title}</span>
         <Status tone={toneOf(task.status)} label={statusText(t, task.status)} />
-        {onAction === undefined && onJudge === undefined ? null : (
+        {onAction === undefined && onJudgeTask === undefined && onJudgeAll === undefined ? null : (
           <span className={css.detailActions}>
+            {onDeleteBatch === undefined
+              ? null
+              : (
+                <IconAction
+                  ui={ui}
+                  label={t('action.deleteBatch')}
+                  icon={<IconTrash />}
+                  tone="danger"
+                  disabled={busy}
+                  onClick={onDeleteBatch}
+                />
+              )}
+            {judging && onJudgeAll !== undefined
+              ? (
+                <>
+                  <IconAction
+                    ui={ui}
+                    label={t('action.failAll')}
+                    icon={<IconCircleX />}
+                    disabled={busy}
+                    onClick={() => onJudgeAll(contained ?? [], 'rejected')}
+                  />
+                  <IconAction
+                    ui={ui}
+                    label={t('action.passAll')}
+                    icon={<IconCircleCheck />}
+                    disabled={busy}
+                    onClick={() => onJudgeAll(contained ?? [], 'accepted')}
+                  />
+                </>
+              )
+              : null}
+            {isBatch || onJudgeTask === undefined
+              ? null
+              : (
+                <>
+                  <IconAction
+                    ui={ui}
+                    label={t('action.fail')}
+                    icon={<IconCircleX />}
+                    disabled={busy}
+                    onClick={() => onJudgeTask(task, 'rejected')}
+                  />
+                  <IconAction
+                    ui={ui}
+                    label={t('action.pass')}
+                    icon={<IconCircleCheck />}
+                    disabled={busy}
+                    onClick={() => onJudgeTask(task, 'accepted')}
+                  />
+                </>
+              )}
             {actionsFor(task, isBatch, t, ui, onAction, busy)}
           </span>
         )}
@@ -456,29 +641,32 @@ function DetailPane({ task, diff, t, ui, contained, onPick, onAction, onJudge, b
                 key={child.id}
                 task={child}
                 t={t}
+                ui={ui}
+                busy={busy}
                 variant="dev"
                 selected={false}
                 onSelect={() => onPick?.(child)}
-                actions={onJudge === undefined || task.status !== 'accepting'
-                  ? undefined
-                  : (
+                onAction={undefined}
+                actions={judging
+                  ? (
                     <>
                       <IconAction
                         ui={ui}
                         label={t('action.fail')}
                         icon={<IconCircleX />}
                         disabled={busy}
-                        onClick={(event) => { event.stopPropagation(); onJudge(child, 'rejected') }}
+                        onClick={(event) => { event.stopPropagation(); onJudgeTask?.(child, 'rejected') }}
                       />
                       <IconAction
                         ui={ui}
                         label={t('action.pass')}
                         icon={<IconCircleCheck />}
                         disabled={busy}
-                        onClick={(event) => { event.stopPropagation(); onJudge(child, 'accepted') }}
+                        onClick={(event) => { event.stopPropagation(); onJudgeTask?.(child, 'accepted') }}
                       />
                     </>
-                  )}
+                  )
+                  : undefined}
               />
             ))}
           </div>
@@ -505,6 +693,7 @@ function DetailPane({ task, diff, t, ui, contained, onPick, onAction, onJudge, b
     </div>
   )
 }
+
 
 function actionsFor(
   task: TaskRow,
