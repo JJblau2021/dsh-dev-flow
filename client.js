@@ -2437,6 +2437,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
   };
   const beginMove = (index, event) => {
     if (event.button !== 0) return;
+    if (event.target?.closest("[data-pane-actions]") !== null) return;
     const button = event.currentTarget;
     const startY = event.clientY;
     let moved = false;
@@ -2613,7 +2614,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
           /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelChev }, Chevron()),
           /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelTitle }, pane.title),
           pane.count === void 0 ? null : /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelCount }, pane.count),
-          /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelTail }, pane.actions)
+          /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelTail, "data-pane-actions": true }, pane.actions)
         ),
         /* @__PURE__ */ React2.createElement(
           "div",

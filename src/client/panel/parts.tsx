@@ -659,6 +659,8 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
    */
   const beginMove = (index: number, event: React.PointerEvent) => {
     if (event.button !== 0) return
+    // 标题右侧功能区里的按钮属于操作，不是「标题」：按在它们上面不折叠、也不起拖
+    if ((event.target as HTMLElement | null)?.closest('[data-pane-actions]') !== null) return
     const button = event.currentTarget as HTMLElement
     const startY = event.clientY
     let moved = false
@@ -847,7 +849,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
               <span className={css.panelChev}>{Chevron()}</span>
               <span className={css.panelTitle}>{pane.title}</span>
               {pane.count === undefined ? null : <span className={css.panelCount}>{pane.count}</span>}
-              <span className={css.panelTail}>{pane.actions}</span>
+              <span className={css.panelTail} data-pane-actions>{pane.actions}</span>
             </button>
             <div
               className={css.panelBody}
