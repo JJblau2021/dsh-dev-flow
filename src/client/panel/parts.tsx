@@ -310,6 +310,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   // 恢复上次的顺序 / 高度比例 / 折叠状态；只恢复一次，之后以用户操作为准。
   const restored = useRef<string | null>(null)
   const pendingSizes = useRef<Record<string, number> | null>(null)
+  const pendingTotal = useRef<number | undefined>(undefined)
   useEffect(() => {
     if (restored.current === groupKey) return
     restored.current = groupKey
@@ -327,6 +328,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     setOrder(nextOrder)
     setCollapsed(panes.map((pane) => saved.collapsed[pane.key] ?? pane.collapsed === true))
     pendingSizes.current = saved.sizes
+    pendingTotal.current = saved.total
     setLayoutTick((value) => value + 1)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupKey])
@@ -337,14 +339,24 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
       sizes: {} as Record<string, number>,
       collapsed: {} as Record<string, boolean>,
     }
-    const total = avail.current
+    // 记录**每一块**的像素高度：折叠块记标题行高，展开块记实际高度。
+    // 高度从 DOM 读，避免 state 还没提交时记到旧值。
+    const heights = panes.map((_, index) => {
+      const node = panels.current[index]
+      const measured = node === undefined || node === null ? 0 : node.getBoundingClientRect().height
+      return collapsedRef.current[index] === true ? HEAD : measured
+    })
+    let total = 0
     panes.forEach((pane, index) => {
       const shut = collapsedRef.current[index] === true
       layout.collapsed[pane.key] = shut
-      if (!shut && total > 0 && sizesRef.current[index]) {
-        layout.sizes[pane.key] = Math.round((sizesRef.current[index] / total) * 1000) / 1000
+      const height = Math.round(heights[index])
+      if (height > 0) {
+        layout.sizes[pane.key] = height
+        total += height
       }
     })
+    layout.total = total
     writePaneLayout(groupKey, layout)
     setPersisted({ ...layout.sizes })
   }
@@ -371,11 +383,16 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
       const saved = pendingSizes.current
       if (saved) {
         pendingSizes.current = null
+        pendingTotal.current = undefined
+        const storedTotal = pendingTotal.current
+        const pixelTotal = panes.reduce((sum, pane) => sum + (saved[pane.key] ?? 0), 0)
+        const base = storedTotal !== undefined && storedTotal > 0 ? storedTotal : pixelTotal
+        const factor = base > 0 ? avail.current / base : 1
         const next = panes.map((pane, index) => {
           if (collapsed[index]) return HEAD
-          const ratio = saved[pane.key]
-          if (typeof ratio !== 'number' || ratio <= 0) return content[index]
-          return Math.max(HEAD + 20, Math.round(ratio * avail.current))
+          const raw = saved[pane.key]
+          if (typeof raw !== 'number' || raw <= 0) return content[index]
+          return Math.max(HEAD + 20, Math.round(raw * factor))
         })
         let excess = next.reduce((sum, value) => sum + value, 0) - avail.current
         while (excess > 0.5) {
@@ -748,7 +765,8 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
                   const raw = persisted[pane.key]
                   if (raw === undefined) return '—'
                   // 旧记录是比例（0~1），按当前可用高度换算成像素再显示。
-                  return Math.round(raw <= 1 ? raw * availNow : raw)
+                  // v2 记录已是像素；更早的比例记录会被 store 直接丢弃，这里只兜底 <1 的脏值。
+                  return Math.round(raw < 1 ? raw * availNow : raw)
                 })()}
                 {' / '}
                 {heights[index] === undefined || heights[index] <= 0 ? '—' : Math.round(heights[index])}

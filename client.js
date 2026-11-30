@@ -1869,6 +1869,7 @@ var import_react2 = require("react");
 
 // src/client/panel/store.ts
 var PREFIX = "dev-flow:panels:";
+var VERSION = 2;
 function storage() {
   try {
     if (typeof window === "undefined" || !window.localStorage) return null;
@@ -1884,10 +1885,15 @@ function readPaneLayout(group) {
     const raw = store.getItem(PREFIX + group);
     if (!raw) return null;
     const value = JSON.parse(raw);
-    if (!value || !Array.isArray(value.order)) return null;
+    if (!value || !Array.isArray(value.order) || value.version !== VERSION) {
+      store.removeItem(PREFIX + group);
+      return null;
+    }
     return {
       order: value.order.filter((key) => typeof key === "string"),
       sizes: value.sizes ?? {},
+      ...typeof value.total === "number" && value.total > 0 ? { total: value.total } : {},
+      version: VERSION,
       collapsed: value.collapsed ?? {}
     };
   } catch {
@@ -1898,7 +1904,7 @@ function writePaneLayout(group, layout) {
   const store = storage();
   if (!store) return;
   try {
-    store.setItem(PREFIX + group, JSON.stringify(layout));
+    store.setItem(PREFIX + group, JSON.stringify({ ...layout, version: VERSION }));
   } catch {
   }
 }
@@ -2137,6 +2143,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
   }, [panes.length]);
   const restored = (0, import_react2.useRef)(null);
   const pendingSizes = (0, import_react2.useRef)(null);
+  const pendingTotal = (0, import_react2.useRef)(void 0);
   (0, import_react2.useEffect)(() => {
     if (restored.current === groupKey) return;
     restored.current = groupKey;
@@ -2154,6 +2161,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     setOrder(nextOrder);
     setCollapsed(panes.map((pane) => saved.collapsed[pane.key] ?? pane.collapsed === true));
     pendingSizes.current = saved.sizes;
+    pendingTotal.current = saved.total;
     setLayoutTick((value) => value + 1);
   }, [groupKey]);
   const persist = () => {
@@ -2162,14 +2170,22 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
       sizes: {},
       collapsed: {}
     };
-    const total = avail.current;
+    const heights2 = panes.map((_, index) => {
+      const node = panels.current[index];
+      const measured = node === void 0 || node === null ? 0 : node.getBoundingClientRect().height;
+      return collapsedRef.current[index] === true ? HEAD : measured;
+    });
+    let total = 0;
     panes.forEach((pane, index) => {
       const shut = collapsedRef.current[index] === true;
       layout.collapsed[pane.key] = shut;
-      if (!shut && total > 0 && sizesRef.current[index]) {
-        layout.sizes[pane.key] = Math.round(sizesRef.current[index] / total * 1e3) / 1e3;
+      const height = Math.round(heights2[index]);
+      if (height > 0) {
+        layout.sizes[pane.key] = height;
+        total += height;
       }
     });
+    layout.total = total;
     writePaneLayout(groupKey, layout);
     setPersisted({ ...layout.sizes });
   };
@@ -2192,11 +2208,16 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
       const saved = pendingSizes.current;
       if (saved) {
         pendingSizes.current = null;
+        pendingTotal.current = void 0;
+        const storedTotal = pendingTotal.current;
+        const pixelTotal = panes.reduce((sum, pane) => sum + (saved[pane.key] ?? 0), 0);
+        const base = storedTotal !== void 0 && storedTotal > 0 ? storedTotal : pixelTotal;
+        const factor = base > 0 ? avail.current / base : 1;
         const next2 = panes.map((pane, index) => {
           if (collapsed[index]) return HEAD;
-          const ratio = saved[pane.key];
-          if (typeof ratio !== "number" || ratio <= 0) return content[index];
-          return Math.max(HEAD + 20, Math.round(ratio * avail.current));
+          const raw = saved[pane.key];
+          if (typeof raw !== "number" || raw <= 0) return content[index];
+          return Math.max(HEAD + 20, Math.round(raw * factor));
         });
         let excess2 = next2.reduce((sum, value) => sum + value, 0) - avail.current;
         while (excess2 > 0.5) {
@@ -2525,7 +2546,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
         /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelDebug, title: "\u6301\u4E45\u5316\u9AD8\u5EA6 / \u5F53\u524D\u9AD8\u5EA6" }, (() => {
           const raw = persisted[pane.key];
           if (raw === void 0) return "\u2014";
-          return Math.round(raw <= 1 ? raw * availNow : raw);
+          return Math.round(raw < 1 ? raw * availNow : raw);
         })(), " / ", heights[index] === void 0 || heights[index] <= 0 ? "\u2014" : Math.round(heights[index])),
         /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelTitle }, pane.title),
         pane.count === void 0 ? null : /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelCount }, pane.count),
