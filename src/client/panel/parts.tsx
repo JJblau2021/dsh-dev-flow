@@ -268,9 +268,11 @@ export interface PaneDef {
 const HEAD = 24
 const MIN_BODY = 40
 
-export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
+export function SplitGroup({ panes, footer, expandKey, expandSignal, group }: {
   panes: PaneDef[]
   footer?: React.ReactNode
+  /** 布局记忆的稳定标识（页面级）。缺省时按分区 key 拼，分区动态增减会换键、丢记忆。 */
+  group?: string
   /** 需要强制展开的分区 key；配 expandSignal 递增触发。 */
   expandKey?: string
   expandSignal?: number

@@ -1877,11 +1877,11 @@ function storage() {
     return null;
   }
 }
-function readPaneLayout(group2) {
+function readPaneLayout(group) {
   const store = storage();
   if (!store) return null;
   try {
-    const raw = store.getItem(PREFIX + group2);
+    const raw = store.getItem(PREFIX + group);
     if (!raw) return null;
     const value = JSON.parse(raw);
     if (!value || !Array.isArray(value.order)) return null;
@@ -1895,11 +1895,11 @@ function readPaneLayout(group2) {
     return null;
   }
 }
-function writePaneLayout(group2, layout) {
+function writePaneLayout(group, layout) {
   const store = storage();
   if (!store) return;
   try {
-    store.setItem(PREFIX + group2, JSON.stringify(layout));
+    store.setItem(PREFIX + group, JSON.stringify(layout));
   } catch {
   }
 }
@@ -2109,7 +2109,7 @@ function Pairs({ items }) {
 }
 var HEAD = 24;
 var MIN_BODY = 40;
-function SplitGroup({ panes, footer, expandKey, expandSignal }) {
+function SplitGroup({ panes, footer, expandKey, expandSignal, group }) {
   const keys = panes.map((pane) => pane.key).join("|");
   const groupKey = `group:${group ?? keys}`;
   const boot = (0, import_react2.useRef)(null);
@@ -3455,11 +3455,11 @@ function Bases({ data, t }) {
     SplitGroup,
     {
       group: "bases",
-      panes: groups.map((group2) => ({
-        key: `group:${group2.number}`,
-        title: groupTitle(group2),
-        count: group2.repos.length,
-        content: group2.repos.length === 0 ? /* @__PURE__ */ React.createElement(Empty, { text: t("bases.emptyGroup") }) : group2.repos.map((row) => memberRow(row, t))
+      panes: groups.map((group) => ({
+        key: `group:${group.number}`,
+        title: groupTitle(group),
+        count: group.repos.length,
+        content: group.repos.length === 0 ? /* @__PURE__ */ React.createElement(Empty, { text: t("bases.emptyGroup") }) : group.repos.map((row) => memberRow(row, t))
       }))
     }
   ));
@@ -3478,8 +3478,8 @@ function memberRow(row, t) {
     }
   );
 }
-function groupTitle(group2) {
-  return `${group2.number} ${group2.label}`;
+function groupTitle(group) {
+  return `${group.number} ${group.label}`;
 }
 var BASE_ROW_HINT = ui_default.item;
 
