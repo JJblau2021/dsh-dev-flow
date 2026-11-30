@@ -909,6 +909,54 @@ export function Alert({ items, tone = 'warn' }: { items: string[], tone?: 'warn'
 }
 
 /** 缺省占位：一个细线图标 + 一句说明，整体居中。 */
+export type ToastTone = 'error' | 'success' | 'info'
+export interface ToastMessage { id: number, text: string, tone: ToastTone }
+
+let toastSeq = 0
+const toastSubscribers = new Set<(message: ToastMessage) => void>()
+
+/** 面板右上角的短提示：同一时刻只留一条，后来的顶掉前面的。 */
+export function notify(text: string, tone: ToastTone = 'error') {
+  if (text === '') return
+  const message: ToastMessage = { id: ++toastSeq, text, tone }
+  for (const push of toastSubscribers) push(message)
+}
+
+/** 挂一次即可；不占布局，固定在面板右上角。 */
+export function Toaster() {
+  const [toast, setToast] = useState<ToastMessage | null>(null)
+  const [closing, setClosing] = useState(false)
+  useEffect(() => {
+    let hide = 0
+    let drop = 0
+    const push = (message: ToastMessage) => {
+      window.clearTimeout(hide)
+      window.clearTimeout(drop)
+      setClosing(false)
+      setToast(message)
+      hide = window.setTimeout(() => setClosing(true), 2600)
+      drop = window.setTimeout(() => { setToast(null); setClosing(false) }, 2820)
+    }
+    toastSubscribers.add(push)
+    return () => {
+      toastSubscribers.delete(push)
+      window.clearTimeout(hide)
+      window.clearTimeout(drop)
+    }
+  }, [])
+  if (toast === null) return null
+  return (
+    <div className={css.toasts}>
+      <div className={css.toast} data-tone={toast.tone} data-closing={closing ? 'true' : undefined} role="status">
+        <span className={css.toastIcon}>
+          {toast.tone === 'error' ? <IconCircleX /> : toast.tone === 'success' ? <IconCircleCheck /> : <span className={css.toastDot} />}
+        </span>
+        <span className={css.toastText}>{toast.text}</span>
+      </div>
+    </div>
+  )
+}
+
 export function Empty({ icon, text }: { icon?: React.ReactNode, text: React.ReactNode }) {
   return (
     <div className={css.empty}>

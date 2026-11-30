@@ -4,7 +4,7 @@ import type { Call, ProjectRow, Snapshot, TaskRow, Translate } from '../types'
 import type { UiKit } from '../ui'
 import { normalizeSnapshot } from '../snapshot'
 import { TaskItem } from './TaskItem'
-import { Boundary, Empty, IconAcceptTask, IconAction, IconDevTask, IconRefresh, IconRepo, Item, Pairs, SplitGroup, Status } from './parts'
+import { Boundary, Empty, IconAcceptTask, IconAction, IconDevTask, IconRefresh, IconRepo, Item, Pairs, SplitGroup, Status, Toaster } from './parts'
 import { Tasks } from './Tasks'
 import { Slots } from './Slots'
 import { Bases } from './Bases'
@@ -98,6 +98,7 @@ export function Panel({ sessionId, call, t, ui, openDiff }: {
   return (
     <Boundary>
     <div className={css.pane} ref={root}>
+      <Toaster />
       <div className={css.head}>
         {PAGES.map((id) => (
           <button

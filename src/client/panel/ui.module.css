@@ -1419,3 +1419,44 @@
 
 .page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .page[hidden] { display: none; }
+
+
+/* 面板右上角的短提示：不占布局，进出各一段位移+淡入。 */
+.toasts {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 1300;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 10px 14px;
+  border-radius: var(--dsw-radius-lg, 10px);
+  background: var(--dsw-alias-toast-bg);
+  color: var(--dsw-alias-toast-label);
+  box-shadow: var(--dsw-shadow-lv3, 0 12px 32px #0003);
+  font-size: 13px;
+  line-height: 20px;
+  animation: toastIn 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.toast[data-closing='true'] { animation: toastOut 180ms ease-in forwards; pointer-events: none; }
+.toastIcon { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; flex: none; }
+.toastIcon svg { width: 16px; height: 16px; }
+.toast[data-tone='error'] .toastIcon { color: var(--dsw-alias-state-error-primary); }
+.toast[data-tone='success'] .toastIcon { color: var(--dsw-alias-state-success-primary); }
+.toastText { min-width: 0; overflow-wrap: anywhere; }
+.toastDot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+@keyframes toastIn { from { opacity: 0; transform: translateX(calc(100% + 20px)); } to { opacity: 1; transform: none; } }
+@keyframes toastOut { to { opacity: 0; transform: translateX(calc(100% + 20px)); } }
+@media (prefers-reduced-motion: reduce) {
+  .toast, .toast[data-closing='true'] { animation: none; }
+}

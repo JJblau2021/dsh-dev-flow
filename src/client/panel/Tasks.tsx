@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { UiKit } from '../ui'
 import type { Call, ScheduleRow, Snapshot, TaskDiff, TaskDiffFile, TaskRow, Translate, TokenUsage } from '../types'
 import { TaskItem } from './TaskItem'
-import { Alert, Empty, IconAcceptTask, IconAction, IconBadgeCheck, IconCancel, IconCheck, IconCircleCheck, IconCircleX, IconDevTask, IconMerge, IconPause, IconPlay, IconSchedule, IconSelectAll, IconStop, IconTrash, Item, SplitGroup, Status } from './parts'
+import { notify, Alert, Empty, IconAcceptTask, IconAction, IconBadgeCheck, IconCancel, IconCheck, IconCircleCheck, IconCircleX, IconDevTask, IconMerge, IconPause, IconPlay, IconSchedule, IconSelectAll, IconStop, IconTrash, Item, SplitGroup, Status } from './parts'
 import type { PaneDef } from './parts'
 import { branchText, DiffPreview, slotText, timeText, usageText, AcceptCard, ScheduleCard, TaskCard } from './cards'
 import { openTaskOrder, statusText, toneOf } from './status'
@@ -40,7 +40,6 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
   const [scope, setScope] = useState<'dev' | 'accept' | 'schedule'>('dev')
   const [chosen, setChosen] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
-  const [note, setNote] = useState('')
 
   const tasks = data.tasks ?? []
   const schedules = data.schedules ?? []
@@ -77,14 +76,13 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
   const judgeMany = async (batch: TaskRow, targets: TaskRow[], result: 'accepted' | 'rejected' = 'accepted') => {
     if (busy || targets.length === 0) return
     setBusy(true)
-    setNote('')
     try {
       for (const target of targets) {
         await call('accept-task', { sessionId, id: batch.id, taskId: target.id, result })
       }
       await reload()
     } catch (reason) {
-      setNote(reason instanceof Error ? reason.message : String(reason))
+      notify(reason instanceof Error ? reason.message : String(reason))
     } finally {
       setBusy(false)
     }
@@ -104,16 +102,15 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
   const run = async (endpoint: string, payload: Record<string, unknown>) => {
     if (busy) return
     setBusy(true)
-    setNote('')
     try {
       const result = await call(endpoint, { sessionId, ...payload }) as { deleteWarnings?: string[] } | undefined
       const warnings = result?.deleteWarnings ?? []
-      if (warnings.length > 0) setNote(warnings.join('；'))
+      if (warnings.length > 0) notify(warnings.join('；'))
       setMode(null)
       setChosen([])
       await reload()
     } catch (reason) {
-      setNote(reason instanceof Error ? reason.message : String(reason))
+      notify(reason instanceof Error ? reason.message : String(reason))
     } finally {
       setBusy(false)
     }
@@ -123,7 +120,6 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
     setMode(next)
     setScope(at)
     setChosen([])
-    setNote('')
   }
 
   /** 这一行能不能被选：开发任务看 deletable/selectable，验收批次看是否还在进行，调度始终可选。 */
@@ -136,7 +132,7 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
 
   const togglePick = (id: string, at: 'dev' | 'accept' | 'schedule' = scope) => {
     if (!canPick(id, at)) {
-      setNote(mode === 'accept' ? t('note.notSelectable') : t('note.notDeletable'))
+      notify(mode === 'accept' ? t('note.notSelectable') : t('note.notDeletable'))
       return
     }
     setChosen((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]))
@@ -171,14 +167,14 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
     const accepting = mode === 'accept' && scope === at
     const barCount = deleting || accepting ? chosen.length : 0
     const active = deleting || accepting
-    const hint = active ? (note !== '' ? note : `${t('note.selected')} ${barCount}`) : ''
+    const hint = active ? `${t('note.selected')} ${barCount}` : ''
     return (
       <>
         {hint === '' ? null : <span className={css.tailText}>{hint}</span>}
         {active
           ? (
             <>
-              <IconAction ui={ui} label={t('action.cancel')} icon={<IconCancel />} onClick={() => { setMode(null); setChosen([]); setNote('') }} />
+              <IconAction ui={ui} label={t('action.cancel')} icon={<IconCancel />} onClick={() => { setMode(null); setChosen([]) }} />
               <IconAction ui={ui} label={t('action.selectAll')} icon={<IconSelectAll />} onClick={() => setChosen(pickable)} />
               <IconAction
                 ui={ui}
