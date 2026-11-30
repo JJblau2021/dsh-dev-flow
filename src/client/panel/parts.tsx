@@ -275,6 +275,10 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   expandKey?: string
   expandSignal?: number
 }) {
+  // 标题左侧读数：持久化高度 / 当前高度（px）。只用于观察，不参与布局计算。
+  const [heights, setHeights] = useState<number[]>([])
+  const [availNow, setAvailNow] = useState(0)
+  const [persisted, setPersisted] = useState<Record<string, number>>(() => readPaneLayout('group:' + panes.map((pane) => pane.key).join('|'))?.sizes ?? {})
   const [sizes, setSizes] = useState<number[]>([])
   const [layoutTick, setLayoutTick] = useState(0)
   const [collapsed, setCollapsed] = useState<boolean[]>(() => panes.map((pane) => pane.collapsed === true))

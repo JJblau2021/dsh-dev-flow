@@ -2109,6 +2109,9 @@ function Pairs({ items }) {
 var HEAD = 24;
 var MIN_BODY = 40;
 function SplitGroup({ panes, footer, expandKey, expandSignal }) {
+  const [heights, setHeights] = (0, import_react2.useState)([]);
+  const [availNow, setAvailNow] = (0, import_react2.useState)(0);
+  const [persisted, setPersisted] = (0, import_react2.useState)(() => readPaneLayout("group:" + panes.map((pane) => pane.key).join("|"))?.sizes ?? {});
   const [sizes, setSizes] = (0, import_react2.useState)([]);
   const [layoutTick, setLayoutTick] = (0, import_react2.useState)(0);
   const [collapsed, setCollapsed] = (0, import_react2.useState)(() => panes.map((pane) => pane.collapsed === true));
