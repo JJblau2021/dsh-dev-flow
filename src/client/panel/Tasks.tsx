@@ -388,25 +388,27 @@ function SchedulePane({
               schedule.baseGroup,
               target ? [target.repo, target.number].filter(Boolean).join('/') : undefined,
             ].filter(Boolean).join('　') || undefined}
-            trail={picking
-              ? undefined
-              : (
-                <span className={css.trailSwap}>
-                  <span className={css.trailStatus}>
-                    <Status tone={toneOf(schedule.status)} label={statusText(t, schedule.status)} />
-                  </span>
-                  <span className={css.trailActions}>
-                    <IconAction
-                      ui={ui}
-                      label={t('action.deleteBatch')}
-                      icon={<IconTrash />}
-                      tone="danger"
-                      disabled={busy}
-                      onClick={(event) => { event.stopPropagation(); onDelete(schedule.id) }}
-                    />
-                  </span>
+            trail={(
+              <span className={css.trailSwap}>
+                <span className={css.trailStatus}>
+                  <Status tone={toneOf(schedule.status)} label={statusText(t, schedule.status)} />
                 </span>
-              )}
+                {picking
+                  ? null
+                  : (
+                    <span className={css.trailActions}>
+                      <IconAction
+                        ui={ui}
+                        label={t('action.deleteBatch')}
+                        icon={<IconTrash />}
+                        tone="danger"
+                        disabled={busy}
+                        onClick={(event) => { event.stopPropagation(); onDelete(schedule.id) }}
+                      />
+                    </span>
+                  )}
+              </span>
+            )}
             selected={pickedId === schedule.id}
             onClick={() => (picking ? onToggle(schedule.id) : onPick(schedule))}
             card={<ScheduleCard schedule={schedule} t={t} />}

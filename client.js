@@ -3270,7 +3270,7 @@ function SchedulePane({
           schedule.baseGroup,
           target ? [target.repo, target.number].filter(Boolean).join("/") : void 0
         ].filter(Boolean).join("\u3000") || void 0,
-        trail: picking ? void 0 : /* @__PURE__ */ React.createElement("span", { className: ui_default.trailSwap }, /* @__PURE__ */ React.createElement("span", { className: ui_default.trailStatus }, /* @__PURE__ */ React.createElement(Status, { tone: toneOf(schedule.status), label: statusText(t, schedule.status) })), /* @__PURE__ */ React.createElement("span", { className: ui_default.trailActions }, /* @__PURE__ */ React.createElement(
+        trail: /* @__PURE__ */ React.createElement("span", { className: ui_default.trailSwap }, /* @__PURE__ */ React.createElement("span", { className: ui_default.trailStatus }, /* @__PURE__ */ React.createElement(Status, { tone: toneOf(schedule.status), label: statusText(t, schedule.status) })), picking ? null : /* @__PURE__ */ React.createElement("span", { className: ui_default.trailActions }, /* @__PURE__ */ React.createElement(
           IconAction,
           {
             ui,
