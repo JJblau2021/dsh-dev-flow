@@ -333,6 +333,29 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupKey])
 
+  /** 立刻按「分配的高度」写一次（不等过渡/量高），用于实时更新记录值。 */
+  const persistFromSizes = () => {
+    if (sizesRef.current.length !== panes.length) return
+    const layout = {
+      order: orderRef.current.map((index) => panes[index].key),
+      sizes: {} as Record<string, number>,
+      collapsed: {} as Record<string, boolean>,
+    }
+    let total = 0
+    panes.forEach((pane, index) => {
+      const shut = collapsedRef.current[index] === true
+      layout.collapsed[pane.key] = shut
+      const height = Math.round(shut ? HEAD : sizesRef.current[index] ?? 0)
+      if (height > 0) {
+        layout.sizes[pane.key] = height
+        total += height
+      }
+    })
+    layout.total = total
+    writePaneLayout(groupKey, layout)
+    setPersisted({ ...layout.sizes })
+  }
+
   const persist = () => {
     const layout = {
       order: orderRef.current.map((index) => panes[index].key),
@@ -514,8 +537,10 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     window.setTimeout(persist, 240)
   }
 
-  // 高度一变（折叠、展开、拖拽、被相邻块挤压）都重存一次，等 180ms 过渡结束再量。
+  // 高度一变（折叠、展开、拖拽、被相邻块挤压）立刻按分配值记一次，
+  // 再在 180ms 过渡结束后按 DOM 实测校准一次。
   useEffect(() => {
+    persistFromSizes()
     const timer = window.setTimeout(persist, 260)
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
