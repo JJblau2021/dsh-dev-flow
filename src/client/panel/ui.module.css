@@ -1403,25 +1403,8 @@
 }
 
 /* 标题左侧的布局读数：当前实测高度 / 持久化记录高度（只用于观察） */
-.panelDebug {
-  flex: none;
-  margin-right: 6px;
-  font-family: var(--dsw-alias-font-family-mono, monospace);
-  font-size: 10px;
-  line-height: 16px;
-  font-variant-numeric: tabular-nums;
-  color: var(--dsw-alias-label-caption);
-}
 
-.panelDebugLabel {
-  font-family: inherit;
-  color: var(--dsw-alias-label-tertiary);
-}
 
-.panelDebugSep {
-  margin: 0 3px;
-  color: var(--dsw-alias-label-caption);
-}
 
 .groupInstant .panel,
 .groupInstant .panelChev { transition: none !important; }

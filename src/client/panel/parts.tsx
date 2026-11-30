@@ -276,9 +276,6 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   expandSignal?: number
 }) {
   // 标题左侧读数：持久化高度 / 当前高度（px）。只用于观察，不参与布局计算。
-  const [heights, setHeights] = useState<number[]>([])
-  const [availNow, setAvailNow] = useState(0)
-  const [persisted, setPersisted] = useState<Record<string, number>>(() => readPaneLayout('group:' + panes.map((pane) => pane.key).join('|'))?.sizes ?? {})
   const [sizes, setSizes] = useState<number[]>([])
   const [layoutTick, setLayoutTick] = useState(0)
   const [collapsed, setCollapsed] = useState<boolean[]>(() => panes.map((pane) => pane.collapsed === true))
@@ -364,7 +361,6 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     })
     layout.total = total
     writePaneLayout(groupKey, layout)
-    setPersisted({ ...layout.sizes })
   }
 
 
@@ -374,15 +370,10 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     // 等一帧再量：字体与图标就位后 scrollHeight 才稳定，避免首帧算出偏小的高度
     const frame = requestAnimationFrame(() => {
       avail.current = host.clientHeight
-      setAvailNow(avail.current)
       if (instantRef.current) {
         instantRef.current = false
         requestAnimationFrame(() => requestAnimationFrame(() => setInstant(false)))
       }
-      setHeights(panes.map((_, index) => {
-        const node = panels.current[index]
-        return node === undefined || node === null ? 0 : node.getBoundingClientRect().height
-      }))
       const content = panes.map((_, index) => {
         if (collapsed[index]) return HEAD
         const inner = bodies.current[index]?.scrollHeight ?? 0
@@ -537,7 +528,6 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
       const height = host.clientHeight
       if (height > 0 && Math.abs(height - avail.current) > 1) {
         avail.current = height
-        setAvailNow(height)
         setLayoutTick((value) => value + 1)
       }
     })
@@ -545,24 +535,6 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     return () => observer.disconnect()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [panes.length])
-
-  // 「当前高度」跟随实际渲染：每次尺寸/折叠变化后立刻量一帧，过渡结束再量一次。
-  useEffect(() => {
-    const sample = () => {
-      setAvailNow(avail.current)
-      setHeights(panes.map((_, index) => {
-        const node = panels.current[index]
-        return node === undefined || node === null ? 0 : node.getBoundingClientRect().height
-      }))
-    }
-    const frame = requestAnimationFrame(sample)
-    const settle = window.setTimeout(sample, 260)
-    return () => {
-      cancelAnimationFrame(frame)
-      window.clearTimeout(settle)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sizes, collapsed])
 
   // 高度一变（折叠、展开、拖拽、被相邻块挤压）立刻按分配值记录一次，
   // 再在 180ms 过渡结束后按 DOM 实测校准一次。
@@ -585,7 +557,6 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
       })
       layout.total = total
       writePaneLayout(groupKey, layout)
-      setPersisted({ ...layout.sizes })
     }
     const timer = window.setTimeout(persist, 260)
     return () => window.clearTimeout(timer)
@@ -863,18 +834,6 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
               aria-expanded={!isCollapsed}
               onPointerDown={(event) => beginMove(index, event)}
             >
-              <span className={css.panelDebug} title="持久化记录高度 / 当前实测高度">
-                <span className={css.panelDebugLabel}>记录</span>
-                {(() => {
-                  const raw = persisted[pane.key]
-                  if (raw === undefined) return '—'
-                  // v2 记录已是像素；更早的比例记录会被 store 直接丢弃，这里只兜底 <1 的脏值。
-                  return Math.round(raw < 1 ? raw * availNow : raw)
-                })()}
-                <span className={css.panelDebugSep}>/</span>
-                <span className={css.panelDebugLabel}>当前</span>
-                {heights[index] === undefined || heights[index] <= 2 ? '—' : Math.round(heights[index])}
-              </span>
               <span className={css.panelTitle}>{pane.title}</span>
               {pane.count === undefined ? null : <span className={css.panelCount}>{pane.count}</span>}
               <span className={css.panelTail}>
