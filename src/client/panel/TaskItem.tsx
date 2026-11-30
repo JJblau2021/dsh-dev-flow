@@ -17,7 +17,7 @@ export type TaskRowVariant = 'dev' | 'accept' | 'plain'
  */
 export function TaskItem({
   task, t, ui, variant = 'dev', selected, onSelect, mode, picked, busy,
-  onAction, contained, actions: customActions,
+  onAction, contained, actions: customActions, pickable,
 }: {
   task: TaskRow
   t: Translate

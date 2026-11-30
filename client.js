@@ -2923,7 +2923,8 @@ function TaskItem({
   busy,
   onAction,
   contained,
-  actions: customActions
+  actions: customActions,
+  pickable
 }) {
   const isAccept = variant === "accept";
   const picking = mode !== null && mode !== void 0;
@@ -3105,7 +3106,7 @@ function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }) {
     void run("task-delete", { ids: chosen });
   };
   const judgeBatch = pickedTask !== null && pickedTask.kind !== "accept" && typeof pickedTask.batchId === "string" ? tasks.find((task) => task.id === pickedTask.batchId && task.status === "accepting") : void 0;
-  const barActions = (at, pickable2) => {
+  const barActions = (at, pickable) => {
     const deleting = mode === "delete" && scope === at;
     const accepting = mode === "accept" && scope === at;
     const barCount = deleting || accepting ? chosen.length : 0;
@@ -3114,7 +3115,7 @@ function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }) {
     return /* @__PURE__ */ React.createElement(React.Fragment, null, hint === "" ? null : /* @__PURE__ */ React.createElement("span", { className: ui_default.tailText }, hint), active ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(IconAction, { ui, label: t("action.cancel"), icon: /* @__PURE__ */ React.createElement(IconCancel, null), onClick: () => {
       setMode(null);
       setChosen([]);
-    } }), /* @__PURE__ */ React.createElement(IconAction, { ui, label: t("action.selectAll"), icon: /* @__PURE__ */ React.createElement(IconSelectAll, null), onClick: () => setChosen(pickable2) }), /* @__PURE__ */ React.createElement(
+    } }), /* @__PURE__ */ React.createElement(IconAction, { ui, label: t("action.selectAll"), icon: /* @__PURE__ */ React.createElement(IconSelectAll, null), onClick: () => setChosen(pickable) }), /* @__PURE__ */ React.createElement(
       IconAction,
       {
         ui,
