@@ -282,7 +282,8 @@
   flex: none;
   width: auto;
   margin: 0 8px;
-  height: 24px;
+  /* 标题行要放得下 26px 的图标键：26 + 上下各 2px */
+  height: 30px;
   padding: 0 8px;
   border: 0;
   border-radius: 0;

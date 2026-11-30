@@ -265,7 +265,7 @@ export interface PaneDef {
   actions?: React.ReactNode
 }
 
-const HEAD = 24
+const HEAD = 30   // 标题行高度：放得下 26px 图标键（26 + 上下各 2px）
 const MIN_BODY = 88
 
 export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
