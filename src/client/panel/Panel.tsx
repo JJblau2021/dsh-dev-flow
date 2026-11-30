@@ -120,15 +120,22 @@ export function Panel({ sessionId, call, t, ui, openDiff }: {
           ? <Empty text={t('empty.init')} />
           : (
             <>
-              {page === 'overview'
-                ? <Overview data={data} t={t} onOpenTask={(task) => { setFocus({ id: task.id, tick: Date.now() }); setPage('tasks') }} />
-                : page === 'tasks'
-                  ? <Tasks data={data} t={t} call={call} sessionId={sessionId} focus={focus} reload={reload} ui={ui} openDiff={openDiff} />
-                  : page === 'slots'
-                    ? <Slots data={data} t={t} />
-                    : page === 'bases'
-                      ? <Bases data={data} t={t} />
-                      : <Agents data={data} t={t} />}
+              {/* 五页常驻：切页签只切换可见性，不卸载，避免重建引发的闪烁与高度重排。 */}
+              <div className={css.page} hidden={page !== 'overview'}>
+                <Overview data={data} t={t} onOpenTask={(task) => { setFocus({ id: task.id, tick: Date.now() }); setPage('tasks') }} />
+              </div>
+              <div className={css.page} hidden={page !== 'tasks'}>
+                <Tasks data={data} t={t} call={call} sessionId={sessionId} focus={focus} reload={reload} ui={ui} openDiff={openDiff} />
+              </div>
+              <div className={css.page} hidden={page !== 'slots'}>
+                <Slots data={data} t={t} />
+              </div>
+              <div className={css.page} hidden={page !== 'bases'}>
+                <Bases data={data} t={t} />
+              </div>
+              <div className={css.page} hidden={page !== 'agents'}>
+                <Agents data={data} t={t} />
+              </div>
             </>
           )}
     </div>

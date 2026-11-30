@@ -1425,3 +1425,6 @@
 
 .groupInstant .panel,
 .groupInstant .panelChev { transition: none !important; }
+
+.page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.page[hidden] { display: none; }

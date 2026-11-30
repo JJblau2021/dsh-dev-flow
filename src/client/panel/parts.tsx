@@ -529,6 +529,23 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     window.setTimeout(persist, 240)
   }
 
+  // 页签切换只切可见性：从隐藏变为可见时容器高度会从 0 变回来，需要重新分配一次。
+  useEffect(() => {
+    const host = panels.current[order[0]]?.parentElement
+    if (host === undefined || host === null) return
+    const observer = new ResizeObserver(() => {
+      const height = host.clientHeight
+      if (height > 0 && Math.abs(height - avail.current) > 1) {
+        avail.current = height
+        setAvailNow(height)
+        setLayoutTick((value) => value + 1)
+      }
+    })
+    observer.observe(host)
+    return () => observer.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [panes.length])
+
   // 「当前高度」跟随实际渲染：每次尺寸/折叠变化后立刻量一帧，过渡结束再量一次。
   useEffect(() => {
     const sample = () => {
