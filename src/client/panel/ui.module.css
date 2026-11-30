@@ -1509,6 +1509,9 @@
   background: var(--dsw-alias-border-l1);
   overflow: hidden;
 }
+.detailBar[data-done='true'] .barFill {
+  background: var(--dsw-alias-state-success-primary);
+}
 .detailBar .barFill {
   display: block;
   height: 100%;

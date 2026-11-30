@@ -645,7 +645,7 @@ function DetailPane({ task, diff, t, ui, contained, onPick, onAction, onJudgeTas
       {isBatch && contained && contained.length > 0
         ? (
           <div className={css.detailProgress}>
-            <span className={css.detailBar}>
+            <span className={css.detailBar} data-done={passedCount >= contained.length ? 'true' : undefined}>
               <span
                 className={css.barFill}
                 style={{ width: `${contained.length > 0 ? Math.round((passedCount / contained.length) * 100) : 0}%` }}
