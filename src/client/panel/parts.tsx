@@ -288,9 +288,12 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   const expanded = useRef<Record<number, number>>({})
   const avail = useRef(0)
   const [resizing, setResizing] = useState(-1)
+  // 首帧（含切页签回来后的重挂）不播高度过渡，避免面板“飞入”。
+  const [instant, setInstant] = useState(true)
   const [moving, setMoving] = useState<{ index: number, at: number, x: number, y: number, lineTop: number, box: { left: number, top: number, width: number, height: number } } | null>(null)
   const keys = panes.map((pane) => pane.key).join('|')
   const groupKey = `group:${keys}`
+  const instantRef = useRef(true)
   const orderRef = useRef(order)
   const sizesRef = useRef(sizes)
   const collapsedRef = useRef(collapsed)
@@ -372,6 +375,10 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     const frame = requestAnimationFrame(() => {
       avail.current = host.clientHeight
       setAvailNow(avail.current)
+      if (instantRef.current) {
+        instantRef.current = false
+        requestAnimationFrame(() => requestAnimationFrame(() => setInstant(false)))
+      }
       setHeights(panes.map((_, index) => {
         const node = panels.current[index]
         return node === undefined || node === null ? 0 : node.getBoundingClientRect().height
@@ -762,7 +769,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     : -1
 
   return (
-    <div className={`${css.group} ${resizing >= 0 ? css.groupResizing : ''} ${moving === null ? '' : css.groupMoving}`}>
+    <div className={`${css.group} ${instant ? css.groupInstant : ''} ${resizing >= 0 ? css.groupResizing : ''} ${moving === null ? '' : css.groupMoving}`}>
       {moving === null ? null : (
         // fixed 覆盖层：不受分区 overflow / 层叠影响，永远压在面板和拖动浮层之上。
         <span

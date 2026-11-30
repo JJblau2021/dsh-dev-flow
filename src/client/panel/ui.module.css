@@ -1422,3 +1422,6 @@
   margin: 0 3px;
   color: var(--dsw-alias-label-caption);
 }
+
+.groupInstant .panel,
+.groupInstant .panelChev { transition: none !important; }
