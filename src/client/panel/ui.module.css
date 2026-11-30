@@ -1492,3 +1492,30 @@
 @media (prefers-reduced-motion: reduce) {
   .toast, .toast[data-closing='true'] { animation: none; }
 }
+
+/* 验收批次详情里的整体进度：一条可拉伸的细条 + 通过数。 */
+.detailProgress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0 2px;
+}
+.detailBar {
+  display: block;
+  flex: 1;
+  max-width: 200px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--dsw-alias-border-l1);
+  overflow: hidden;
+}
+.detailBar .barFill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--dsw-alias-state-warn-primary);
+  transition: width 180ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .detailBar .barFill { transition: none; }
+}

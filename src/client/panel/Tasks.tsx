@@ -563,6 +563,7 @@ function DetailPane({ task, diff, t, ui, contained, onPick, onAction, onJudgeTas
     : (task.base ?? '—')
   const isBatch = task.kind === 'accept'
   const deps = task.dependsOn ?? []
+  const passedCount = (contained ?? []).filter((row) => row.status === 'accepted' || row.acceptance === 'accepted').length
   const judging = isBatch && task.status === 'accepting' && contained !== undefined && contained.length > 0
   return (
     <div className={css.detail}>
@@ -641,6 +642,19 @@ function DetailPane({ task, diff, t, ui, contained, onPick, onAction, onJudgeTas
         {!isBatch && deps.length > 0 ? kv(t('fact.depends'), String(deps.length)) : null}
         {files.length > 0 ? kv(t('fact.changeFiles'), String(files.length)) : null}
       </div>
+      {isBatch && contained && contained.length > 0
+        ? (
+          <div className={css.detailProgress}>
+            <span className={css.detailBar}>
+              <span
+                className={css.barFill}
+                style={{ width: `${contained.length > 0 ? Math.round((passedCount / contained.length) * 100) : 0}%` }}
+              />
+            </span>
+            <span className={css.progressText}>{`${passedCount}/${contained.length}`}</span>
+          </div>
+        )
+        : null}
       {isBatch && contained && contained.length > 0
         ? (
           <div className={css.detailList}>

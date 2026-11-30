@@ -101,9 +101,7 @@ export function TaskItem({
       trail={(
         <div className={css.trailSwap}>
           <span className={css.trailStatus}>
-            {isAccept
-              ? <AcceptProgress task={task} contained={contained} />
-              : status}
+            {status}
           </span>
           <span className={css.trailActions}>{picking ? null : actions}</span>
         </div>
@@ -114,18 +112,4 @@ export function TaskItem({
   )
 }
 
-/** 验收批次的通过进度：固定宽度的细进度条 + 数字，走满转绿。 */
-function AcceptProgress({ task, contained }: { task: TaskRow, contained?: TaskRow[] }) {
-  const rows = contained ?? []
-  const passed = rows.filter((row) => row.status === 'accepted' || row.acceptance === 'accepted').length
-  const total = rows.length || (task.taskIds ?? []).length
-  const percent = total > 0 ? Math.round((passed / total) * 100) : 0
-  return (
-    <span className={css.progress}>
-      <span className={css.bar} data-done={total > 0 && passed >= total ? 'true' : undefined}>
-        <span className={css.barFill} style={{ width: `${percent}%` }} />
-      </span>
-      <span className={css.progressText}>{`${passed}/${total}`}</span>
-    </span>
-  )
-}
+
