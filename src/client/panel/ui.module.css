@@ -1195,11 +1195,12 @@
   }
 }
 
-.item:focus-within .trailSwap:has(.trailActions:not(:empty)) .trailStatus {
+/* 只有键盘聚焦（:focus-visible）才换出操作键；鼠标点选后移开仍然只看状态 */
+.item:focus-visible .trailSwap:has(.trailActions:not(:empty)) .trailStatus {
   display: none;
 }
 
-.item:focus-within .trailActions:not(:empty) {
+.item:focus-visible .trailActions:not(:empty) {
   display: flex;
 }
 
