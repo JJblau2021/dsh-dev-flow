@@ -3262,7 +3262,7 @@ function SchedulePane({
 }) {
   if (schedules.length === 0) return /* @__PURE__ */ React.createElement(Empty, { text: t("section.emptySchedule") });
   const picking = mode === "delete";
-  return /* @__PURE__ */ React.createElement(React.Fragment, null, schedules.map((schedule) => {
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, [...schedules].sort((a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? ""))).map((schedule) => {
     const target = schedule.slots?.[0];
     const icon = picking ? /* @__PURE__ */ React.createElement("span", { className: `${ui_default.check} ${chosen.includes(schedule.id) ? ui_default.checkOn : ""}` }, chosen.includes(schedule.id) ? /* @__PURE__ */ React.createElement(IconCheck, { size: 12 }) : null) : /* @__PURE__ */ React.createElement(IconSchedule, null);
     return /* @__PURE__ */ React.createElement(

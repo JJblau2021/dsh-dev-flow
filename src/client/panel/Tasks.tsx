@@ -367,7 +367,9 @@ function SchedulePane({
   const picking = mode === 'delete'
   return (
     <>
-      {schedules.map((schedule) => {
+      {[...schedules]
+        .sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')))
+        .map((schedule) => {
         const target = schedule.slots?.[0]
         const icon = picking
           ? (
