@@ -2164,27 +2164,6 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     pendingTotal.current = saved.total;
     setLayoutTick((value) => value + 1);
   }, [groupKey]);
-  const persistFromSizes = () => {
-    if (sizesRef.current.length !== panes.length) return;
-    const layout = {
-      order: orderRef.current.map((index) => panes[index].key),
-      sizes: {},
-      collapsed: {}
-    };
-    let total = 0;
-    panes.forEach((pane, index) => {
-      const shut = collapsedRef.current[index] === true;
-      layout.collapsed[pane.key] = shut;
-      const height = Math.round(shut ? HEAD : sizesRef.current[index] ?? 0);
-      if (height > 0) {
-        layout.sizes[pane.key] = height;
-        total += height;
-      }
-    });
-    layout.total = total;
-    writePaneLayout(groupKey, layout);
-    setPersisted({ ...layout.sizes });
-  };
   const persist = () => {
     const layout = {
       order: orderRef.current.map((index) => panes[index].key),
@@ -2349,7 +2328,26 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     window.setTimeout(persist, 240);
   };
   (0, import_react2.useEffect)(() => {
-    persistFromSizes();
+    if (sizes.length === panes.length) {
+      const layout = {
+        order: orderRef.current.map((index) => panes[index].key),
+        sizes: {},
+        collapsed: {}
+      };
+      let total = 0;
+      panes.forEach((pane, index) => {
+        const shut = collapsed[index] === true;
+        layout.collapsed[pane.key] = shut;
+        const height = Math.round(shut ? HEAD : sizes[index] ?? 0);
+        if (height > 0) {
+          layout.sizes[pane.key] = height;
+          total += height;
+        }
+      });
+      layout.total = total;
+      writePaneLayout(groupKey, layout);
+      setPersisted({ ...layout.sizes });
+    }
     const timer = window.setTimeout(persist, 260);
     return () => window.clearTimeout(timer);
   }, [sizes]);
