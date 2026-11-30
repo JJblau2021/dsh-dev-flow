@@ -165,16 +165,16 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
     : undefined
 
   /** 选择模式的工具条：空闲时给「发起验收 / 批量删除」，选择中给「取消 / 全选 / 执行」。 */
-  const renderBar = (at: 'dev' | 'accept' | 'schedule', pickable: string[]) => {
+  // 批量操作放在子面板标题右侧的「功能区」里；收起分区时整块功能区不展示。
+  const barActions = (at: 'dev' | 'accept' | 'schedule', pickable: string[]) => {
     const deleting = mode === 'delete' && scope === at
     const accepting = mode === 'accept' && scope === at
     const barCount = deleting || accepting ? chosen.length : 0
     const active = deleting || accepting
+    const hint = active ? (note !== '' ? note : `${t('note.selected')} ${barCount}`) : ''
     return (
-      <div className={css.actionbar}>
-        <span className={css.actionbarText}>
-          {active ? (note !== '' ? note : `${t('note.selected')} ${barCount}`) : ''}
-        </span>
+      <>
+        {hint === '' ? null : <span className={css.tailText}>{hint}</span>}
         {active
           ? (
             <>
@@ -200,7 +200,7 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
               <IconAction ui={ui} label={t('action.batchDelete')} icon={<IconTrash />} tone="danger" onClick={() => startMode('delete', at)} />
             </>
           )}
-      </div>
+      </>
     )
   }
 
@@ -210,16 +210,18 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
       title: t('section.scheduleTasks'),
       count: schedules.length,
       actions: (
-        <span className={css.headStatus}>
-          <Status
-            tone="ok"
-            label={`${t('fact.concurrency')} ${data.counts.activeAgents}/${data.counts.agentLimit}`}
-          />
-        </span>
+        <>
+          <span className={css.headStatus}>
+            <Status
+              tone="ok"
+              label={`${t('fact.concurrency')} ${data.counts.activeAgents}/${data.counts.agentLimit}`}
+            />
+          </span>
+          {barActions('schedule', schedules.map((schedule) => schedule.id))}
+        </>
       ),
       content: (
         <>
-          {renderBar('schedule', schedules.map((schedule) => schedule.id))}
           <SchedulePane
             schedules={schedules}
             t={t}
@@ -239,9 +241,9 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
       key: 'dev',
       title: t('section.devTasks'),
       count: dev.length,
+      actions: barActions('dev', dev.filter((task) => task.deletable === true).map((task) => task.id)),
       content: (
         <>
-          {renderBar('dev', dev.filter((task) => task.deletable === true).map((task) => task.id))}
           {dev.length === 0
             ? <Empty text={t('section.emptyDev')} />
             : dev.map((task) => (
@@ -271,9 +273,9 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
       key: 'accept',
       title: t('section.acceptTasks'),
       count: accept.length,
+      actions: barActions('accept', accept.filter((batch) => batch.status !== 'accepting').map((batch) => batch.id)),
       content: (
         <>
-          {renderBar('accept', accept.filter((batch) => batch.status !== 'accepting').map((batch) => batch.id))}
           {accept.length === 0
             ? <Empty text={t('section.emptyAccept')} />
             : accept.map((batch) => (

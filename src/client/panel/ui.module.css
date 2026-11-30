@@ -351,7 +351,25 @@
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* 分区收起时，标题右侧的功能区整块不展示 */
+.panelCollapsed .panelTail {
+  display: none;
+}
+
+/* 功能区里的短提示（已选 N / 失败原因） */
+.tailText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: 2px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
 }
 
 .headStatus {
@@ -1014,28 +1032,7 @@
 }
 
 /* 分区内操作栏：子面板内容的第一行，放批量操作 */
-.actionbar {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  height: 32px;
-  padding: 0 8px 0 16px;
-  background: var(--dsw-alias-bg-base);
-}
 
-.actionbarText {
-  margin-right: auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--dsw-alias-label-tertiary);
-}
 
 /* 文字按钮：工具栏与详情操作共用 */
 .btn {
