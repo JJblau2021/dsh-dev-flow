@@ -2314,7 +2314,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
       return next;
     });
     setCollapsed((prev) => prev.map((value, at) => at === index ? !value : value));
-    requestAnimationFrame(persist);
+    window.setTimeout(persist, 240);
   };
   (0, import_react2.useEffect)(() => {
     if (expandSignal === void 0 || expandSignal === 0 || expandKey === void 0) return;

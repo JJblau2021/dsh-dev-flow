@@ -494,7 +494,8 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
       return next
     })
     setCollapsed((prev) => prev.map((value, at) => (at === index ? !value : value)))
-    requestAnimationFrame(persist)
+    // 折叠/展开有 180ms 的高度过渡：等过渡结束再量，否则记到的是中途高度。
+    window.setTimeout(persist, 240)
   }
 
   // 外部要求展开某块（点任务打开详情）：只有它当前是收起时才动，已经展开就什么都不做。
