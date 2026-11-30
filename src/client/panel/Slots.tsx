@@ -14,7 +14,7 @@ export function Slots({ data, t }: { data: Snapshot, t: Translate }) {
 
   return (
     <div className={css.group} style={{ overflow: 'hidden' }}>
-      <SplitGroup group="slots"
+      <SplitGroup
         panes={repos.map((repo) => {
           const used = repo.devSlots.filter((slot) => slot.taskId).length
           const branch = repo.branch ?? repo.defaultBranch ?? ''

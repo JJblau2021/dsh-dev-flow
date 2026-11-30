@@ -345,8 +345,7 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
     },
   ]
 
-  return <SplitGroup panes={panes} expandKey="detail" expandSignal={pickTick}   group="tasks"
-      />
+  return <SplitGroup panes={panes} expandKey="detail" expandSignal={pickTick} />
 }
 
 /* ── 调度 ─────────────────────────────────────────────────────────── */

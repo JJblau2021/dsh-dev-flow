@@ -18,7 +18,7 @@ export function Bases({ data, t }: { data: Snapshot, t: Translate }) {
 
   return (
     <div className={css.group} style={{ overflow: 'hidden' }}>
-      <SplitGroup group="bases"
+      <SplitGroup
         panes={groups.map((group) => ({
           key: `group:${group.number}`,
           title: groupTitle(group),

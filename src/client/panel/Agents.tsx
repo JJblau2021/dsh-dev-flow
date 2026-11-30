@@ -39,7 +39,7 @@ export function Agents({ data, t }: { data: Snapshot, t: Translate }) {
           </div>
         ))}
       </div>
-      <SplitGroup group="agents"
+      <SplitGroup
         panes={[
           {
             key: 'main',

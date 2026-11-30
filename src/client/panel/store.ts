@@ -6,10 +6,8 @@
 export interface PaneLayout {
   /** 分区 key，按渲染顺序排列。 */
   order: string[]
-  /** 每个分区的**像素高度**（记录当时的实际高度，展开/折叠都记）。 */
+  /** 每个分区的高度占可用高度的比例（只记展开的分区）。 */
   sizes: Record<string, number>
-  /** 记录这些高度时的可用总高度；恢复时按新高度等比缩放。 */
-  total?: number
   /** 每个分区的折叠状态。 */
   collapsed: Record<string, boolean>
 }
@@ -37,7 +35,6 @@ export function readPaneLayout(group: string): PaneLayout | null {
       order: value.order.filter((key): key is string => typeof key === 'string'),
       sizes: value.sizes ?? {},
       collapsed: value.collapsed ?? {},
-      ...(typeof value.total === 'number' && value.total > 0 ? { total: value.total } : {}),
     }
   } catch {
     return null
