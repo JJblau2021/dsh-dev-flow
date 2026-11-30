@@ -287,6 +287,8 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   const [resizing, setResizing] = useState(-1)
   // 首帧（含切页签回来后的重挂）不播高度过渡，避免面板“飞入”。
   const [instant, setInstant] = useState(true)
+  // 内容区为滚动条预留的宽度：标题行右侧要补同样一段，功能区才会和列表行右缘对齐
+  const [gutter, setGutter] = useState(0)
   const [moving, setMoving] = useState<{ index: number, at: number, x: number, y: number, lineTop: number, box: { left: number, top: number, width: number, height: number } } | null>(null)
   const keys = panes.map((pane) => pane.key).join('|')
   const groupKey = `group:${keys}`
@@ -370,6 +372,11 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     // 等一帧再量：字体与图标就位后 scrollHeight 才稳定，避免首帧算出偏小的高度
     const frame = requestAnimationFrame(() => {
       avail.current = host.clientHeight
+      const firstBody = bodies.current[0]
+      if (firstBody !== undefined && firstBody !== null) {
+        const gap = firstBody.offsetWidth - firstBody.clientWidth
+        if (gap > 0 && gap !== gutter) setGutter(gap)
+      }
       if (instantRef.current) {
         instantRef.current = false
         requestAnimationFrame(() => requestAnimationFrame(() => setInstant(false)))
@@ -757,7 +764,10 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     : -1
 
   return (
-    <div className={`${css.group} ${instant ? css.groupInstant : ''} ${resizing >= 0 ? css.groupResizing : ''} ${moving === null ? '' : css.groupMoving}`}>
+    <div
+      className={`${css.group} ${instant ? css.groupInstant : ''} ${resizing >= 0 ? css.groupResizing : ''} ${moving === null ? '' : css.groupMoving}`}
+      style={{ '--df-gutter': `${gutter}px` } as React.CSSProperties}
+    >
       {moving === null ? null : (
         // fixed 覆盖层：不受分区 overflow / 层叠影响，永远压在面板和拖动浮层之上。
         <span

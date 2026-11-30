@@ -284,7 +284,8 @@
   margin: 0 8px;
   /* 标题行要放得下 26px 的图标键：26 + 上下各 2px */
   height: 30px;
-  padding: 0 8px;
+  /* 右侧补上内容区为滚动条预留的宽度，标题功能区与列表行右缘对齐 */
+  padding: 0 calc(8px + var(--df-gutter, 0px)) 0 8px;
   border: 0;
   border-radius: 0;
   cursor: grab;
