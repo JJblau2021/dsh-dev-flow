@@ -416,6 +416,11 @@
   overflow: hidden;
 }
 
+/* 展开/收起过渡期间：内容不滚动，避免滚动条随高度变化闪一下 */
+.panelBodyLocked {
+  overflow: hidden;
+}
+
 .panelOpen {
   flex-grow: 1;
 }

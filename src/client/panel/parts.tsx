@@ -287,6 +287,9 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   const [resizing, setResizing] = useState(-1)
   // 首帧（含切页签回来后的重挂）不播高度过渡，避免面板“飞入”。
   const [instant, setInstant] = useState(true)
+  // 正在展开/收起的分区：过渡期间内容区不显示滚动条，等高度稳定后再允许滚动。
+  const [locked, setLocked] = useState<number[]>([])
+  const lockTimers = useRef<Map<number, number>>(new Map())
   const [moving, setMoving] = useState<{ index: number, at: number, x: number, y: number, lineTop: number, box: { left: number, top: number, width: number, height: number } } | null>(null)
   const keys = panes.map((pane) => pane.key).join('|')
   const groupKey = `group:${keys}`
@@ -471,7 +474,24 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
    * 收起：让出的高度给最下方一个展开的分区。
    * 展开：先吃留白，不够则「由下到上」缩下方的展开分区，最后才向上借。
    */
+  const lockDuringTransition = (index: number) => {
+    setLocked((prev) => (prev.includes(index) ? prev : [...prev, index]))
+    const existing = lockTimers.current.get(index)
+    if (existing !== undefined) window.clearTimeout(existing)
+    const timer = window.setTimeout(() => {
+      lockTimers.current.delete(index)
+      setLocked((prev) => prev.filter((item) => item !== index))
+    }, 220)
+    lockTimers.current.set(index, timer)
+  }
+
+  useEffect(() => () => {
+    lockTimers.current.forEach((timer) => window.clearTimeout(timer))
+    lockTimers.current.clear()
+  }, [])
+
   const toggle = (index: number) => {
+    lockDuringTransition(index)
     const closing = collapsed[index] !== true
     setSizes((prev) => {
       if (prev.length !== panes.length) return prev
@@ -840,7 +860,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
               <span className={css.panelTail}>{pane.actions}</span>
             </button>
             <div
-              className={css.panelBody}
+              className={locked.includes(index) ? `${css.panelBody} ${css.panelBodyLocked}` : css.panelBody}
               ref={(node) => { bodies.current[index] = node }}
               // 拖动分区期间屏蔽内部交互：行 hover、悬停卡片、按钮都不会被触发
               style={moving === null ? undefined : { pointerEvents: 'none' }}
