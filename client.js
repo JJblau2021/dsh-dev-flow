@@ -2312,16 +2312,15 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
       next[index] += fromSpare;
       need -= fromSpare;
       const position = order.indexOf(index);
-      for (let step = 1; step < order.length && need > 0; step += 1) {
-        for (const at of [position + step, position - step]) {
-          const neighbour = order[at];
-          if (neighbour === void 0 || collapsed[neighbour] === true) continue;
-          const take = Math.min(need, Math.max(0, next[neighbour] - floorOf(neighbour)));
-          next[neighbour] -= take;
-          next[index] += take;
-          need -= take;
-          if (need <= 0) break;
-        }
+      const below = order.slice(position + 1).reverse();
+      const above = order.slice(0, position).reverse();
+      for (const neighbour of [...below, ...above]) {
+        if (need <= 0) break;
+        if (neighbour === void 0 || collapsed[neighbour] === true) continue;
+        const take = Math.min(need, Math.max(0, next[neighbour] - floorOf(neighbour)));
+        next[neighbour] -= take;
+        next[index] += take;
+        need -= take;
       }
       return next;
     });

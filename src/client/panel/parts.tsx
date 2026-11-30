@@ -469,8 +469,9 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   const floorOf = (index: number) => HEAD + (collapsed[index] ? 0 : MIN_BODY)
 
   /**
-   * 折叠/展开时，被点的这一块自己的顶边不动：
-   * 收起压到 24px 并把空间留白；展开先吃留白，再向下面借，最后才向上面借。
+   * 折叠/展开时，被点的这一块自己的顶边不动。
+   * 收起：让出的高度给最下方一个展开的分区。
+   * 展开：先吃留白，不够则「由下到上」缩下方的展开分区，最后才向上借。
    */
   const toggle = (index: number) => {
     const closing = collapsed[index] !== true
@@ -493,19 +494,18 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
       const fromSpare = Math.min(need, spare)
       next[index] += fromSpare
       need -= fromSpare
-      // 向上下两侧由近到远借高度：跳过折叠块（它们固定 24px，借不出来），
-      // 直到凑够或再没有可借的展开块。
+      // 展开要占地：先由下到上缩下方的自适应分区（最下面的先缩），
+      // 不够再向上由近到远缩上方的。折叠块固定标题行高，借不出来，跳过。
       const position = order.indexOf(index)
-      for (let step = 1; step < order.length && need > 0; step += 1) {
-        for (const at of [position + step, position - step]) {
-          const neighbour = order[at]
-          if (neighbour === undefined || collapsed[neighbour] === true) continue
-          const take = Math.min(need, Math.max(0, next[neighbour] - floorOf(neighbour)))
-          next[neighbour] -= take
-          next[index] += take
-          need -= take
-          if (need <= 0) break
-        }
+      const below = order.slice(position + 1).reverse()
+      const above = order.slice(0, position).reverse()
+      for (const neighbour of [...below, ...above]) {
+        if (need <= 0) break
+        if (neighbour === undefined || collapsed[neighbour] === true) continue
+        const take = Math.min(need, Math.max(0, next[neighbour] - floorOf(neighbour)))
+        next[neighbour] -= take
+        next[index] += take
+        need -= take
       }
       return next
     })
