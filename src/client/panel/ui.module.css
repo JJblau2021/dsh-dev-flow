@@ -115,6 +115,7 @@
 
 /* ── 子面板 ────────────────────────────────────────────────── */
 .group {
+  position: relative;
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
@@ -126,40 +127,147 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   min-height: 0;
   overflow: hidden;
   border-top: 0.5px solid var(--dsw-alias-border-l3);
+  /* 折叠/展开时高度平滑过渡；拖拽期间关掉，避免跟不上指针。 */
+  transition: flex-basis 180ms cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
-/* 上边框就是拖拽手柄：热区盖在边框上下各 4px。 */
+.groupResizing .panel,
+.groupMoving .panel {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    transition: none;
+  }
+}
+
+/* 上边框就是拖拽手柄：热区盖在边框上下各 5px。
+   注意 .panel 是 overflow:hidden，虚线必须落在面板内部那半区（grip 内 top>=5），
+   否则会被裁掉——之前「悬停没高亮」就是这个原因。 */
 .grip {
   position: absolute;
   left: 0;
   right: 0;
-  top: -4px;
-  height: 9px;
+  top: -5px;
+  height: 11px;
   z-index: 2;
   cursor: row-resize;
   background: transparent;
+  touch-action: none;
 }
 
+/* 通栏细线（落点即分割线位置） */
 .grip::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
-  top: 4px;
+  top: 5px;
   height: 1px;
+  background: transparent;
+  transition: background-color 120ms ease;
+}
+
+/* 居中抓手：宽 28、高 3 的圆角短横，告诉用户这里能拖 */
+.grip::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  width: 28px;
+  height: 3px;
+  margin-left: -14px;
+  border-radius: 2px;
   background: transparent;
   transition: background-color 120ms ease;
 }
 
 @media (hover: hover) {
   .grip:hover::after {
-    background: var(--dsw-alias-border-l2);
+    height: 2px;
+    background: var(--dsw-alias-label-secondary);
+  }
+  .grip:hover::before {
+    background: var(--dsw-alias-label-secondary);
   }
 }
+.grip:focus-visible::after,
+.grip:focus-visible::before {
+  background: var(--dsw-alias-label-secondary);
+}
+.gripActive::after {
+  height: 2px;
+  background: var(--dsw-alias-label-primary);
+}
+.gripActive::before {
+  background: var(--dsw-alias-label-primary);
+}
+/* 拖动分隔条时整组不吃指针、文本不选中，光标保持上下箭头。 */
+.groupResizing {
+  cursor: row-resize;
+  user-select: none;
+}
+.groupResizing * {
+  cursor: row-resize !important;
+  user-select: none !important;
+}
+/* 拖动标题换序：被拖的块半透明，落点画一条 2px 的线。 */
+.panelMoving {
+  opacity: 0.55;
+}
+/* 「已拿起」：标题条换成浅色填充 + 虚线描边，明确这一块正在被拖。 */
+.panelMoving > .panelHead {
+  cursor: grabbing;
+  background: var(--dsw-alias-interactive-bg-hover);
+  box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l2);
+  border-radius: 6px;
+}
+.dragGhost {
+  position: fixed;
+  gap: 6px;
+  max-width: 240px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 20px;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+}
+/* VS Code 式插入线：2px 主色线 + 两端小圆头。 */
+.dropLine {
+  position: fixed;
+  height: 2px;
+  z-index: 999;
+  border-radius: 1px;
+  background: var(--dsw-alias-label-primary);
+  box-shadow: 0 0 0 1px var(--dsw-alias-bg-base);
+  pointer-events: none;
+}
+.dropLine::before,
+.dropLine::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: inherit;
+}
+.dropLine::before { left: -2px; }
+.dropLine::after { right: -2px; }
 
 .group>.panel:first-child {
   border-top: 0;
@@ -178,6 +286,7 @@
   padding: 0 8px;
   border: 0;
   border-radius: 0;
+  cursor: grab;
   background: transparent;
   color: var(--dsw-alias-label-tertiary);
   font: inherit;
@@ -193,15 +302,11 @@
   }
 
   .panelHead:hover .headStatus {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  line-height: 16px;
-  color: var(--dsw-alias-label-tertiary);
-}
+    color: var(--dsw-alias-label-secondary);
+  }
 
-.panelChev {
+  .panelHead:hover .panelChev {
+  transition: transform 150ms ease;
     color: var(--dsw-alias-label-secondary);
   }
 }
@@ -286,8 +391,9 @@
   padding-bottom: 4px;
 }
 
+/* 折叠时 body 仍在流里，由分区高度裁切，这样收起/展开时内容是跟着高度一起被裁开的 */
 .panelCollapsed .panelBody {
-  display: none;
+  overflow: hidden;
 }
 
 .panelOpen {
@@ -1254,4 +1360,23 @@
   font-size: 12px;
   line-height: 18px;
   color: var(--dsw-alias-label-tertiary);
+}
+
+/* 拖动浮层里的「整个标题」：标题 + 计数 + 箭头，与真实表头同字号同间距。 */
+.dragGhostTitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-primary);
+}
+
+.dragGhostCount {
+  flex: none;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+  font-variant-numeric: tabular-nums;
 }

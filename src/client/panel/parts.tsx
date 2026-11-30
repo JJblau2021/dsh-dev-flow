@@ -56,6 +56,15 @@ export function useHoverCard(
   const [cardAt, setCardAt] = useState<{ left: number, top: number } | null>(null)
   const hideTimer = useRef<number | null>(null)
 
+  // 拖动分区时收起所有气泡
+  useEffect(() => {
+    const onDragStart = () => {
+      if (activeClose !== null) activeClose()
+    }
+    window.addEventListener('dev-flow:dragstart', onDragStart)
+    return () => window.removeEventListener('dev-flow:dragstart', onDragStart)
+  }, [])
+
   const hideCard = () => {
     if (hideTimer.current !== null) { window.clearTimeout(hideTimer.current); hideTimer.current = null }
     if (cardTimer.current !== null) { window.clearTimeout(cardTimer.current); cardTimer.current = null }
@@ -273,7 +282,8 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   const panels = useRef<(HTMLElement | null)[]>([])
   const expanded = useRef<Record<number, number>>({})
   const avail = useRef(0)
-  const [, setResizing] = useState(-1)
+  const [resizing, setResizing] = useState(-1)
+  const [moving, setMoving] = useState<{ index: number, at: number, x: number, y: number, lineTop: number, box: { left: number, top: number, width: number, height: number } } | null>(null)
   const keys = panes.map((pane) => pane.key).join('|')
   const groupKey = `group:${keys}`
   const orderRef = useRef(order)
@@ -439,15 +449,19 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
       const fromSpare = Math.min(need, spare)
       next[index] += fromSpare
       need -= fromSpare
+      // 向上下两侧由近到远借高度：跳过折叠块（它们固定 24px，借不出来），
+      // 直到凑够或再没有可借的展开块。
       const position = order.indexOf(index)
-      for (const at of [position + 1, position - 1]) {
-        if (need <= 0) break
-        const neighbour = order[at]
-        if (neighbour === undefined) continue
-        const take = Math.min(need, Math.max(0, next[neighbour] - floorOf(neighbour)))
-        next[neighbour] -= take
-        next[index] += take
-        need -= take
+      for (let step = 1; step < order.length && need > 0; step += 1) {
+        for (const at of [position + step, position - step]) {
+          const neighbour = order[at]
+          if (neighbour === undefined || collapsed[neighbour] === true) continue
+          const take = Math.min(need, Math.max(0, next[neighbour] - floorOf(neighbour)))
+          next[neighbour] -= take
+          next[index] += take
+          need -= take
+          if (need <= 0) break
+        }
       }
       return next
     })
@@ -466,18 +480,46 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
 
   const floorOfRef = (index: number) => HEAD + (collapsedRef.current[index] ? 0 : MIN_BODY)
 
+  // 上方（顺序上更靠前）是否还有展开的分区：有才允许拖这条分隔条。
+  const hasExpandedAbove = (position: number) => {
+    for (let i = position - 1; i >= 0; i -= 1) {
+      if (collapsed[view[i]] !== true) return true
+    }
+    return false
+  }
+
   const beginResize = (top: number, bottom: number, event: React.PointerEvent) => {
     if (event.button !== 0) return
     event.preventDefault()
     const snapshot = [...sizesRef.current]
     if (snapshot.length !== panes.length) return
+    // 窗口/侧栏尺寸可能刚变过，拖动前重新量一次可用高度，夹取才准。
+    const host = panels.current[orderRef.current[0]]?.parentElement
+    if (host) avail.current = host.clientHeight
+    // 上侧可能是折叠块：沿顺序往上找到最近的展开块，与它交换高度；中间的折叠块保持 24px 不动。
+    const order = orderRef.current
+    const at = order.indexOf(top)
+    let anchor = -1
+    // 从 top 自己开始往上找：紧邻的上一块若是展开就直接和它交换；
+    // 否则跨过中间的折叠块，找最近的展开块（折叠块保持 24px 不动）。
+    for (let i = at; i >= 0; i -= 1) {
+      if (collapsed[order[i]] !== true) { anchor = order[i]; break }
+    }
+    if (anchor < 0 || anchor === bottom) return
     const startY = event.clientY
-    setResizing(top)
+    // 用「下方那一块」的索引标记正在拖的分隔条：它唯一，不会让相邻的条一起亮。
+    setResizing(bottom)
+    top = anchor
+    document.body.classList.add('df-resizing')
     const onMove = (moveEvent: PointerEvent) => {
       const total = snapshot[top] + snapshot[bottom]
       const delta = moveEvent.clientY - startY
-      const size = Math.min(Math.max(snapshot[top] + delta, floorOfRef(top)), total - floorOfRef(bottom))
+      // 上下各留最小高度；另外不能超过容器可用高度（否则末块会被压出可视区、看起来「盖住」前一块）。
+      const others = snapshot.reduce((sum, value, index) => (index === top || index === bottom ? sum : sum + value), 0)
+      const room = Math.max(floorOfRef(top), avail.current - others - floorOfRef(bottom))
+      const size = Math.min(Math.max(snapshot[top] + delta, floorOfRef(top)), Math.min(total - floorOfRef(bottom), room))
       setSizes((prev) => {
+        if (prev.length !== snapshot.length) return prev
         const next = [...prev]
         next[top] = size
         next[bottom] = total - size
@@ -486,6 +528,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     }
     const onUp = () => {
       setResizing(-1)
+      document.body.classList.remove('df-resizing')
       requestAnimationFrame(persist)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
@@ -496,59 +539,160 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     window.addEventListener('pointercancel', onUp)
   }
 
+  /**
+   * 拖动标题 = 移动分区（VS Code 的 drag view）。
+   * 拖动中：源块变淡、跟随指针画一个标题浮层、在落点画插入线；松手才真重排；Esc 取消。
+   */
+  /**
+   * 拖动标题 = 移动分区（VS Code 的拖视图）。
+   * 拖动期间**不动真实布局**：源块标记为「已拿起」、指针跟随标题浮层、落点画插入线；
+   * 松手才重排（Esc / pointercancel 取消）。
+   */
   const beginMove = (index: number, event: React.PointerEvent) => {
     if (event.button !== 0) return
     const button = event.currentTarget as HTMLElement
     const startY = event.clientY
     let moved = false
+    // 落点与插入线都按真实 DOM 矩形算：折叠块高度、沉底留白、过渡动画期间都不会算错。
+    const locate = (y: number): { at: number, top: number } => {
+      const keys = orderRef.current
+      const host = panels.current[keys[0]]?.parentElement
+      if (!host) return { at: keys.indexOf(index), top: 0 }
+      const hostRect = host.getBoundingClientRect()
+      let at = keys.length
+      for (let position = 0; position < keys.length; position += 1) {
+        const rect = panels.current[keys[position]]?.getBoundingClientRect()
+        if (rect === undefined) continue
+        if (y < rect.top + rect.height / 2) { at = position; break }
+      }
+      const anchorRect = at < keys.length
+        ? panels.current[keys[at]]?.getBoundingClientRect()
+        : panels.current[keys[keys.length - 1]]?.getBoundingClientRect()
+      const raw = at < keys.length
+        ? (anchorRect?.top ?? hostRect.top)
+        : (anchorRect?.bottom ?? hostRect.bottom)
+      const top = Math.max(hostRect.top, Math.min(raw, hostRect.bottom - 2))
+      return { at, top }
+    }
+    const slotAt = (y: number): number => locate(y).at
+    const stop = () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onCancel)
+      window.removeEventListener('keydown', onKey)
+      document.body.classList.remove('df-dragging')
+      setMoving(null)
+    }
     const onMove = (moveEvent: PointerEvent) => {
       if (!moved && Math.abs(moveEvent.clientY - startY) < 4) return
-      moved = true
-      const host = panels.current[index]?.parentElement
-      if (!host) return
-      const offset = moveEvent.clientY - host.getBoundingClientRect().top
-      const currentOrder = orderRef.current
-      let acc = 0
-      let target = 0
-      for (let k = 0; k < currentOrder.length; k += 1) {
-        const at = currentOrder[k]
-        const size = collapsedRef.current[at] ? HEAD : (sizesRef.current[at] ?? 0)
-        if (offset > acc + size / 2) target = k + 1
-        acc += size
+      if (!moved) {
+        moved = true
+        document.body.classList.add('df-dragging')
+        // 拖动开始：立刻收起已经弹出的任务气泡，别跟着一起飘
+        window.dispatchEvent(new CustomEvent('dev-flow:dragstart'))
       }
+      const host = panels.current[orderRef.current[0]]?.parentElement
+      const rect = host?.getBoundingClientRect()
+      const spot = locate(moveEvent.clientY)
+      setMoving({
+        index,
+        at: spot.at,
+        x: moveEvent.clientX,
+        y: moveEvent.clientY,
+        lineTop: spot.top,
+        box: rect
+          ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+          : { left: 0, top: 0, width: 0, height: 0 },
+      })
+    }
+    const onUp = (upEvent: PointerEvent) => {
+      stop()
+      if (!moved) {
+        // 没移动就是一次点击：折叠/展开；随后主动失焦，避免留下宿主的焦点描边
+        toggle(index)
+        button.blur()
+        return
+      }
+      const at = slotAt(upEvent.clientY)
       setOrder((prev) => {
         const position = prev.indexOf(index)
-        let to = target
+        if (position < 0) return prev
+        let to = at
         if (to > position) to -= 1
+        to = Math.max(0, Math.min(prev.length - 1, to))
         if (to === position) return prev
         const next = [...prev]
         next.splice(position, 1)
         next.splice(to, 0, index)
         return next
       })
+      requestAnimationFrame(persist)
     }
-    const onUp = () => {
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', onUp)
-      window.removeEventListener('pointercancel', onUp)
-      // 没移动就是一次点击：折叠/展开；随后主动失焦，避免留下宿主的焦点描边
-      if (!moved) {
-        toggle(index)
-        button.blur()
-      } else {
-        requestAnimationFrame(persist)
-      }
+    const onCancel = () => stop()
+    const onKey = (keyEvent: KeyboardEvent) => {
+      if (keyEvent.key === 'Escape') stop()
     }
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
-    window.addEventListener('pointercancel', onUp)
+    window.addEventListener('pointercancel', onCancel)
+    window.addEventListener('keydown', onKey)
   }
 
-  const openList = order.filter((index) => collapsed[index] !== true)
   // 顺序固定：收起只改变高度，不改变分区在列表里的位置。
   const view = order
+  // 「沉底」：最后一个展开分区之后若还有折叠块，把剩余空间全部塞在它们上面，
+  // 让这些折叠块贴着组底（没有剩余空间时也没副作用）。
+  const lastOpenPosition = (() => {
+    for (let position = view.length - 1; position >= 0; position -= 1) {
+      if (collapsed[view[position]] !== true) return position
+    }
+    return -1
+  })()
+  // 只有「还有展开块、且它后面还有折叠块」时才沉底；
+  // 全部收起时反过来——所有标题置顶整齐排列。
+  const sinkPosition = lastOpenPosition >= 0 && lastOpenPosition < view.length - 1
+    ? lastOpenPosition + 1
+    : -1
+
   return (
-    <div className={css.group}>
+    <div className={`${css.group} ${resizing >= 0 ? css.groupResizing : ''} ${moving === null ? '' : css.groupMoving}`}>
+      {moving === null ? null : (
+        // fixed 覆盖层：不受分区 overflow / 层叠影响，永远压在面板和拖动浮层之上。
+        <span
+          className={css.dropLine}
+          style={{
+            top: moving.lineTop,
+            left: moving.box.left + 4,
+            width: Math.max(0, moving.box.width - 8),
+          }}
+          aria-hidden="true"
+        />
+      )}
+      {moving === null ? null : (
+        <span
+          className={css.dragGhost}
+          style={(() => {
+            // 浮层放在光标右上角：左下角与光标重合（紧贴、不遮挡指针下方内容）。
+            // 靠右缘时水平翻转（右边缘仍贴光标），靠上缘时改为压在光标下方。
+            const flipX = moving.x > (window.innerWidth - 264)
+            const nearTop = moving.y < 32
+            const height = 26
+            return {
+              top: nearTop ? moving.y + 6 : moving.y - height,
+              left: moving.x,
+              transform: flipX ? 'translateX(-100%)' : undefined,
+            }
+          })()}
+          aria-hidden="true"
+        >
+          {/* 浮层照搬分区标题：标题 + 计数 + 折叠箭头，看起来就是被拿起来的那一整条 */}
+          <span className={css.dragGhostTitle}>{panes[moving.index]?.title ?? ''}</span>
+          {panes[moving.index]?.count === undefined ? null : (
+            <span className={css.dragGhostCount}>{panes[moving.index]?.count}</span>
+          )}
+          <span className={`${css.panelChev} ${collapsed[moving.index] !== true ? css.panelChevOpen : ''}`}>{Chevron()}</span>
+        </span>
+      )}
       {view.map((index, position) => {
         const pane = panes[index]
         const isCollapsed = collapsed[index] === true
@@ -556,25 +700,30 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
         const style: React.CSSProperties = size === undefined
           ? { flex: '1 1 0' }
           : {
+            // 高度全部由 sizes 显式决定：不再用 flex-grow 抢空间，
+            // 否则控件实际高度会和 sizes 记的值对不上，下一次拖拽就跳。
             flexBasis: isCollapsed ? HEAD : size,
-            // 展开块吃掉剩余高度；收起块固定 24px。
-            flexGrow: !isCollapsed && index === openList[openList.length - 1] ? 1 : 0,
-            flexShrink: isCollapsed ? 0 : 1,
+            flexGrow: 0,
+            flexShrink: 0,
+            // 尾部折叠块沉底：多余高度留在它上方。
+            marginTop: position === sinkPosition ? 'auto' : undefined,
           }
         return (
           <section
             key={pane.key}
-            className={`${css.panel} ${isCollapsed ? css.panelCollapsed : css.panelOpen}`}
+            className={`${css.panel} ${isCollapsed ? css.panelCollapsed : css.panelOpen} ${moving?.index === index ? css.panelMoving : ''}`}
             style={style}
             ref={(node) => { panels.current[index] = node }}
           >
-            {position > 0 && !isCollapsed && collapsed[view[position - 1]] !== true && (
+            {position > 0 && !isCollapsed && hasExpandedAbove(position) && (
               <div
-                className={css.grip}
+                className={`${css.grip} ${resizing === index ? css.gripActive : ''}`}
                 role="separator"
                 aria-orientation="horizontal"
-                title="拖动调整高度"
+                aria-label="拖动调整高度，双击折叠"
+                title="拖动调整高度，双击折叠"
                 onPointerDown={(event) => beginResize(view[position - 1], index, event)}
+                onDoubleClick={() => toggle(index)}
               />
             )}
             <button
@@ -590,7 +739,12 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
                 <span className={css.panelChev}>{Chevron()}</span>
               </span>
             </button>
-            <div className={css.panelBody} ref={(node) => { bodies.current[index] = node }}>
+            <div
+              className={css.panelBody}
+              ref={(node) => { bodies.current[index] = node }}
+              // 拖动分区期间屏蔽内部交互：行 hover、悬停卡片、按钮都不会被触发
+              style={moving === null ? undefined : { pointerEvents: 'none' }}
+            >
               {pane.content}
             </div>
           </section>

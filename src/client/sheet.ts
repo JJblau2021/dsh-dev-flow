@@ -508,6 +508,8 @@ export const panelSheet = `
 @media (prefers-reduced-motion: reduce) { .df-toast, .df-toast[data-closing='true'], .df-live, .df-view-chev { animation: none; transition: none; } }
 
 /* 「在默认应用打开」分体按钮：左侧主键 + 右侧应用菜单。 */
+body.df-resizing, body.df-resizing * { cursor: row-resize !important; user-select: none !important; }
+body.df-dragging, body.df-dragging * { cursor: grabbing !important; user-select: none !important; }
 .df-openin { position: relative; display: inline-flex; flex: none; align-items: stretch; height: 28px; margin-left: 2px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm, 6px); overflow: visible; }
 .df-openin-main, .df-openin-more { display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
 .df-openin-main { width: 30px; padding: 4px; border-radius: 6px 0 0 6px; }
