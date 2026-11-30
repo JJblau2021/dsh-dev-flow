@@ -284,6 +284,11 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   const expanded = useRef<Record<number, number>>({})
   const avail = useRef(0)
   const [resizing, setResizing] = useState(-1)
+  // 展开时临时关掉高度过渡：否则内容区在 180ms 里边长高边把空态往下推，看着像“从上滑下来”。
+  const [snapKey, setSnapKey] = useState<string | null>(null)
+  // 首帧量高前不做高度动画：否则挂载/切页签回来时各块会从默认高度“滑”到目标位置。
+  const [booted, setBooted] = useState(false)
+  const snapTimer = useRef<number | undefined>(undefined)
   const [moving, setMoving] = useState<{ index: number, at: number, x: number, y: number, lineTop: number, box: { left: number, top: number, width: number, height: number } } | null>(null)
   const keys = panes.map((pane) => pane.key).join('|')
   const groupKey = `group:${keys}`
@@ -306,6 +311,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   // 恢复上次的顺序 / 高度比例 / 折叠状态；只恢复一次，之后以用户操作为准。
   const restored = useRef<string | null>(null)
   const pendingSizes = useRef<Record<string, number> | null>(null)
+  const pendingTotal = useRef<number | undefined>(undefined)
   useEffect(() => {
     if (restored.current === groupKey) return
     restored.current = groupKey
@@ -323,25 +329,51 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     setOrder(nextOrder)
     setCollapsed(panes.map((pane) => saved.collapsed[pane.key] ?? pane.collapsed === true))
     pendingSizes.current = saved.sizes
+    pendingTotal.current = saved.total
     setLayoutTick((value) => value + 1)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupKey])
 
+  // 从真实 DOM 上读高度：state 里的 sizes 可能还没提交（异步），
+  // 展开/收起、拖动结束、换序结束之后要记住的是「此刻看起来的高度」。
+  const readHeights = () => panes.map((_, index) => {
+    const node = panels.current[index]
+    return node === undefined || node === null ? 0 : node.getBoundingClientRect().height
+  })
+
   const persist = () => {
+    const heights = readHeights()
+    const total = heights.reduce((sum, value, index) => (
+      collapsedRef.current[index] === true ? sum : sum + value
+    ), 0)
     const layout = {
       order: orderRef.current.map((index) => panes[index].key),
       sizes: {} as Record<string, number>,
       collapsed: {} as Record<string, boolean>,
     }
-    const total = avail.current
     panes.forEach((pane, index) => {
       const shut = collapsedRef.current[index] === true
       layout.collapsed[pane.key] = shut
-      if (!shut && total > 0 && sizesRef.current[index]) {
-        layout.sizes[pane.key] = Math.round((sizesRef.current[index] / total) * 1000) / 1000
-      }
+      // 记录**每一块**的像素高度（折叠块记标题行高），恢复时按新容器等比缩放，
+      // 这样拖某一块不会让相邻块的记录漂移。
+      const height = shut ? HEAD : heights[index]
+      if (height > 0) layout.sizes[pane.key] = Math.round(height)
     })
+    layout.total = Math.round(total)
     writePaneLayout(groupKey, layout)
+  }
+
+  // 任何会改变高度/顺序/折叠状态的操作结束后，都重新记录一次。
+  const persistSoon = () => { requestAnimationFrame(() => requestAnimationFrame(persist)) }
+
+  // 换序只改变顺序，不动高度：只把 order 合并进已有记录，不重写 sizes。
+  const persistOrder = () => {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const orderKeys = orderRef.current.map((index) => panes[index]?.key).filter(Boolean) as string[]
+      const saved = readPaneLayout(groupKey)
+      if (saved) writePaneLayout(groupKey, { ...saved, order: orderKeys })
+      else writePaneLayout(groupKey, { order: orderKeys, sizes: {}, collapsed: {} })
+    }))
   }
 
 
@@ -353,19 +385,31 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
       avail.current = host.clientHeight
       const content = panes.map((_, index) => {
         if (collapsed[index]) return HEAD
-        const inner = bodies.current[index]?.scrollHeight ?? 0
+        // 用子节点高度求和，而不是 scrollHeight：空态会撑满可用高度（flex 居中），
+        // 若读 scrollHeight 会等于当前分到的高度，量高一次就多一个 HEAD（高度越点越大）。
+        const body = bodies.current[index]
+        const inner = body === undefined || body === null
+          ? 0
+          : Array.from(body.children).reduce((sum, child) => sum + (child as HTMLElement).offsetHeight, 0)
         const raw = HEAD + inner
         return Math.max(HEAD + 20, raw > HEAD + 76 ? Math.ceil(raw / 38) * 38 : raw)
       })
       // 有持久化比例就按比例铺，并夹到可用高度内；否则按内容量。
       const saved = pendingSizes.current
       if (saved) {
+        const savedTotal = pendingTotal.current
         pendingSizes.current = null
+        pendingTotal.current = undefined
+        // 兼容旧记录（比例 0~1）与新记录（像素）：总和明显小于可用高度时按比例解释。
+        const rawSum = panes.reduce((sum, pane) => sum + (saved[pane.key] ?? 0), 0)
+        const looksLikeRatio = savedTotal === undefined && rawSum > 0 && rawSum <= 1.5
+        const baseTotal = looksLikeRatio ? 1 : (savedTotal ?? rawSum)
+        const factor = baseTotal > 0 ? avail.current / baseTotal : 1
         const next = panes.map((pane, index) => {
           if (collapsed[index]) return HEAD
-          const ratio = saved[pane.key]
-          if (typeof ratio !== 'number' || ratio <= 0) return content[index]
-          return Math.max(HEAD + 20, Math.round(ratio * avail.current))
+          const raw = saved[pane.key]
+          if (typeof raw !== 'number' || raw <= 0) return content[index]
+          return Math.max(HEAD + 20, Math.round(looksLikeRatio ? raw * avail.current : raw * factor))
         })
         let excess = next.reduce((sum, value) => sum + value, 0) - avail.current
         while (excess > 0.5) {
@@ -423,8 +467,26 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
         excess -= cut
       }
       setSizes(next)
+      // 首帧量高完成：此后才允许高度过渡（挂载/切页签回来时不该有滑动动画）。
+      setBooted(true)
+      // 首次算出来的分配也记一笔，后续恢复有据可依。
+      persistSoon()
     })
-    return () => cancelAnimationFrame(frame)
+    // 容器尺寸会变：切页签回来（面板曾被隐藏）、窗口缩放、侧栏拖动宽度都会改变可用高度。
+    // 不重新分配的话，旧的 sizes 会大于当前高度，表现为“整组出现滚动条 / 末尾分区被顶出去”。
+    let lastHeight = host.clientHeight
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      const height = host.clientHeight
+      if (Math.abs(height - lastHeight) < 1) return
+      lastHeight = height
+      avail.current = height
+      setLayoutTick((value) => value + 1)
+    })
+    observer?.observe(host)
+    return () => {
+      cancelAnimationFrame(frame)
+      observer?.disconnect()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keys, layoutTick])
 
@@ -436,6 +498,12 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
    */
   const toggle = (index: number) => {
     const closing = collapsed[index] !== true
+    if (!closing) {
+      // 展开：该分区这一次不做高度动画，直接到位（折叠仍然有动画）。
+      setSnapKey(panes[index]?.key ?? null)
+      if (snapTimer.current !== undefined) window.clearTimeout(snapTimer.current)
+      snapTimer.current = window.setTimeout(() => setSnapKey(null), 240)
+    }
     setSizes((prev) => {
       if (prev.length !== panes.length) return prev
       const next = [...prev]
@@ -467,7 +535,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
       return next
     })
     setCollapsed((prev) => prev.map((value, at) => (at === index ? !value : value)))
-    requestAnimationFrame(persist)
+    persistSoon()
   }
 
   // 外部要求展开某块（点任务打开详情）：只有它当前是收起时才动，已经展开就什么都不做。
@@ -478,6 +546,8 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     toggle(index)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [expandSignal, expandKey])
+
+  useEffect(() => () => { if (snapTimer.current !== undefined) window.clearTimeout(snapTimer.current) }, [])
 
   const floorOfRef = (index: number) => HEAD + (collapsedRef.current[index] ? 0 : MIN_BODY)
 
@@ -530,7 +600,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     const onUp = () => {
       setResizing(-1)
       document.body.classList.remove('df-resizing')
-      requestAnimationFrame(persist)
+      persistSoon()
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', onUp)
@@ -627,7 +697,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
         next.splice(to, 0, index)
         return next
       })
-      requestAnimationFrame(persist)
+      persistOrder()
     }
     const onCancel = () => stop()
     const onKey = (keyEvent: KeyboardEvent) => {
@@ -656,7 +726,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     : -1
 
   return (
-    <div className={`${css.group} ${resizing >= 0 ? css.groupResizing : ''} ${moving === null ? '' : css.groupMoving}`}>
+    <div className={`${css.group} ${resizing >= 0 ? css.groupResizing : ''} ${moving === null ? '' : css.groupMoving} ${booted ? '' : css.groupBooting}`}>
       {moving === null ? null : (
         // fixed 覆盖层：不受分区 overflow / 层叠影响，永远压在面板和拖动浮层之上。
         <span
@@ -706,13 +776,15 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
             flexBasis: isCollapsed ? HEAD : size,
             flexGrow: 0,
             flexShrink: 0,
+            // 任何一块都不允许被压到 0：折叠块至少留出标题行
+            minHeight: HEAD,
             // 尾部折叠块沉底：多余高度留在它上方。
             marginTop: position === sinkPosition ? 'auto' : undefined,
           }
         return (
           <section
             key={pane.key}
-            className={`${css.panel} ${isCollapsed ? css.panelCollapsed : css.panelOpen} ${moving?.index === index ? css.panelMoving : ''}`}
+            className={`${css.panel} ${isCollapsed ? css.panelCollapsed : css.panelOpen} ${moving?.index === index ? css.panelMoving : ''} ${snapKey === pane.key ? css.panelSnap : ''}`}
             style={style}
             ref={(node) => { panels.current[index] = node }}
           >

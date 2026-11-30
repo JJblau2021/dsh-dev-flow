@@ -120,7 +120,9 @@
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
-  overflow: hidden;
+  /* 高度算不准时宁可让整组滚动，也不要把末尾的分区裁掉（否则收起的标题会“消失”） */
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .panel {
@@ -137,6 +139,16 @@
 
 .groupResizing .panel,
 .groupMoving .panel {
+  transition: none;
+}
+
+/* 首帧量高前不做过渡：挂载 / 切页签回来时各块直接出现在目标高度，只有展开收起才动画 */
+.groupBooting .panel {
+  transition: none;
+}
+
+/* 展开的这一次不做高度动画：避免内容区边变高边把居中空态往下推 */
+.panelSnap {
   transition: none;
 }
 
@@ -385,10 +397,17 @@
 }
 
 .panelBody {
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-height: 0;
   overflow: auto;
   padding-bottom: 4px;
+}
+
+/* 行本身不参与 flex 伸缩，避免滚动时被压扁 */
+.panelBody > * {
+  flex: none;
 }
 
 /* 折叠时 body 仍在流里，由分区高度裁切，这样收起/展开时内容是跟着高度一起被裁开的 */
@@ -677,7 +696,11 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
+  /* 在分区内容区里垂直居中：上下 auto 外边距在内容不足时平分空白，
+     内容超出时自动退化为 0，不会撑大 scrollHeight（量高回环已按子节点求和规避）。 */
+  margin: auto 0;
   min-height: 96px;
+  box-sizing: border-box;
   padding: 24px 16px;
   color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
