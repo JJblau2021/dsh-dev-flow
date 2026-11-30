@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { attachLiveAgent, finishAcceptance, planDispatch, releaseLiveAgent, sessionEnabled } from './kernel/flow.mjs';
@@ -102,7 +102,7 @@ export function apply(ctx) {
   ctx.inject(['sandboxPolicy'], (scoped) => {
     sandboxPolicy = scoped.sandboxPolicy;
   });
-  ctx.inject(['connection', 'webServer', 'agents', 'sessions', 'workingDirectory', 'fs', 'subprocess', 'subagents', 'llm'], (rpc) => {
+  ctx.inject(['connection', 'webServer', 'agents', 'sessions', 'workingDirectory', 'fs', 'subprocess', 'subagents', 'llm', 'sessionController'], (rpc) => {
     setStateWriter((file, body) => writeWorkspaceFile(rpc, file, body));
     const route = rpc.webServer.register({
       kind: 'prefix',
@@ -151,7 +151,11 @@ export function apply(ctx) {
             ? await listModelCatalog(rpc)
             : endpoint === 'subagent-routes'
               ? await listSubagentRoutes(rpc)
-              : handle(workspace, sessionId, endpoint, payload);
+              : endpoint === 'open-apps'
+                ? await listOpenApps(rpc, workspace, payload)
+                : endpoint === 'open-path'
+                  ? await openWithApp(rpc, workspace, payload)
+                  : handle(workspace, sessionId, endpoint, payload);
           await flushStateWrites();
           if (endpoint === 'task-pause' || endpoint === 'task-stop') {
             value.interrupt = await interruptTaskAgent(rpc, value);
@@ -547,6 +551,61 @@ export function resolveWorkspace(rpc, sessionId) {
   }
   const cwd = session.header?.cwd;
   return typeof cwd === 'string' && cwd !== '' ? cwd : null;
+}
+
+/**
+ * 「在默认应用打开」用到的系统应用列表。DSH 的 sessionController 是唯一来源：
+ * 拿不到桌面能力时返回空数组，面板会把按钮置灰而不是消失。
+ */
+async function listOpenApps(rpc, workspace, payload) {
+  const controller = rpc.sessionController;
+  const file = resolveOpenPath(workspace, payload?.path);
+  if (file === null) return { apps: [], problem: '文件不存在' };
+  if (controller === undefined || typeof controller.workspacePathApplications !== 'function') {
+    return { apps: [], problem: '桌面能力不可用' }
+  }
+  try {
+    const desktop = typeof controller.workspaceDesktop === 'function' ? controller.workspaceDesktop() : undefined;
+    if (desktop !== undefined && desktop.available !== true) return { apps: [], problem: '桌面能力不可用' };
+    const abort = new AbortController();
+    const apps = await controller.workspacePathApplications({ path: file }, abort.signal);
+    return { apps: Array.isArray(apps) ? apps : [] };
+  } catch (error) {
+    return { apps: [], problem: error instanceof Error ? error.message : String(error) }
+  }
+}
+
+/** 用指定应用打开文件，或只让访达显示它。 */
+async function openWithApp(rpc, workspace, payload) {
+  const controller = rpc.sessionController;
+  const file = resolveOpenPath(workspace, payload?.path);
+  if (file === null) return { ok: false, problem: '文件不存在' };
+  if (controller === undefined || typeof controller.openWorkspacePath !== 'function') {
+    return { ok: false, problem: '桌面能力不可用' }
+  }
+  const action = payload?.action === 'reveal' ? 'reveal' : 'open';
+  const application = typeof payload?.application === 'string' && payload.application !== '' ? payload.application : undefined;
+  try {
+    const abort = new AbortController();
+    await controller.openWorkspacePath({ path: file, ...(action === 'reveal' ? { action } : {}), ...(application === undefined ? {} : { application }) }, abort.signal);
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, problem: error instanceof Error ? error.message : String(error) }
+  }
+}
+
+/**
+ * 把客户端给的路径变成绝对路径。绝对路径原样使用（槽位可能是工作区外的 worktree），
+ * 相对路径按工作区解析；不存在的路径返回 null。
+ */
+function resolveOpenPath(workspace, value) {
+  if (typeof value !== 'string' || value === '') return null;
+  const target = isAbsolute(value) ? resolve(value) : resolve(workspace, value);
+  try {
+    return statSync(target).isFile() ? target : null;
+  } catch {
+    return null;
+  }
 }
 
 function asSession(value) {

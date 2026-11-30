@@ -82,6 +82,18 @@ export function absoluteFileAddress(path: string): string {
 }
 
 /**
+ * 拼 DSH 的会话作用域文件地址（工作区内的文件用它，宿主自己的 review 页优先用这个）。
+ * @param sessionId - 会话 id。
+ * @param path - 工作区内的相对路径。
+ * @returns `dsh-resource://file/session/<id>/<相对路径>`。
+ */
+export function sessionFileAddress(sessionId: string, path: string): string {
+  const normalized = path.replace(/\\/gu, '/').replace(/^(?:\.\/)+/u, '').replace(/^\/+/, '')
+  const encoded = normalized.split('/').map((segment) => encodeURIComponent(segment).replace(/%3A/giu, ':')).join('/')
+  return `dsh-resource://file/session/${encodeURIComponent(sessionId)}/${encoded}`
+}
+
+/**
  * 比较结果的说明文案：优先用语言包，缺 key 时回落到内置中文。
  * @param t - 命名空间翻译函数。
  * @returns 交给 FileDiff 的取词函数。

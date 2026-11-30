@@ -506,7 +506,25 @@ export const panelSheet = `
 @keyframes df-toast-in { from { opacity: 0; transform: translateX(calc(100% + 20px)); } to { opacity: 1; transform: none; } }
 @keyframes df-toast-out { to { opacity: 0; transform: translateX(calc(100% + 20px)); } }
 @media (prefers-reduced-motion: reduce) { .df-toast, .df-toast[data-closing='true'], .df-live, .df-view-chev { animation: none; transition: none; } }
+
+/* 「在默认应用打开」分体按钮：左侧主键 + 右侧应用菜单。 */
+.df-openin { position: relative; display: inline-flex; flex: none; align-items: stretch; height: 28px; margin-left: 2px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm, 6px); overflow: visible; }
+.df-openin-main, .df-openin-more { display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
+.df-openin-main { width: 30px; padding: 4px; border-radius: 6px 0 0 6px; }
+.df-openin-more { width: 20px; border-left: 0.5px solid var(--dsw-alias-border-l2); border-radius: 0 6px 6px 0; }
+.df-openin-main:hover, .df-openin-more:hover { background: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, 0.06)); color: var(--dsw-alias-label-primary); }
+.df-openin-icon { width: 16px; height: 16px; display: block; object-fit: contain; }
+.df-openin-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 5; display: flex; flex-direction: column; min-width: 168px; max-height: 320px; overflow: auto; padding: 4px; border-radius: 8px; border: 0.5px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1, #fff); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16); }
+.df-openin-item { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 20px; text-align: left; white-space: nowrap; cursor: pointer; }
+.df-openin-appicon { width: 16px; height: 16px; flex: none; display: block; object-fit: contain; }
+.df-openin-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.df-openin-check { flex: none; color: var(--dsw-alias-label-primary); }
+.df-openin-empty { display: block; padding: 4px 8px 6px; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary); white-space: nowrap; }
+.df-openin-problem { display: block; color: var(--dsw-alias-state-error-primary, #d1242f); }
+.df-openin-sep { height: 0.5px; margin: 4px 2px; background: var(--dsw-alias-border-l2); }
+.df-openin-item:hover { background: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, 0.06)); }
 `
+
 
 export function ensureSheet() {
   if (typeof document === 'undefined') return

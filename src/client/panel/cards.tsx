@@ -1,5 +1,8 @@
 import type React from 'react'
-import type { ScheduleRow, TaskRow, TokenUsage, Translate } from '../types'
+import type { ScheduleRow, TaskDiffFile, TaskRow, TokenUsage, Translate } from '../types'
+import { diffStateOf } from '../diff'
+import { FileDiff } from '../vendor/FileDiff'
+import type { UiKit } from '../ui'
 import { Status } from './parts'
 import { statusText, toneOf } from './status'
 import css from './ui.module.css'
@@ -100,5 +103,58 @@ export function ScheduleCard({ schedule, t }: { schedule: ScheduleRow, t: Transl
       <Row label={t('fact.usage')}>{usageText(schedule.usage) || '—'}</Row>
       <Row label={t('fact.createdAt')}>{timeText(schedule.createdAt) || '—'}</Row>
     </>
+  )
+}
+
+/** 把统一 diff 文本还原成「旧 / 新」两份正文，宿主 DiffBlock 吃这一对。 */
+export function patchToTexts(patch: string): { oldText: string, newText: string } {
+  const oldLines: string[] = []
+  const newLines: string[] = []
+  for (const raw of patch.split('\n')) {
+    if (raw === '' || raw.startsWith('\\')) continue
+    if (raw.startsWith('@@') || raw.startsWith('diff ') || raw.startsWith('index ')
+      || raw.startsWith('--- ') || raw.startsWith('+++ ')) {
+      oldLines.push('')
+      newLines.push('')
+      continue
+    }
+    const mark = raw.charAt(0)
+    const text = raw.slice(1)
+    if (mark === '-') oldLines.push(text)
+    else if (mark === '+') newLines.push(text)
+    else {
+      oldLines.push(text)
+      newLines.push(text)
+    }
+  }
+  return { oldText: oldLines.join('\n'), newText: newLines.join('\n') }
+}
+
+/** 宿主 DiffBlock 需要的 chrome 标签，形状同 DSH 的 `diffBlockLabels(t)`。 */
+function diffLabels(t: Translate) {
+  return {
+    codeLabel: t('fact.changeFiles'),
+    wrapLabel: t('action.wrap'),
+    unwrapLabel: t('action.unwrap'),
+    copy: t('action.copy'),
+    copied: t('action.copied'),
+    collapseAria: t('action.collapseDiff'),
+    expandAria: (count: number) => t('action.expandDiff').replace('{count}', String(count)),
+    collapse: t('action.collapse'),
+    expand: (count: number) => t('action.expandRest').replace('{count}', String(count)),
+  }
+}
+
+/** 悬浮预览里的路径行。 */
+export function DiffPreview({ file, t }: { file: TaskDiffFile, t: Translate }) {
+  return (
+    <div className={css.diffPreview}>
+      <div className={css.diffPreviewHead}>
+        <span className={css.diffPreviewPath}>{file.path}</span>
+      </div>
+      <div className={css.diffPreviewBody}>
+        <FileDiff state={diffStateOf(file)} split={false} wrap={false} t={t} retry={() => undefined} />
+      </div>
+    </div>
   )
 }

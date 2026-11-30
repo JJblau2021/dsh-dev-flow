@@ -15,6 +15,12 @@ import css from './ui.module.css'
 
 type PageId = 'overview' | 'tasks' | 'slots' | 'bases' | 'agents'
 
+/**
+ * 上一次成功的快照，按 session 存。
+ * 面板重新挂载时先用它渲染，避免「先白一下再填」。
+ */
+const lastSnapshot = new Map<string, { data: Snapshot | null, at: Date }>()
+
 const PAGES: PageId[] = ['overview', 'tasks', 'slots', 'bases', 'agents']
 
 function textOf(value: unknown): string {
@@ -26,16 +32,27 @@ function stamp(date: Date): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
-export function Panel({ sessionId, call, t, ui }: { sessionId?: string, call: Call, t: Translate, ui?: UiKit, openDiff?: unknown }) {
+export function Panel({ sessionId, call, t, ui, openDiff }: {
+  sessionId?: string
+  call: Call
+  t: Translate
+  ui?: UiKit
+  openDiff?: (taskId: string, title: string, index: number) => void
+}) {
   const [page, setPage] = useState<PageId>('overview')
   // 从概览点任务跳过来时携带的意图（id + 递增 tick），任务页消费它来选中并展开详情。
   const [focus, setFocus] = useState<{ id: string, tick: number } | null>(null)
-  const [data, setData] = useState<Snapshot | null>(null)
+  const cached = lastSnapshot.get(sessionId ?? '')
+  const [data, setData] = useState<Snapshot | null>(cached?.data ?? null)
   const [error, setError] = useState('')
-  const [at, setAt] = useState(() => new Date())
+  const [at, setAt] = useState(() => cached?.at ?? new Date())
   const alive = useRef(true)
 
-  useEffect(() => () => { alive.current = false }, [])
+  // 重新挂载要把存活标记复位，否则上一次卸载留下的 false 会让所有 setState 被丢弃（表现为永久空白）。
+  useEffect(() => {
+    alive.current = true
+    return () => { alive.current = false }
+  }, [])
 
   // 兜底：用捕获阶段的点击代理来跳转，避免行内 handler 被事件系统吞掉。
   const root = useRef<HTMLDivElement | null>(null)
@@ -59,15 +76,24 @@ export function Panel({ sessionId, call, t, ui }: { sessionId?: string, call: Ca
     .then((value) => {
       if (!alive.current) return
       const snapshot = normalizeSnapshot(value)
+      const now = new Date()
+      lastSnapshot.set(sessionId ?? '', { data: snapshot, at: now })
       setData(snapshot)
-      setAt(new Date())
+      setAt(now)
       setError(failure ? textOf(failure) : (snapshot?.problem ?? ''))
     })
     .catch((reason: unknown) => { if (alive.current) setError(textOf(reason)) })
 
   const reload = () => load()
 
-  useEffect(() => { void load() }, [sessionId])
+  useEffect(() => {
+    const hit = lastSnapshot.get(sessionId ?? '')
+    if (hit !== undefined) {
+      setData(hit.data)
+      setAt(hit.at)
+    }
+    void load()
+  }, [sessionId])
 
   return (
     <Boundary>
@@ -97,7 +123,7 @@ export function Panel({ sessionId, call, t, ui }: { sessionId?: string, call: Ca
               {page === 'overview'
                 ? <Overview data={data} t={t} onOpenTask={(task) => { setFocus({ id: task.id, tick: Date.now() }); setPage('tasks') }} />
                 : page === 'tasks'
-                  ? <Tasks data={data} t={t} call={call} sessionId={sessionId} focus={focus} reload={reload} ui={ui} />
+                  ? <Tasks data={data} t={t} call={call} sessionId={sessionId} focus={focus} reload={reload} ui={ui} openDiff={openDiff} />
                   : page === 'slots'
                     ? <Slots data={data} t={t} />
                     : page === 'bases'

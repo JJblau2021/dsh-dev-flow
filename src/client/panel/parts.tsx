@@ -38,6 +38,71 @@ const CARD_DELAY = 600
 const CARD_WIDTH = 280
 const CARD_GRACE = 240
 
+
+/**
+ * 悬浮气泡的定位与宽限：同一时刻只留一颗，优先放在锚点左侧，放不下退回右侧。
+ * @param card - 气泡内容，undefined 表示这行没有气泡
+ * @param ref - 锚点元素（一行）
+ * @param width - 气泡宽度，默认 280
+ */
+export function useHoverCard(
+  card: React.ReactNode | undefined,
+  ref: React.RefObject<HTMLElement | null>,
+  width: number = CARD_WIDTH,
+  /** card = 黑底任务气泡；diff = 宿主的浅色 diff 浮层 */
+  variant: 'card' | 'diff' = 'card',
+) {
+  const cardTimer = useRef<number | null>(null)
+  const [cardAt, setCardAt] = useState<{ left: number, top: number } | null>(null)
+  const hideTimer = useRef<number | null>(null)
+
+  const hideCard = () => {
+    if (hideTimer.current !== null) { window.clearTimeout(hideTimer.current); hideTimer.current = null }
+    if (cardTimer.current !== null) { window.clearTimeout(cardTimer.current); cardTimer.current = null }
+    cardHiddenAt = Date.now()
+    if (activeClose === hideCard) activeClose = null
+    setCardAt(null)
+  }
+  const showCard = () => {
+    if (card === undefined) return
+    if (cardTimer.current !== null) window.clearTimeout(cardTimer.current)
+    const warm = activeClose !== null || Date.now() - cardHiddenAt < CARD_GRACE
+    cardTimer.current = window.setTimeout(() => {
+      const rect = ref.current?.getBoundingClientRect()
+      if (rect === undefined) return
+      if (activeClose !== null && activeClose !== hideCard) activeClose()
+      const gap = 10
+      const left = rect.left - width - gap
+      setCardAt({
+        left: left >= 8 ? left : rect.right + gap,
+        top: Math.max(8, Math.min(rect.top - 4, window.innerHeight - 260)),
+      })
+      activeClose = hideCard
+    }, warm ? 0 : CARD_DELAY)
+  }
+  const cancelHide = () => {
+    if (hideTimer.current !== null) { window.clearTimeout(hideTimer.current); hideTimer.current = null }
+  }
+  const scheduleHide = () => {
+    cancelHide()
+    hideTimer.current = window.setTimeout(hideCard, 200)
+  }
+  const cardNode = card !== undefined && cardAt !== null
+    ? (
+      <div
+        className={variant === 'diff' ? css.diffPop : css.hoverCard}
+        style={{ left: cardAt.left, top: cardAt.top, width }}
+        onClick={(event) => { event.stopPropagation() }}
+        onPointerEnter={cancelHide}
+        onPointerLeave={scheduleHide}
+      >
+        {card}
+      </div>
+    )
+    : null
+  return { cardNode, showCard, scheduleHide, cancelHide, hideCard }
+}
+
 export function Item({
   icon, title, suffix, trail, sub, onClick, selected, titleAttr, dataId, card,
 }: {
@@ -94,56 +159,7 @@ export function Item({
   )
   const dataAttr = dataId === undefined ? {} : { 'data-task-id': dataId }
   const rowRef = useRef<HTMLDivElement>(null)
-  const cardTimer = useRef<number | null>(null)
-  const [cardAt, setCardAt] = useState<{ left: number, top: number } | null>(null)
-  const showCard = () => {
-    if (card === undefined) return
-    if (cardTimer.current !== null) window.clearTimeout(cardTimer.current)
-    const warm = activeClose !== null || Date.now() - cardHiddenAt < CARD_GRACE
-    cardTimer.current = window.setTimeout(() => {
-      const rect = rowRef.current?.getBoundingClientRect()
-      if (rect === undefined) return
-      /* 同一个时刻只留一颗气泡：换行时把上一行那颗关掉 */
-      if (activeClose !== null && activeClose !== hideCard) activeClose()
-      /* 气泡放在任务行的左边，行内有空间就贴着行，否则退回右侧 */
-      const gap = 10
-      const left = rect.left - CARD_WIDTH - gap
-      setCardAt({
-        left: left >= 8 ? left : rect.right + gap,
-        top: Math.max(8, Math.min(rect.top - 4, window.innerHeight - 240)),
-      })
-      activeClose = hideCard
-    }, warm ? 0 : CARD_DELAY)
-  }
-  const hideTimer = useRef<number | null>(null)
-  const cancelHide = () => {
-    if (hideTimer.current !== null) { window.clearTimeout(hideTimer.current); hideTimer.current = null }
-  }
-  const hideCard = () => {
-    cancelHide()
-    if (cardTimer.current !== null) { window.clearTimeout(cardTimer.current); cardTimer.current = null }
-    cardHiddenAt = Date.now()
-    if (activeClose === hideCard) activeClose = null
-    setCardAt(null)
-  }
-  /* 行与气泡之间有 10px 间隙：离开行先给 200ms 宽限，移进气泡就取消 */
-  const scheduleHide = () => {
-    cancelHide()
-    hideTimer.current = window.setTimeout(hideCard, 200)
-  }
-  const cardNode = card !== undefined && cardAt !== null
-    ? (
-      <div
-        className={css.hoverCard}
-        style={{ left: cardAt.left, top: cardAt.top, width: CARD_WIDTH }}
-        onClick={(event) => { event.stopPropagation() }}
-        onPointerEnter={cancelHide}
-        onPointerLeave={scheduleHide}
-      >
-        {card}
-      </div>
-    )
-    : null
+  const { cardNode, showCard, scheduleHide, cancelHide } = useHoverCard(card, rowRef)
   const scrollProps = {
     onPointerEnter: () => { startScroll(); showCard() },
     onPointerLeave: () => { resetScroll(); scheduleHide() },
@@ -895,6 +911,17 @@ export function IconWarning() {
 
 /** 调度：Lucide `list-checks`（队列 + 已派发）。 */
 /** 调度：Lucide `layers-2`。 */
+/** git-merge：合入基线（Lucide 同形，24 viewBox / 1.5） */
+export function IconMerge({ size = 16 }: IconProps = {}) {
+  return (
+    <Svg size={size} viewBox="0 0 24 24" strokeWidth={1.5}>
+      <circle cx="18" cy="18" r="3" />
+      <circle cx="6" cy="6" r="3" />
+      <path d="M6 21V9a9 9 0 0 0 9 9" />
+    </Svg>
+  )
+}
+
 export function IconSchedule() {
   return (
     <Svg size={18} viewBox="0 0 24 24" strokeWidth={1.5}>

@@ -678,7 +678,8 @@
 
 .kvLabel {
   flex: none;
-  width: 44px;
+  width: 56px;
+  white-space: nowrap;
   font-size: 12px;
   line-height: 18px;
   color: var(--dsw-alias-label-tertiary);
@@ -697,7 +698,7 @@
 }
 
 .fileList {
-  margin-top: 10px;
+  margin: 4px -16px 6px;
 }
 
 .alert {
@@ -746,11 +747,31 @@
 }
 
 .fileRow {
+  /* 复用列表行语法：无边框、无底色，整行可点，靠 hover 提示可交互 */
   display: flex;
   gap: 10px;
-  align-items: baseline;
-  min-height: 26px;
-  padding: 3px 0;
+  align-items: center;
+  width: 100%;
+  min-height: 30px;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+
+.fileRow:focus-visible {
+  outline: 1.5px solid var(--dsw-alias-border-l4);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .fileRowAction:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
 }
 
 .filePath {
@@ -765,15 +786,23 @@
   color: var(--dsw-alias-label-secondary);
 }
 
-.fileAdd {
+.fileStats {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: none;
+  margin-left: 12px;
   font-variant-numeric: tabular-nums;
   font-size: 12px;
+  line-height: 18px;
+}
+
+/* 两列固定宽度、右对齐：位数变化时数字不左右跳 */
+.fileAdd {
   color: var(--dsw-alias-state-success-primary);
 }
 
 .fileDel {
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
   color: var(--dsw-alias-state-error-primary);
 }
 
@@ -1102,3 +1131,127 @@
   white-space: nowrap;
 }
 
+
+
+.diffFallback {
+  margin: 0;
+  font-family: var(--dsw-font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.cardNote {
+  font-size: 12px;
+  line-height: 18px;
+  color: rgb(255 255 255 / 58%);
+}
+
+/* 可点击的改动文件行 */
+.fileRowAction {
+  cursor: pointer;
+}
+
+
+@media (hover: hover) {
+  .fileRowAction:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+.fileRowAction:focus-visible {
+  outline: 1px solid var(--dsw-alias-brand-primary);
+  outline-offset: -1px;
+}
+
+/* 气泡里的紧凑 diff */
+.diffLines {
+  margin: 0;
+  font-family: var(--dsw-font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.diffAdd {
+  color: #5fd68b;
+  background: rgb(95 214 139 / 10%);
+}
+
+.diffDel {
+  color: #f25a5a;
+  background: rgb(242 90 90 / 10%);
+}
+
+.diffMeta {
+  color: rgb(255 255 255 / 48%);
+}
+
+/* 文件改动的浮层：宿主的浅色 diff 卡片，不复用黑底任务气泡 */
+.diffPop {
+  position: fixed;
+  z-index: 60;
+  background: var(--dsw-alias-bg-layer-1);
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.diffPreview {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: 460px;
+  overflow: hidden;
+  background: var(--dsw-alias-bg-layer-1);
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+}
+
+/* 头部照宿主 ChangedFiles 的预览：38px、左侧 8px、底部发丝线 */
+.diffPreviewHead {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  box-sizing: border-box;
+  height: 38px;
+  padding: 0 6px 0 8px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+}
+
+/* 长路径横向滚动，不省略 */
+.diffPreviewPath {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: auto hidden;
+  color: var(--dsw-alias-label-tertiary);
+  font-family: var(--dsw-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.diffPreviewBody {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.diffPopBody {
+  max-height: 420px;
+  overflow: auto;
+}
+
+.diffNote {
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}

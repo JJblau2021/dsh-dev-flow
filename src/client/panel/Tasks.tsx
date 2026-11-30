@@ -1,11 +1,11 @@
 import type React from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { UiKit } from '../ui'
 import type { Call, ScheduleRow, Snapshot, TaskDiff, TaskDiffFile, TaskRow, Translate, TokenUsage } from '../types'
 import { TaskItem } from './TaskItem'
-import { Alert, Empty, IconAcceptTask, IconAction, IconBadgeCheck, IconCancel, IconCircleCheck, IconCircleX, IconDevTask, IconSchedule, IconSelectAll, IconTrash, Item, SplitGroup, Status } from './parts'
+import { Alert, Empty, IconAcceptTask, IconAction, IconBadgeCheck, IconCancel, IconCircleCheck, IconCircleX, IconDevTask, IconMerge, IconPause, IconPlay, IconSchedule, IconSelectAll, IconStop, IconTrash, Item, SplitGroup, Status } from './parts'
 import type { PaneDef } from './parts'
-import { branchText, slotText, timeText, usageText, AcceptCard, ScheduleCard, TaskCard } from './cards'
+import { branchText, DiffPreview, slotText, timeText, usageText, AcceptCard, ScheduleCard, TaskCard } from './cards'
 import { openTaskOrder, statusText, toneOf } from './status'
 import css from './ui.module.css'
 
@@ -17,7 +17,7 @@ type Pick =
 
 
 
-export function Tasks({ data, t, call, sessionId, focus, reload, ui }: {
+export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }: {
   data: Snapshot
   t: Translate
   call: Call
@@ -28,6 +28,8 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui }: {
   reload: () => void | Promise<void>
   /** DSH 组件（Tooltip 等）。 */
   ui?: UiKit
+  /** 打开某个任务的第 index 个改动文件的 diff 页。 */
+  openDiff?: (taskId: string, title: string, index: number) => void
 }) {
   const [picked, setPicked] = useState<Pick | null>(null)
   const [diff, setDiff] = useState<TaskDiff | null>(null)
@@ -239,6 +241,7 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui }: {
               else void run(endpoint, { taskId: pickedTask.id })
             }}
             onJudge={(child, result) => { void run('accept-task', { id: pickedTask.id, taskId: child.id, result }) }}
+            onOpenDiff={(index) => openDiff?.(pickedTask.id, pickedTask.title, index)}
           />
         )
         : pickedSchedule
@@ -337,21 +340,72 @@ function kv(label: string, value: React.ReactNode) {
   )
 }
 
-function fileList(files: TaskDiffFile[], t: Translate) {
+/**
+ * 改动文件清单：悬浮看这条文件的 diff 气泡，点击跳到该任务的 diff 页。
+ */
+function FileList({
+  files, t, ui, onOpen,
+}: {
+  files: TaskDiffFile[]
+  t: Translate
+  ui?: UiKit
+  onOpen?: (index: number) => void
+}) {
   return (
     <div className={css.fileList}>
-      {files.map((file) => (
-        <div key={`${file.repo}:${file.path}`} className={css.fileRow}>
-          <span className={css.filePath}>{file.binary ? `${file.path}（binary）` : file.path}</span>
-          <span className={css.fileAdd}>{`+${file.added}`}</span>
-          <span className={css.fileDel}>{`-${file.deleted}`}</span>
-        </div>
+      {files.map((file, index) => (
+        <FileRow
+          key={`${file.repo}:${file.path}`}
+          file={file}
+          t={t}
+          ui={ui}
+          onOpen={onOpen === undefined ? undefined : () => onOpen(index)}
+        />
       ))}
     </div>
   )
 }
 
-function DetailPane({ task, diff, t, ui, contained, onPick, onAction, onJudge, busy }: {
+function FileRow({
+  file, t, ui, onOpen,
+}: {
+  file: TaskDiffFile
+  t: Translate
+  ui?: UiKit
+  onOpen?: () => void
+}) {
+  const ref = useRef<HTMLButtonElement>(null)
+  const row = (
+    <button
+      ref={ref}
+      type="button"
+      className={`${css.fileRow} ${onOpen === undefined ? '' : css.fileRowAction}`}
+      onClick={() => onOpen?.()}
+    >
+      <span className={css.filePath}>{file.binary ? `${file.path}（binary）` : file.path}</span>
+      <span className={css.fileStats}>
+        <span className={css.fileAdd}>{`+${file.added}`}</span>
+        <span className={css.fileDel}>{`-${file.deleted}`}</span>
+      </span>
+    </button>
+  )
+  // 宿主做法：气泡的定位/翻转/延迟交给 HoverCard（variant=preview），内容用 FileDiff 自己画。
+  if (ui?.HoverCard !== undefined) {
+    const Card = ui.HoverCard
+    return (
+      <Card
+        variant="preview"
+        widthAnchorRef={ref}
+        openDelayMs={500}
+        anchor={row}
+        content={<DiffPreview file={file} t={t} />}
+      />
+    )
+  }
+  return row
+}
+
+function DetailPane({ task, diff, t, ui, contained, onPick, onAction, onJudge, busy, onOpenDiff }: {
   task: TaskRow
   diff: TaskDiff | null
   t: Translate
@@ -377,7 +431,7 @@ function DetailPane({ task, diff, t, ui, contained, onPick, onAction, onJudge, b
         <Status tone={toneOf(task.status)} label={statusText(t, task.status)} />
         {onAction === undefined && onJudge === undefined ? null : (
           <span className={css.detailActions}>
-            {actionsFor(task, isBatch, t, onAction, busy)}
+            {actionsFor(task, isBatch, t, ui, onAction, busy)}
           </span>
         )}
       </div>
@@ -447,7 +501,7 @@ function DetailPane({ task, diff, t, ui, contained, onPick, onAction, onJudge, b
           </div>
         )
         : null}
-      {files.length > 0 ? fileList(files, t) : null}
+      {files.length > 0 ? <FileList files={files} t={t} ui={ui} onOpen={onOpenDiff} /> : null}
     </div>
   )
 }
@@ -456,27 +510,33 @@ function actionsFor(
   task: TaskRow,
   isBatch: boolean,
   t: Translate,
+  ui: UiKit | undefined,
   onAction?: (action: 'pause' | 'resume' | 'stop' | 'merge' | 'delete') => void,
   busy?: boolean,
 ) {
   if (onAction === undefined || isBatch) return null
-  const buttons: { key: 'pause' | 'resume' | 'stop' | 'merge' | 'delete', label: string, danger?: boolean }[] = []
-  if (task.pausedAt) buttons.push({ key: 'resume', label: t('action.resume') })
-  else if (task.status === 'developing') buttons.push({ key: 'pause', label: t('action.pause') })
-  if (task.status === 'developing' || task.pausedAt) buttons.push({ key: 'stop', label: t('action.stop') })
-  if (task.status === 'pending-merge') buttons.push({ key: 'merge', label: t('action.merge') })
-  if (task.deletable) buttons.push({ key: 'delete', label: t('action.delete'), danger: true })
+  const buttons: {
+    key: 'pause' | 'resume' | 'stop' | 'merge' | 'delete'
+    label: string
+    icon: React.ReactNode
+    tone?: 'danger'
+  }[] = []
+  if (task.pausedAt) buttons.push({ key: 'resume', label: t('action.resume'), icon: <IconPlay /> })
+  else if (task.status === 'developing') buttons.push({ key: 'pause', label: t('action.pause'), icon: <IconPause /> })
+  if (task.status === 'developing' || task.pausedAt) buttons.push({ key: 'stop', label: t('action.stop'), icon: <IconStop /> })
+  if (task.status === 'pending-merge') buttons.push({ key: 'merge', label: t('action.merge'), icon: <IconMerge /> })
+  if (task.deletable) buttons.push({ key: 'delete', label: t('action.delete'), icon: <IconTrash />, tone: 'danger' })
   if (buttons.length === 0) return null
   return buttons.map((button) => (
-    <button
+    <IconAction
       key={button.key}
-      type="button"
-      className={`${css.btn} ${button.danger ? css.btnDanger : css.btnPrimary}`}
-      disabled={busy}
+      ui={ui}
+      label={button.label}
+      icon={button.icon}
+      tone={button.tone}
+      disabled={busy === true}
       onClick={() => onAction(button.key)}
-    >
-      {button.label}
-    </button>
+    />
   ))
 }
 

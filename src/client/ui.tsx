@@ -31,6 +31,15 @@ export interface UiKit {
   /** 路径显示：目录淡化、文件名正常。 */
   PathLabel?: React.ComponentType<{ path: string, className?: string, title?: string }>
   Tooltip?: React.ComponentType<{ label: string, side?: 'top' | 'bottom', delayMs?: number, children?: React.ReactNode }>
+  /** 预览气泡：负责定位、翻转与延迟，内容由调用方给。 */
+  HoverCard?: React.ComponentType<{
+    variant?: 'preview' | 'card'
+    anchor?: React.ReactNode
+    content?: React.ReactNode
+    widthAnchorRef?: React.RefObject<HTMLElement | null>
+    openDelayMs?: number
+    className?: string
+  }>
   IconChevronDownOutlineRegular?: React.ComponentType<{ size?: number, className?: string }>
   IconCompareSplitOutlineRegular?: React.ComponentType<{ size?: number, className?: string }>
   IconWrapFillRegular?: React.ComponentType<{ size?: number, className?: string }>

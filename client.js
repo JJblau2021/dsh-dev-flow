@@ -316,6 +316,105 @@ function TextDiff({ diff, split, wrap, t }) {
 
 // src/client/diff-tab.tsx
 var { useEffect, useState } = React;
+var APP_CHOICE_KEY = "dev-flow.open-in-app.choice";
+function OpenInApp({ path, t, openApps, openPath }) {
+  const [apps, setApps] = useState(null);
+  const [problem, setProblem] = useState("");
+  const [chosen, setChosen] = useState(() => {
+    try {
+      return window.localStorage.getItem(APP_CHOICE_KEY) ?? "";
+    } catch {
+      return "";
+    }
+  });
+  const [open, setOpen] = useState(false);
+  const box = React.useRef(null);
+  const ready = path !== "" && openPath !== void 0;
+  useEffect(() => {
+    let alive = true;
+    if (path === "" || openApps === void 0) {
+      setApps([]);
+      return () => {
+        alive = false;
+      };
+    }
+    void (async () => {
+      try {
+        const result = await openApps(path);
+        if (!alive) return;
+        setApps(result.apps.filter((app) => typeof app.id === "string" && typeof app.name === "string"));
+        setProblem(result.problem ?? "");
+      } catch {
+        if (alive) setApps([]);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [openApps, path]);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event) => {
+      if (box.current !== null && event.target instanceof Node && box.current.contains(event.target)) return;
+      setOpen(false);
+    };
+    const escape = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("pointerdown", close, true);
+    window.addEventListener("keydown", escape);
+    return () => {
+      window.removeEventListener("pointerdown", close, true);
+      window.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+  const list = apps ?? [];
+  const current = list.find((app) => app.id === chosen) ?? list.find((app) => app.default === true) ?? list[0];
+  const remember = (id) => {
+    setChosen(id);
+    try {
+      window.localStorage.setItem(APP_CHOICE_KEY, id);
+    } catch {
+    }
+  };
+  const launch = (app) => {
+    setOpen(false);
+    remember(app.id);
+    if (openPath !== void 0) void openPath(path, "open", app.id);
+  };
+  const reveal = () => {
+    setOpen(false);
+    if (openPath !== void 0) void openPath(path, "reveal");
+  };
+  return /* @__PURE__ */ React.createElement("span", { className: "df-openin", ref: box }, /* @__PURE__ */ React.createElement(
+    "button",
+    {
+      type: "button",
+      className: "df-openin-main",
+      "aria-label": t("review.openInApp"),
+      title: current === void 0 ? t("review.openInApp") : t("review.openInApp") + " \xB7 " + current.name,
+      disabled: !ready || current === void 0,
+      onClick: () => {
+        if (current !== void 0) launch(current);
+      }
+    },
+    current?.icon === void 0 ? /* @__PURE__ */ React.createElement(IconExternal, null) : /* @__PURE__ */ React.createElement("img", { className: "df-openin-icon", src: current.icon, alt: "", draggable: false })
+  ), /* @__PURE__ */ React.createElement(
+    "button",
+    {
+      type: "button",
+      className: "df-openin-more",
+      "aria-label": t("review.openInApp"),
+      "aria-expanded": open,
+      disabled: !ready,
+      onClick: () => setOpen((prev) => !prev)
+    },
+    /* @__PURE__ */ React.createElement("svg", { width: "12", height: "12", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "m6 9 6 6 6-6" }))
+  ), open ? /* @__PURE__ */ React.createElement("span", { className: "df-openin-menu", role: "menu" }, list.map((app) => /* @__PURE__ */ React.createElement("button", { key: app.id, type: "button", role: "menuitem", className: "df-openin-item", onClick: () => launch(app) }, app.icon === void 0 ? /* @__PURE__ */ React.createElement("span", { className: "df-openin-appicon", "aria-hidden": "true" }) : /* @__PURE__ */ React.createElement("img", { className: "df-openin-appicon", src: app.icon, alt: "", draggable: false }), /* @__PURE__ */ React.createElement("span", { className: "df-openin-name" }, app.name), app.id === current?.id ? /* @__PURE__ */ React.createElement("span", { className: "df-openin-check", "aria-hidden": "true" }, "\u2713") : null)), list.length === 0 ? /* @__PURE__ */ React.createElement("span", { className: "df-openin-empty" }, t("review.openInAppEmpty"), problem === "" ? null : /* @__PURE__ */ React.createElement("span", { className: "df-openin-problem" }, problem)) : null, /* @__PURE__ */ React.createElement("span", { className: "df-openin-sep" }), /* @__PURE__ */ React.createElement("button", { type: "button", role: "menuitem", className: "df-openin-item", onClick: reveal }, t("review.reveal"))) : null);
+}
+function IconExternal() {
+  return /* @__PURE__ */ React.createElement("svg", { width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M15 3h6v6" }), /* @__PURE__ */ React.createElement("path", { d: "M10 14 21 3" }), /* @__PURE__ */ React.createElement("path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" }));
+}
 var views = /* @__PURE__ */ new Map();
 var appliedRevisions = /* @__PURE__ */ new Map();
 var DEFAULT_VIEW = { index: 0, split: true, wrap: false };
@@ -324,7 +423,10 @@ function DiffTab({
   call,
   t,
   ui,
-  useTabInfo
+  useTabInfo,
+  openFile: openFileAt,
+  openApps,
+  openPath
 }) {
   const info = typeof useTabInfo === "function" ? useTabInfo() : void 0;
   const tab = info?.tab;
@@ -377,13 +479,36 @@ function DiffTab({
   const index = files === null || files.length === 0 ? 0 : Math.min(view.index, files.length - 1);
   const file = files?.[index];
   const retry = () => setAttempt((value) => value + 1);
+  const [slotDir, setSlotDir] = useState("");
+  const [workspace, setWorkspace] = useState("");
+  useEffect(() => {
+    if (sessionId === void 0 || taskId === void 0 || file === void 0) {
+      setSlotDir("");
+      return void 0;
+    }
+    let alive = true;
+    call("snapshot", { sessionId }).then((value) => {
+      if (!alive) return;
+      const task = value?.tasks?.find((row) => row.id === taskId);
+      const dir = task?.slots?.[file.repo]?.path;
+      setSlotDir(typeof dir === "string" ? dir : "");
+      const root = value?.workspace;
+      setWorkspace(typeof root === "string" ? root : "");
+    }).catch(() => {
+      if (alive) setSlotDir("");
+    });
+    return () => {
+      alive = false;
+    };
+  }, [sessionId, taskId, file?.repo, call]);
   const openFile = () => {
-    if (file === void 0 || sessionId === void 0 || taskId === void 0 || typeof tab?.actions?.openResource !== "function") return;
-    const actions = tab.actions;
+    if (file === void 0 || sessionId === void 0 || taskId === void 0 || openFileAt === void 0) return;
     call("snapshot", { sessionId }).then((value) => {
       const task = value?.tasks?.find((row) => row.id === taskId);
       const slot = task?.slots?.[file.repo]?.path;
-      if (typeof slot === "string" && slot !== "") actions.openResource?.(absoluteFileAddress(`${slot}/${file.path}`));
+      if (typeof slot !== "string" || slot === "") return;
+      const absolute = `${slot}/${file.path}`;
+      openFileAt(absolute);
     }).catch(() => void 0);
   };
   const pathOf = (entry) => `${entry.repo}/${entry.path}`;
@@ -435,7 +560,7 @@ function DiffTab({
       }
     }
   );
-  return /* @__PURE__ */ React.createElement("div", { className: "df-review" }, /* @__PURE__ */ React.createElement("div", { className: "df-review-head" }, files === null || files.length === 0 ? /* @__PURE__ */ React.createElement("span", { className: "df-review-file" }, target?.title ?? "") : selector, file === void 0 ? null : /* @__PURE__ */ React.createElement("span", { className: "df-review-counts" }, counts(file)), files === null || files.length === 0 ? null : /* @__PURE__ */ React.createElement("span", { className: "df-review-tools" }, /* @__PURE__ */ React.createElement(Tooltip, { ui, label: t(view.split ? "review.unified" : "review.split") }, /* @__PURE__ */ React.createElement(
+  return /* @__PURE__ */ React.createElement("div", { className: "df-review" }, /* @__PURE__ */ React.createElement("div", { className: "df-review-head" }, files === null || files.length === 0 ? /* @__PURE__ */ React.createElement("span", { className: "df-review-file" }, target?.title ?? "") : selector, file === void 0 ? null : /* @__PURE__ */ React.createElement("span", { className: "df-review-counts" }, counts(file)), /* @__PURE__ */ React.createElement("span", { className: "df-review-tools" }, /* @__PURE__ */ React.createElement(Tooltip, { ui, label: t(view.split ? "review.unified" : "review.split") }, /* @__PURE__ */ React.createElement(
     "button",
     {
       type: "button",
@@ -455,7 +580,15 @@ function DiffTab({
       onClick: () => setView((prev) => ({ ...prev, wrap: !prev.wrap }))
     },
     view.wrap ? ui.IconNowrapFillRegular === void 0 ? /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true" }, "\u21B5") : /* @__PURE__ */ React.createElement(ui.IconNowrapFillRegular, null) : ui.IconWrapFillRegular === void 0 ? /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true" }, "\u21A9") : /* @__PURE__ */ React.createElement(ui.IconWrapFillRegular, null)
-  )), /* @__PURE__ */ React.createElement(Tooltip, { ui, label: t("review.openFile") }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "df-review-tool", "aria-label": t("review.openFile"), onClick: openFile }, ui.IconInspectOutlineRegular === void 0 ? /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true" }, "\u2315") : /* @__PURE__ */ React.createElement(ui.IconInspectOutlineRegular, null))))), /* @__PURE__ */ React.createElement("div", { className: "df-review-body" }, failed !== "" ? /* @__PURE__ */ React.createElement("div", { className: "df-empty" }, /* @__PURE__ */ React.createElement("p", null, failed), /* @__PURE__ */ React.createElement(ActionButton, { ui, onClick: retry }, t("presented.retry"))) : files === null ? /* @__PURE__ */ React.createElement(FileDiff, { state: "loading", split: view.split, wrap: view.wrap, retry, t: labels }) : files.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "df-empty" }, /* @__PURE__ */ React.createElement("p", null, t("review.empty"))) : file === void 0 ? /* @__PURE__ */ React.createElement(FileDiff, { state: "missing", split: view.split, wrap: view.wrap, retry, t: labels }) : /* @__PURE__ */ React.createElement(FileDiff, { state: diffStateOf(file), split: view.split, wrap: view.wrap, retry, t: labels })));
+  )), /* @__PURE__ */ React.createElement(Tooltip, { ui, label: t("review.openFile") }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "df-review-tool", "aria-label": t("review.openFile"), onClick: openFile }, ui.IconInspectOutlineRegular === void 0 ? /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true" }, "\u2315") : /* @__PURE__ */ React.createElement(ui.IconInspectOutlineRegular, null))), /* @__PURE__ */ React.createElement(
+    OpenInApp,
+    {
+      path: file === void 0 || slotDir === "" ? "" : slotDir + "/" + file.path,
+      t,
+      openApps,
+      openPath
+    }
+  ))), /* @__PURE__ */ React.createElement("div", { className: "df-review-body" }, failed !== "" ? /* @__PURE__ */ React.createElement("div", { className: "df-empty" }, /* @__PURE__ */ React.createElement("p", null, failed), /* @__PURE__ */ React.createElement(ActionButton, { ui, onClick: retry }, t("presented.retry"))) : files === null ? /* @__PURE__ */ React.createElement(FileDiff, { state: "loading", split: view.split, wrap: view.wrap, retry, t: labels }) : files.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "df-empty" }, /* @__PURE__ */ React.createElement("p", null, t("review.empty"))) : file === void 0 ? /* @__PURE__ */ React.createElement(FileDiff, { state: "missing", split: view.split, wrap: view.wrap, retry, t: labels }) : /* @__PURE__ */ React.createElement(FileDiff, { state: diffStateOf(file), split: view.split, wrap: view.wrap, retry, t: labels })));
 }
 function Tooltip({ ui, label, children }) {
   if (ui.Tooltip === void 0) return /* @__PURE__ */ React.createElement(React.Fragment, null, children);
@@ -529,6 +662,9 @@ var zh = {
   "review.nowrap": "\u5173\u95ED\u81EA\u52A8\u6362\u884C",
   "review.wrapAria": "\u81EA\u52A8\u6362\u884C",
   "review.openFile": "\u5728\u4FA7\u8FB9\u680F\u6253\u5F00\u6574\u4E2A\u6587\u4EF6",
+  "review.openInAppEmpty": "\u6CA1\u6709\u53EF\u7528\u7684\u5E94\u7528",
+  "review.reveal": "\u663E\u793A\u6587\u4EF6\u4F4D\u7F6E",
+  "review.openInApp": "\u5728\u9ED8\u8BA4\u5E94\u7528\u6253\u5F00",
   "review.empty": "\u8FD9\u6B21\u6539\u52A8\u6CA1\u6709\u6587\u4EF6",
   "action.fail": "\u4E0D\u901A\u8FC7",
   "status.review": "\u5F85\u786E\u8BA4",
@@ -565,6 +701,15 @@ var zh = {
   "section.scheduleHint": "\u8C03\u5EA6\u5668\u6BCF 30 \u79D2\u626B\u4E00\u6B21\u961F\u5217\uFF0C\u628A\u7B49\u5F85\u4E2D\u7684\u4EFB\u52A1\u6D3E\u7ED9\u7A7A\u95F2\u69FD\u4F4D",
   "section.scheduleEvery": "\u6BCF 30 \u79D2\u5DE1\u68C0",
   "fact.concurrency": "\u5E76\u53D1",
+  "action.wrap": "\u6362\u884C\u663E\u793A",
+  "action.unwrap": "\u4E0D\u6362\u884C",
+  "action.copy": "\u590D\u5236",
+  "action.copied": "\u5DF2\u590D\u5236",
+  "action.collapse": "\u6536\u8D77",
+  "action.collapseDiff": "\u6536\u8D77\u5DEE\u5F02",
+  "action.expandDiff": "\u5C55\u5F00\u5176\u4F59 {count} \u884C\u5DEE\u5F02",
+  "action.expandRest": "\u2026 \u5176\u4F59 {count} \u884C",
+  "fact.binaryFile": "\u4E8C\u8FDB\u5236\u6587\u4EF6\uFF0C\u65E0\u6CD5\u9884\u89C8",
   "fact.changeFiles": "\u6539\u52A8\u6587\u4EF6",
   "action.expand": "\u5C55\u5F00",
   "action.collapse": "\u6536\u8D77",
@@ -760,6 +905,9 @@ var en = {
   "review.nowrap": "Disable line wrap",
   "review.wrapAria": "Line wrap",
   "review.openFile": "Open the whole file in the sidebar",
+  "review.openInAppEmpty": "No app available",
+  "review.reveal": "Show in folder",
+  "review.openInApp": "Open in default app",
   "review.empty": "Nothing changed in this task",
   "action.fail": "Fail",
   "status.review": "Waiting for review",
@@ -796,6 +944,15 @@ var en = {
   "section.emptyDetail": "Pick a scheduled, dev or acceptance row to see details",
   "section.emptyBatchTasks": "No dev tasks in this batch",
   "fact.concurrency": "concurrency",
+  "action.wrap": "Wrap",
+  "action.unwrap": "No wrap",
+  "action.copy": "Copy",
+  "action.copied": "Copied",
+  "action.collapse": "Collapse",
+  "action.collapseDiff": "Collapse diff",
+  "action.expandDiff": "Show remaining {count} lines",
+  "action.expandRest": "\u2026 {count} more lines",
+  "fact.binaryFile": "Binary file, no preview",
   "fact.changeFiles": "Changed files",
   "section.devTasks": "Development",
   "section.acceptTasks": "Acceptance",
@@ -1390,6 +1547,23 @@ var panelSheet = `
 @keyframes df-toast-in { from { opacity: 0; transform: translateX(calc(100% + 20px)); } to { opacity: 1; transform: none; } }
 @keyframes df-toast-out { to { opacity: 0; transform: translateX(calc(100% + 20px)); } }
 @media (prefers-reduced-motion: reduce) { .df-toast, .df-toast[data-closing='true'], .df-live, .df-view-chev { animation: none; transition: none; } }
+
+/* \u300C\u5728\u9ED8\u8BA4\u5E94\u7528\u6253\u5F00\u300D\u5206\u4F53\u6309\u94AE\uFF1A\u5DE6\u4FA7\u4E3B\u952E + \u53F3\u4FA7\u5E94\u7528\u83DC\u5355\u3002 */
+.df-openin { position: relative; display: inline-flex; flex: none; align-items: stretch; height: 28px; margin-left: 2px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm, 6px); overflow: visible; }
+.df-openin-main, .df-openin-more { display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
+.df-openin-main { width: 30px; padding: 4px; border-radius: 6px 0 0 6px; }
+.df-openin-more { width: 20px; border-left: 0.5px solid var(--dsw-alias-border-l2); border-radius: 0 6px 6px 0; }
+.df-openin-main:hover, .df-openin-more:hover { background: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, 0.06)); color: var(--dsw-alias-label-primary); }
+.df-openin-icon { width: 16px; height: 16px; display: block; object-fit: contain; }
+.df-openin-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 5; display: flex; flex-direction: column; min-width: 168px; max-height: 320px; overflow: auto; padding: 4px; border-radius: 8px; border: 0.5px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1, #fff); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16); }
+.df-openin-item { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 20px; text-align: left; white-space: nowrap; cursor: pointer; }
+.df-openin-appicon { width: 16px; height: 16px; flex: none; display: block; object-fit: contain; }
+.df-openin-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.df-openin-check { flex: none; color: var(--dsw-alias-label-primary); }
+.df-openin-empty { display: block; padding: 4px 8px 6px; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary); white-space: nowrap; }
+.df-openin-problem { display: block; color: var(--dsw-alias-state-error-primary, #d1242f); }
+.df-openin-sep { height: 0.5px; margin: 4px 2px; background: var(--dsw-alias-border-l2); }
+.df-openin-item:hover { background: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, 0.06)); }
 `;
 function ensureSheet() {
   if (typeof document === "undefined") return;
@@ -1722,8 +1896,8 @@ function writePaneLayout(group, layout) {
 }
 
 // src/client/panel/ui.module.css
-register("/* \u9762\u677F UI \u57FA\u7840\u4EF6\uFF1A\u9875\u5934\u3001\u5B50\u9762\u677F\u3001\u5217\u8868\u9879\u3001\u72B6\u6001\u3001\u952E\u503C\u4E0E\u8868\u5355\u3002\n   \u989C\u8272\u3001\u5706\u89D2\u3001\u5B57\u53F7\u5168\u90E8\u53D6 DSH \u8BED\u4E49\u53D8\u91CF\uFF0C\u4E0D\u5199\u5B57\u9762\u8272\u503C\u3002 */\n\n.df-pane-ba85c7 {\n  position: absolute;\n  inset: 0;\n  display: flex;\n  flex-direction: column;\n  height: 100%;\n  min-height: 0;\n  color: var(--dsw-alias-label-primary);\n  font-size: 13px;\n  line-height: 20px;\n}\n\n/* \u2500\u2500 \u9875\u5934\uFF1A\u6587\u672C tab + \u65F6\u95F4 + \u5237\u65B0 \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n.df-head-ba85c7 {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  flex: none;\n  height: 38px;\n  padding: 0 8px 0 16px;\n  border-bottom: 0.5px solid var(--dsw-alias-border-l3);\n}\n\n.df-tab-ba85c7,\n.df-tabOn-ba85c7 {\n  appearance: none;\n  border: 0;\n  flex: none;\n  padding: 0 10px;\n  height: 26px;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font-family: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  cursor: pointer;\n  white-space: nowrap;\n  transition: color 0.1s ease, background 0.1s ease;\n}\n\n/* \u7B2C\u4E00\u4E2A tab \u7684\u5185\u8FB9\u8DDD\u62B5\u6D88\u6389\uFF0C\u8BA9\u6587\u5B57\u4E0E\u9875\u5934\u5DE6\u5185\u8FB9\u8DDD\uFF0816px\uFF09\u4E25\u683C\u5BF9\u9F50 */\n.df-tab-ba85c7:first-of-type,\n.df-tabOn-ba85c7:first-of-type {\n  margin-left: -10px;\n}\n\n.df-tab-ba85c7:hover {\n  color: var(--dsw-alias-label-primary);\n}\n\n.df-tab-ba85c7:focus-visible,\n.df-tabOn-ba85c7:focus-visible {\n  outline: 1px solid var(--dsw-alias-border-l2);\n  outline-offset: 1px;\n}\n\n.df-tabOn-ba85c7 {\n  color: var(--dsw-alias-label-primary);\n  font-weight: 500;\n}\n\n@media (hover: hover) {\n  .df-tab-ba85c7:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n    color: var(--dsw-alias-label-primary);\n  }\n}\n\n.df-stamp-ba85c7 {\n  margin-left: auto;\n  padding: 0 8px 0 12px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 12px;\n  line-height: 16px;\n  font-variant-numeric: tabular-nums;\n}\n\n.df-iconButton-ba85c7 {\n  appearance: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 26px;\n  height: 26px;\n  border: 0;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  cursor: pointer;\n}\n\n.df-iconButton-ba85c7:disabled {\n  color: var(--dsw-alias-label-tertiary);\n  cursor: not-allowed;\n}\n\n@media (hover: hover) {\n  .df-iconButton-ba85c7:not(:disabled):hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n    color: var(--dsw-alias-label-primary);\n  }\n}\n\n@media (hover: hover) {\n  .df-iconButton-ba85c7:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n    color: var(--dsw-alias-label-primary);\n  }\n}\n\n/* \u2500\u2500 \u5B50\u9762\u677F \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n.df-group-ba85c7 {\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 auto;\n  min-height: 0;\n  overflow: hidden;\n}\n\n.df-panel-ba85c7 {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  flex: 0 1 auto;\n  min-height: 0;\n  overflow: hidden;\n  border-top: 0.5px solid var(--dsw-alias-border-l3);\n}\n\n/* \u4E0A\u8FB9\u6846\u5C31\u662F\u62D6\u62FD\u624B\u67C4\uFF1A\u70ED\u533A\u76D6\u5728\u8FB9\u6846\u4E0A\u4E0B\u5404 4px\u3002 */\n.df-grip-ba85c7 {\n  position: absolute;\n  left: 0;\n  right: 0;\n  top: -4px;\n  height: 9px;\n  z-index: 2;\n  cursor: row-resize;\n  background: transparent;\n}\n\n.df-grip-ba85c7::after {\n  content: '';\n  position: absolute;\n  left: 0;\n  right: 0;\n  top: 4px;\n  height: 1px;\n  background: transparent;\n  transition: background-color 120ms ease;\n}\n\n@media (hover: hover) {\n  .df-grip-ba85c7:hover::after {\n    background: var(--dsw-alias-border-l2);\n  }\n}\n\n.df-group-ba85c7>.df-panel-ba85c7:first-child {\n  border-top: 0;\n}\n\n.df-panelHead-ba85c7 {\n  appearance: none;\n  outline: none;\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex: none;\n  width: auto;\n  margin: 0 8px;\n  height: 24px;\n  padding: 0 8px;\n  border: 0;\n  border-radius: 0;\n  background: transparent;\n  color: var(--dsw-alias-label-tertiary);\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n  transition: color 120ms ease;\n}\n\n/* \u53EA\u9760\u58A8\u8272\u4E0E\u7BAD\u5934\u53D8\u6DF1\u8868\u793A\u53EF\u70B9\uFF1A\u6574\u884C\u94FA\u5E95\u8272\u4F1A\u50CF\u201C\u88AB\u9009\u4E2D\u201D\uFF0C\u592A\u91CD */\n@media (hover: hover) {\n  .df-panelHead-ba85c7:hover {\n    color: var(--dsw-alias-label-secondary);\n  }\n\n  .df-panelHead-ba85c7:hover .df-headStatus-ba85c7 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 11px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-panelChev-ba85c7 {\n    color: var(--dsw-alias-label-secondary);\n  }\n}\n\n.df-panelHead-ba85c7:active {\n  color: var(--dsw-alias-label-primary);\n}\n\n/* \u6807\u9898\u4E0A\u4E0D\u753B\u4EFB\u4F55\u76D2\u5B50\uFF1A\u65E0\u5E95\u8272\u3001\u65E0\u63CF\u8FB9\u3001\u65E0\u5706\u89D2 */\n.df-panelHead-ba85c7::before,\n.df-panelHead-ba85c7::after {\n  content: none;\n}\n\n/* \u70B9\u51FB\u540E\u4E0D\u8981\u7559\u4E0B\u4E00\u4E2A\u65B9\u6846\uFF1A\u9F20\u6807\u70B9\u51FB\u7ED9 background \u53CD\u9988\uFF0C\u952E\u76D8\u805A\u7126\u624D\u663E\u793A\u6D45\u5E95\u3002\n   \u5BBF\u4E3B\u9875\u9762\u7ED9 button \u7684 :focus-visible \u63CF\u8FB9\u4F18\u5148\u7EA7\u66F4\u9AD8\uFF0C\u8FD9\u91CC\u663E\u5F0F\u538B\u6389\u3002 */\n.df-panelHead-ba85c7:focus,\n.df-panelHead-ba85c7:focus-visible,\n.df-panelHead-ba85c7:focus-within {\n  outline: none !important;\n  box-shadow: none !important;\n}\n\n.df-panelHead-ba85c7:focus-visible {\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-panelTitle-ba85c7 {\n  font-size: 13px;\n  font-weight: 400;\n  white-space: nowrap;\n}\n\n.df-panelCount-ba85c7 {\n  color: inherit;\n  font-size: 12px;\n  font-variant-numeric: tabular-nums;\n}\n\n.df-panelTail-ba85c7 {\n  margin-left: auto;\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n}\n\n.df-headStatus-ba85c7 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 11px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-panelChev-ba85c7 {\n  display: inline-flex;\n  /* chevron-right \u5728 24 viewBox \u91CC\u58A8\u8FF9\u53EA\u5230 15\uFF0C\u53F3\u7559\u767D\u7EA6 5px @14px \u6E32\u67D3 */\n  margin-right: -5px;\n  color: var(--dsw-alias-label-tertiary);\n  transform: rotate(0deg);\n  transition: transform 120ms ease;\n}\n\n.df-panelOpen-ba85c7 .df-headStatus-ba85c7 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 11px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-panelOpen-ba85c7 .df-panelChev-ba85c7 {\n  transform: rotate(90deg);\n}\n\n.df-panelBody-ba85c7 {\n  flex: 1;\n  min-height: 0;\n  overflow: auto;\n  padding-bottom: 4px;\n}\n\n.df-panelCollapsed-ba85c7 .df-panelBody-ba85c7 {\n  display: none;\n}\n\n.df-panelOpen-ba85c7 {\n  flex-grow: 1;\n}\n\n.df-sash-ba85c7 {\n  flex: none;\n  height: 9px;\n  cursor: row-resize;\n  position: relative;\n}\n\n.df-sash-ba85c7::after {\n  content: '';\n  position: absolute;\n  left: 0;\n  right: 0;\n  top: 3px;\n  height: 1px;\n  background: transparent;\n}\n\n@media (hover: hover) {\n  .df-sash-ba85c7:hover::after {\n    background: var(--dsw-alias-border-l2);\n  }\n}\n\n.df-sashActive-ba85c7::after {\n  background: var(--dsw-alias-border-l2);\n}\n\n/* \u2500\u2500 \u5217\u8868\u9879 \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n.df-item-ba85c7 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  height: 38px;\n  padding: 0 16px;\n  border-radius: var(--dsw-radius-sm, 6px);\n  color: var(--dsw-alias-label-primary);\n}\n\n/* \u53EF\u70B9\u7684\u884C\u4E00\u5B9A\u6709\u53CD\u9988\uFF1A\u6307\u9488 + \u60AC\u505C\u5E95\u8272\uFF0C\u5426\u5219\u7528\u6237\u4E0D\u77E5\u9053\u80FD\u70B9\u3002 */\n.df-item-ba85c7[role='button'] {\n  cursor: pointer;\n}\n\n.df-item-ba85c7[role='button']:focus-visible {\n  outline: 2px solid var(--dsw-alias-border-l2);\n  outline-offset: -2px;\n}\n\n@media (hover: hover) {\n  .df-item-ba85c7[role='button']:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n\n.df-itemSub-ba85c7 {\n  height: 30px;\n  padding-left: 44px;\n  font-size: 12px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n@media (hover: hover) {\n  .df-item-ba85c7:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n\n.df-itemOn-ba85c7 {\n  background: var(--dsw-alias-interactive-bg-hover);\n}\n\n.df-icon-ba85c7 {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 20px;\n  height: 20px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-name-ba85c7 {\n  flex: 1;\n  min-width: 0;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n/* \u6807\u9898 + \u5206\u652F\u4F5C\u4E3A\u4E00\u6574\u6BB5\u6587\u5B57\u53C2\u4E0E\u7701\u7565\u4E0E\u6EDA\u52A8 */\n.df-nameRun-ba85c7 {\n  display: inline;\n  transform: translateX(0);\n}\n\n/* \u60AC\u505C\u6EDA\u52A8\uFF1A\u53BB\u6389\u7701\u7565\u53F7\uFF0C\u4E24\u4FA7\u6E10\u53D8\u6DE1\u51FA\uFF0C\u6574\u6BB5\u5300\u901F\u5E73\u79FB */\n.df-name-ba85c7[data-scroll='on'] {\n  text-overflow: clip;\n  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%);\n  mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%);\n}\n\n.df-name-ba85c7[data-scroll='on'] .df-nameRun-ba85c7 {\n  display: inline-block;\n  transform: translateX(var(--scroll-shift, 0));\n  transition: transform var(--scroll-duration, 2.4s) linear;\n}\n\n/* \u6EDA\u5230\u5E95\uFF1A\u53EA\u5269\u5DE6\u7F18\u6DE1\u51FA\uFF0C\u53F3\u7F18\u906E\u7F69\u64A4\u6389 */\n.df-name-ba85c7[data-scroll='done'] {\n  text-overflow: clip;\n  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 10px);\n  mask-image: linear-gradient(90deg, transparent 0, #000 10px);\n}\n\n.df-name-ba85c7[data-scroll='done'] .df-nameRun-ba85c7 {\n  display: inline-block;\n  transform: translateX(var(--scroll-shift, 0));\n}\n\n.df-name-ba85c7[data-scroll='off'] .df-nameRun-ba85c7 {\n  transition: transform 180ms ease;\n}\n\n.df-nameText-ba85c7 {\n  flex: 0 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.df-itemHint-ba85c7 {\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-suffix-ba85c7 {\n  margin-left: 8px;\n  color: var(--dsw-alias-label-tertiary);\n  font-family: var(--dsw-font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 11px;\n  line-height: 16px;\n}\n\n.df-trail-ba85c7 {\n  display: flex;\n  align-items: center;\n  gap: 14px;\n  flex: none;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  white-space: nowrap;\n}\n\n.df-pair-ba85c7 {\n  display: inline-flex;\n  align-items: baseline;\n  gap: 5px;\n}\n\n.df-pairLabel-ba85c7 {\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 11px;\n}\n\n.df-pairValue-ba85c7 {\n  color: var(--dsw-alias-label-primary);\n  font-size: 13px;\n  font-weight: 500;\n  font-variant-numeric: tabular-nums;\n}\n\n/* \u2500\u2500 \u72B6\u6001\uFF1A\u706F + \u8BCD \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n.df-status-ba85c7 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  white-space: nowrap;\n}\n\n.df-lamp-ba85c7 {\n  position: relative;\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  flex: none;\n  background: var(--dsw-alias-label-tertiary);\n}\n\n.df-lampOk-ba85c7 { background: var(--dsw-alias-state-success-primary); }\n.df-lampWarn-ba85c7 { background: var(--dsw-alias-state-warn-primary); }\n.df-lampErr-ba85c7 { background: var(--dsw-alias-state-error-primary); }\n.df-lampIdle-ba85c7 { background: var(--dsw-alias-label-tertiary); }\n\n.df-lampRun-ba85c7 {\n  width: 7px;\n  height: 7px;\n  background: var(--dsw-alias-state-business-primary);\n  animation: breathe 1.9s ease-in-out infinite;\n}\n\n.df-lampRun-ba85c7::after {\n  content: '';\n  position: absolute;\n  inset: -2px;\n  border-radius: 50%;\n  background: var(--dsw-alias-state-business-primary);\n  opacity: 0.22;\n}\n\n@keyframes breathe {\n  0%, 100% { opacity: 1; }\n  50% { opacity: 0.45; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .df-lampRun-ba85c7 { animation: none; }\n}\n\n/* \u2500\u2500 \u6307\u6807\u4E0E\u8BF4\u660E \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n.df-metrics-ba85c7 {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 14px 10px;\n  padding: 14px 16px 14px;\n}\n\n.df-metric-ba85c7 {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n\n.df-metricValue-ba85c7 {\n  font-size: 22px;\n  line-height: 28px;\n  font-weight: 500;\n  font-variant-numeric: tabular-nums;\n}\n\n.df-metricLabel-ba85c7 {\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 12px;\n}\n\n.df-note-ba85c7 {\n  padding: 0 16px 8px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 11px;\n  line-height: 16px;\n}\n\n.df-pane-ba85c7,\n.df-pane-ba85c7 * {\n  box-sizing: border-box;\n}\n\n.df-empty-ba85c7 {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  min-height: 96px;\n  padding: 24px 16px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 12px;\n  line-height: 18px;\n  text-align: center;\n}\n\n.df-emptyIcon-ba85c7 {\n  display: inline-flex;\n  color: var(--dsw-alias-label-tertiary);\n  opacity: 0.9;\n}\n\n.df-noteIndent-ba85c7 {\n  padding: 2px 16px 6px 44px;\n  line-height: 18px;\n}\n\n.df-disclosure-ba85c7 {\n  appearance: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 20px;\n  height: 20px;\n  margin: -2px;\n  padding: 0;\n  border: 0;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: transparent;\n  color: var(--dsw-alias-label-tertiary);\n  cursor: pointer;\n}\n\n@media (hover: hover) {\n  .df-disclosure-ba85c7:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n    color: var(--dsw-alias-label-secondary);\n  }\n}\n\n.df-disclosure-ba85c7:focus-visible {\n  outline: 1px solid var(--dsw-alias-border-l3);\n  outline-offset: 1px;\n}\n\n.df-disclosureOpen-ba85c7,\n.df-disclosureClosed-ba85c7 {\n  display: inline-flex;\n  transition: transform 120ms ease;\n}\n\n.df-disclosureClosed-ba85c7 {\n  transform: rotate(0deg);\n}\n\n.df-disclosureOpen-ba85c7 {\n  transform: rotate(90deg);\n}\n\n.df-progress-ba85c7 {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  font-variant-numeric: tabular-nums;\n}\n\n.df-detail-ba85c7 {\n  padding: 2px 16px 12px;\n}\n\n.df-detailHead-ba85c7 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 4px 0 8px;\n}\n\n/* \u8BE6\u60C5\u6807\u9898\u524D\u7684\u7C7B\u578B\u56FE\u6807\uFF1A\u4E0E\u5217\u8868\u884C\u540C\u6B3E\uFF0C\u5C3A\u5BF8\u5BF9\u9F50 13px \u6587\u5B57 */\n.df-detailHeadIcon-ba85c7 {\n  flex: none;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 18px;\n  height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-detailHeadTitle-ba85c7 {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 13px;\n  line-height: 20px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n}\n\n.df-kvGrid-ba85c7 {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  column-gap: 24px;\n}\n\n.df-kvRow-ba85c7 {\n  display: flex;\n  gap: 12px;\n  align-items: baseline;\n  min-height: 26px;\n  padding: 3px 0;\n}\n\n.df-kvLabel-ba85c7 {\n  flex: none;\n  width: 44px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-kvValue-ba85c7 {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  overflow-wrap: anywhere;\n}\n\n.df-fileList-ba85c7 {\n  margin-top: 10px;\n}\n\n.df-alert-ba85c7 {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  margin: 2px 0 10px;\n  padding: 9px 10px;\n  /* \u5DE6\u4FA7 2px \u72B6\u6001\u8272\u7AD6\u6761 + \u4E00\u5708\u53D1\u4E1D\u63CF\u8FB9\uFF1A\u4E0D\u9760\u5E95\u8272\u4E5F\u80FD\u4E00\u773C\u770B\u89C1 */\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-left: 2px solid currentColor;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.df-alertIcon-ba85c7 {\n  flex: none;\n  display: flex;\n  padding-top: 2px;\n}\n\n.df-alertBody-ba85c7 {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.df-alertLine-ba85c7 {\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n  word-break: break-word;\n}\n\n.df-detailList-ba85c7 {\n  display: flex;\n  flex-direction: column;\n  margin: 2px 0 6px;\n}\n\n/* \u8BE6\u60C5\u91CC\u7684\u4EFB\u52A1\u884C\u548C\u5217\u8868\u9875\u5B8C\u5168\u540C\u4E00\u5957\uFF1A\u62B5\u6D88 .df-detail-ba85c7 \u7684 16px \u5185\u8FB9\u8DDD\uFF0C\n   \u8BA9 38px \u7684 Item \u4E0E\u5217\u8868\u9875\u7684\u884C\u4E00\u6837\u8D34\u7740\u9762\u677F\u5DE6\u53F3\u8FB9\u754C\u3002 */\n.df-detailList-ba85c7 > * {\n  margin: 0 -16px;\n}\n\n.df-fileRow-ba85c7 {\n  display: flex;\n  gap: 10px;\n  align-items: baseline;\n  min-height: 26px;\n  padding: 3px 0;\n}\n\n.df-filePath-ba85c7 {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-family: var(--dsw-alias-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 11px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-fileAdd-ba85c7 {\n  font-variant-numeric: tabular-nums;\n  font-size: 12px;\n  color: var(--dsw-alias-state-success-primary);\n}\n\n.df-fileDel-ba85c7 {\n  font-variant-numeric: tabular-nums;\n  font-size: 12px;\n  color: var(--dsw-alias-state-error-primary);\n}\n\n.df-emptyText-ba85c7 {\n  margin: 0;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-state-error-primary);\n  text-align: center;\n  word-break: break-word;\n}\n\n\n/* \u6587\u5B57\u6309\u94AE\uFF1A\u5DE5\u5177\u680F\u4E0E\u8BE6\u60C5\u64CD\u4F5C\u5171\u7528 */\n.df-btn-ba85c7 {\n  appearance: none;\n  flex: none;\n  border: 0;\n  height: 26px;\n  padding: 0 10px;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font-family: inherit;\n  font-size: 12px;\n  line-height: 20px;\n  cursor: pointer;\n  white-space: nowrap;\n}\n\n.df-btn-ba85c7:disabled {\n  color: var(--dsw-alias-label-tertiary);\n  cursor: not-allowed;\n}\n\n.df-btnPrimary-ba85c7 {\n  color: var(--dsw-alias-label-primary);\n  font-weight: 500;\n}\n\n.df-btnDanger-ba85c7 {\n  color: var(--dsw-alias-state-error-primary);\n}\n\n@media (hover: hover) {\n  .df-btn-ba85c7:not(:disabled):hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n\n/* \u8BE6\u60C5\u5934\u90E8\u7684\u64CD\u4F5C\u6309\u94AE\u7EC4 */\n.df-detailActions-ba85c7 {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  flex: none;\n}\n\n.df-check-ba85c7 {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 4px;\n  color: var(--dsw-alias-bg-base);\n}\n\n.df-checkOn-ba85c7 {\n  border-color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-label-primary);\n  color: var(--dsw-alias-bg-base);\n}\n\n/* \u8BE6\u60C5\u91CC\u7684\u300C\u884C + \u53F3\u4FA7\u5224\u5B9A\u6309\u94AE\u300D */\n.df-detailRow-ba85c7 {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n}\n\n.df-detailRow-ba85c7 > :first-child {\n  flex: 1;\n  min-width: 0;\n}\n\n/* \u5206\u533A\u5185\u64CD\u4F5C\u680F\uFF1A\u5B50\u9762\u677F\u5185\u5BB9\u7684\u7B2C\u4E00\u884C\uFF0C\u653E\u6279\u91CF\u64CD\u4F5C */\n.df-actionbar-ba85c7 {\n  position: sticky;\n  top: 0;\n  z-index: 1;\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  height: 32px;\n  padding: 0 8px 0 16px;\n  background: var(--dsw-alias-bg-base);\n}\n\n.df-actionbarText-ba85c7 {\n  margin-right: auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n/* \u6587\u5B57\u6309\u94AE\uFF1A\u5DE5\u5177\u680F\u4E0E\u8BE6\u60C5\u64CD\u4F5C\u5171\u7528 */\n.df-btn-ba85c7 {\n  appearance: none;\n  flex: none;\n  border: 0;\n  height: 26px;\n  padding: 0 10px;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font-family: inherit;\n  font-size: 12px;\n  line-height: 20px;\n  cursor: pointer;\n  white-space: nowrap;\n}\n\n.df-btn-ba85c7:disabled {\n  color: var(--dsw-alias-label-tertiary);\n  cursor: not-allowed;\n}\n\n.df-btnPrimary-ba85c7 {\n  color: var(--dsw-alias-label-primary);\n  font-weight: 500;\n}\n\n.df-btnDanger-ba85c7 {\n  color: var(--dsw-alias-state-error-primary);\n}\n\n@media (hover: hover) {\n  .df-btn-ba85c7:not(:disabled):hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n\n/* \u8BE6\u60C5\u5934\u90E8\u7684\u64CD\u4F5C\u6309\u94AE\u7EC4 */\n.df-detailActions-ba85c7 {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  flex: none;\n}\n\n.df-check-ba85c7 {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 4px;\n  color: var(--dsw-alias-bg-base);\n}\n\n.df-checkOn-ba85c7 {\n  border-color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-label-primary);\n  color: var(--dsw-alias-bg-base);\n}\n\n/* \u8BE6\u60C5\u91CC\u7684\u300C\u884C + \u53F3\u4FA7\u5224\u5B9A\u6309\u94AE\u300D */\n.df-detailRow-ba85c7 {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n}\n\n.df-detailRow-ba85c7 > :first-child {\n  flex: 1;\n  min-width: 0;\n}\n\n/* \u9875\u9762\u7EA7\u5DE5\u5177\u680F\uFF1A\u4F4D\u4E8E\u9876\u90E8\u5BFC\u822A\u4E4B\u4E0B\u3001\u5B50\u9762\u677F\u4E4B\u4E0A */\n.df-page-ba85c7 {\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 auto;\n  min-height: 0;\n}\n\n.df-toolbar-ba85c7 {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  flex: none;\n  height: 36px;\n  padding: 0 8px 0 16px;\n  border-bottom: 0.5px solid var(--dsw-alias-border-l3);\n}\n\n.df-toolbarText-ba85c7 {\n  margin-right: auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n/* \u56FE\u6807\u952E\u7684\u72B6\u6001\u53D8\u4F53\uFF1A\u6267\u884C\u952E\u6309\u52A8\u4F5C\u67D3\u8272 */\n.df-iconPrimary-ba85c7 {\n  color: var(--dsw-alias-label-primary);\n}\n\n.df-iconDanger-ba85c7 {\n  color: var(--dsw-alias-state-error-primary);\n}\n\n/* \u884C\u5C3E\uFF1A\u60AC\u505C\u65F6\u628A\u72B6\u6001\u6362\u6210\u64CD\u4F5C\u952E\uFF0C\u5BBD\u5EA6\u4E0D\u53D8\u907F\u514D\u8DF3\u52A8 */\n.df-trailSwap-ba85c7 {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  min-width: 0;\n}\n\n.df-trailStatus-ba85c7,\n.df-trailActions-ba85c7 {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n}\n\n/* 26px \u76D2\u91CC 16px \u5B57\u5F62\u5185\u7F29 5px\uFF0CLucide \u56FE\u5F62\u5728 24 viewBox \u5185\u8FD8\u6709\u7EA6 2px \u53F3\u7559\u767D\n   \uFF08trash 3..21\u3001badge-check 3..21\uFF09\uFF0C\u5408\u8D77\u6765\u628A\u5B57\u5F62\u58A8\u8FF9\u53F3\u7F18\u62C9\u56DE\u6587\u5B57\u53F3\u7F18 */\n.df-trailActions-ba85c7 {\n  margin-right: -7px;\n}\n\n.df-trailActions-ba85c7 {\n  display: none;\n}\n\n@media (hover: hover) {\n  .df-item-ba85c7:hover .df-trailStatus-ba85c7 {\n    display: none;\n  }\n\n  .df-item-ba85c7:hover .df-trailActions-ba85c7 {\n    display: flex;\n  }\n}\n\n.df-item-ba85c7:focus-within .df-trailStatus-ba85c7 {\n  display: none;\n}\n\n.df-item-ba85c7:focus-within .df-trailActions-ba85c7 {\n  display: flex;\n}\n\n/* \u60AC\u505C\u6C14\u6CE1\uFF1A\u6807\u9898 + \u5206\u652F / \u72B6\u6001 / \u69FD\u4F4D / \u7528\u91CF */\n.df-hoverCard-ba85c7 {\n  position: fixed;\n  z-index: 60;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  width: 280px;\n  padding: 10px 12px;\n  border: 0.5px solid rgb(255 255 255 / 8%);\n  border-radius: 8px;\n  /* \u9ED1\u5E95\u6C14\u6CE1\uFF1A\u4E24\u79CD\u4E3B\u9898\u4E0B\u90FD\u662F\u6DF1\u8272\u58A8\u9762 */\n  background: #232326;\n  color: #fff;\n  box-shadow: 0 8px 24px rgb(0 0 0 / 28%);\n  pointer-events: auto;\n}\n\n.df-hoverCard-ba85c7 .df-status-ba85c7 {\n  color: rgb(255 255 255 / 88%);\n}\n\n/* \u9ED1\u5E95\u4E0A\u7070\u706F\u51E0\u4E4E\u770B\u4E0D\u89C1\uFF0C\u53EA\u63D0\u4EAE idle \u4E00\u6863\uFF0C\u5F69\u8272\u706F\u4FDD\u6301\u539F\u6837 */\n.df-hoverCard-ba85c7 .df-lampIdle-ba85c7 {\n  background: rgb(255 255 255 / 42%);\n}\n\n.df-hoverCard-ba85c7 .df-cardValue-ba85c7 {\n  color: rgb(255 255 255 / 88%);\n}\n\n.df-cardTitle-ba85c7 {\n  font-size: 13px;\n  line-height: 20px;\n  font-weight: 500;\n  color: #fff;\n  white-space: normal;\n  word-break: break-word;\n}\n\n.df-cardRow-ba85c7 {\n  display: flex;\n  align-items: baseline;\n  gap: 10px;\n  font-size: 12px;\n  line-height: 18px;\n}\n\n.df-cardLabel-ba85c7 {\n  flex: none;\n  width: 56px;\n  color: rgb(255 255 255 / 58%);\n}\n\n.df-cardValue-ba85c7 {\n  min-width: 0;\n  color: var(--dsw-alias-label-secondary);\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n");
-var ui_default = { "pane": "df-pane-ba85c7", "head": "df-head-ba85c7", "tab": "df-tab-ba85c7", "tabOn": "df-tabOn-ba85c7", "stamp": "df-stamp-ba85c7", "iconButton": "df-iconButton-ba85c7", "group": "df-group-ba85c7", "panel": "df-panel-ba85c7", "grip": "df-grip-ba85c7", "panelHead": "df-panelHead-ba85c7", "headStatus": "df-headStatus-ba85c7", "panelChev": "df-panelChev-ba85c7", "panelTitle": "df-panelTitle-ba85c7", "panelCount": "df-panelCount-ba85c7", "panelTail": "df-panelTail-ba85c7", "panelOpen": "df-panelOpen-ba85c7", "panelBody": "df-panelBody-ba85c7", "panelCollapsed": "df-panelCollapsed-ba85c7", "sash": "df-sash-ba85c7", "sashActive": "df-sashActive-ba85c7", "item": "df-item-ba85c7", "itemSub": "df-itemSub-ba85c7", "itemOn": "df-itemOn-ba85c7", "icon": "df-icon-ba85c7", "name": "df-name-ba85c7", "nameRun": "df-nameRun-ba85c7", "nameText": "df-nameText-ba85c7", "itemHint": "df-itemHint-ba85c7", "suffix": "df-suffix-ba85c7", "trail": "df-trail-ba85c7", "pair": "df-pair-ba85c7", "pairLabel": "df-pairLabel-ba85c7", "pairValue": "df-pairValue-ba85c7", "status": "df-status-ba85c7", "lamp": "df-lamp-ba85c7", "lampOk": "df-lampOk-ba85c7", "lampWarn": "df-lampWarn-ba85c7", "lampErr": "df-lampErr-ba85c7", "lampIdle": "df-lampIdle-ba85c7", "lampRun": "df-lampRun-ba85c7", "metrics": "df-metrics-ba85c7", "metric": "df-metric-ba85c7", "metricValue": "df-metricValue-ba85c7", "metricLabel": "df-metricLabel-ba85c7", "note": "df-note-ba85c7", "empty": "df-empty-ba85c7", "emptyIcon": "df-emptyIcon-ba85c7", "noteIndent": "df-noteIndent-ba85c7", "disclosure": "df-disclosure-ba85c7", "disclosureOpen": "df-disclosureOpen-ba85c7", "disclosureClosed": "df-disclosureClosed-ba85c7", "progress": "df-progress-ba85c7", "detail": "df-detail-ba85c7", "detailHead": "df-detailHead-ba85c7", "detailHeadIcon": "df-detailHeadIcon-ba85c7", "detailHeadTitle": "df-detailHeadTitle-ba85c7", "kvGrid": "df-kvGrid-ba85c7", "kvRow": "df-kvRow-ba85c7", "kvLabel": "df-kvLabel-ba85c7", "kvValue": "df-kvValue-ba85c7", "fileList": "df-fileList-ba85c7", "alert": "df-alert-ba85c7", "alertIcon": "df-alertIcon-ba85c7", "alertBody": "df-alertBody-ba85c7", "alertLine": "df-alertLine-ba85c7", "detailList": "df-detailList-ba85c7", "fileRow": "df-fileRow-ba85c7", "filePath": "df-filePath-ba85c7", "fileAdd": "df-fileAdd-ba85c7", "fileDel": "df-fileDel-ba85c7", "emptyText": "df-emptyText-ba85c7", "btn": "df-btn-ba85c7", "btnPrimary": "df-btnPrimary-ba85c7", "btnDanger": "df-btnDanger-ba85c7", "detailActions": "df-detailActions-ba85c7", "check": "df-check-ba85c7", "checkOn": "df-checkOn-ba85c7", "detailRow": "df-detailRow-ba85c7", "actionbar": "df-actionbar-ba85c7", "actionbarText": "df-actionbarText-ba85c7", "page": "df-page-ba85c7", "toolbar": "df-toolbar-ba85c7", "toolbarText": "df-toolbarText-ba85c7", "iconPrimary": "df-iconPrimary-ba85c7", "iconDanger": "df-iconDanger-ba85c7", "trailSwap": "df-trailSwap-ba85c7", "trailStatus": "df-trailStatus-ba85c7", "trailActions": "df-trailActions-ba85c7", "hoverCard": "df-hoverCard-ba85c7", "cardValue": "df-cardValue-ba85c7", "cardTitle": "df-cardTitle-ba85c7", "cardRow": "df-cardRow-ba85c7", "cardLabel": "df-cardLabel-ba85c7" };
+register("/* \u9762\u677F UI \u57FA\u7840\u4EF6\uFF1A\u9875\u5934\u3001\u5B50\u9762\u677F\u3001\u5217\u8868\u9879\u3001\u72B6\u6001\u3001\u952E\u503C\u4E0E\u8868\u5355\u3002\n   \u989C\u8272\u3001\u5706\u89D2\u3001\u5B57\u53F7\u5168\u90E8\u53D6 DSH \u8BED\u4E49\u53D8\u91CF\uFF0C\u4E0D\u5199\u5B57\u9762\u8272\u503C\u3002 */\n\n.df-pane-405c95 {\n  position: absolute;\n  inset: 0;\n  display: flex;\n  flex-direction: column;\n  height: 100%;\n  min-height: 0;\n  color: var(--dsw-alias-label-primary);\n  font-size: 13px;\n  line-height: 20px;\n}\n\n/* \u2500\u2500 \u9875\u5934\uFF1A\u6587\u672C tab + \u65F6\u95F4 + \u5237\u65B0 \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n.df-head-405c95 {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  flex: none;\n  height: 38px;\n  padding: 0 8px 0 16px;\n  border-bottom: 0.5px solid var(--dsw-alias-border-l3);\n}\n\n.df-tab-405c95,\n.df-tabOn-405c95 {\n  appearance: none;\n  border: 0;\n  flex: none;\n  padding: 0 10px;\n  height: 26px;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font-family: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  cursor: pointer;\n  white-space: nowrap;\n  transition: color 0.1s ease, background 0.1s ease;\n}\n\n/* \u7B2C\u4E00\u4E2A tab \u7684\u5185\u8FB9\u8DDD\u62B5\u6D88\u6389\uFF0C\u8BA9\u6587\u5B57\u4E0E\u9875\u5934\u5DE6\u5185\u8FB9\u8DDD\uFF0816px\uFF09\u4E25\u683C\u5BF9\u9F50 */\n.df-tab-405c95:first-of-type,\n.df-tabOn-405c95:first-of-type {\n  margin-left: -10px;\n}\n\n.df-tab-405c95:hover {\n  color: var(--dsw-alias-label-primary);\n}\n\n.df-tab-405c95:focus-visible,\n.df-tabOn-405c95:focus-visible {\n  outline: 1px solid var(--dsw-alias-border-l2);\n  outline-offset: 1px;\n}\n\n.df-tabOn-405c95 {\n  color: var(--dsw-alias-label-primary);\n  font-weight: 500;\n}\n\n@media (hover: hover) {\n  .df-tab-405c95:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n    color: var(--dsw-alias-label-primary);\n  }\n}\n\n.df-stamp-405c95 {\n  margin-left: auto;\n  padding: 0 8px 0 12px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 12px;\n  line-height: 16px;\n  font-variant-numeric: tabular-nums;\n}\n\n.df-iconButton-405c95 {\n  appearance: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 26px;\n  height: 26px;\n  border: 0;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  cursor: pointer;\n}\n\n.df-iconButton-405c95:disabled {\n  color: var(--dsw-alias-label-tertiary);\n  cursor: not-allowed;\n}\n\n@media (hover: hover) {\n  .df-iconButton-405c95:not(:disabled):hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n    color: var(--dsw-alias-label-primary);\n  }\n}\n\n@media (hover: hover) {\n  .df-iconButton-405c95:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n    color: var(--dsw-alias-label-primary);\n  }\n}\n\n/* \u2500\u2500 \u5B50\u9762\u677F \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n.df-group-405c95 {\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 auto;\n  min-height: 0;\n  overflow: hidden;\n}\n\n.df-panel-405c95 {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  flex: 0 1 auto;\n  min-height: 0;\n  overflow: hidden;\n  border-top: 0.5px solid var(--dsw-alias-border-l3);\n}\n\n/* \u4E0A\u8FB9\u6846\u5C31\u662F\u62D6\u62FD\u624B\u67C4\uFF1A\u70ED\u533A\u76D6\u5728\u8FB9\u6846\u4E0A\u4E0B\u5404 4px\u3002 */\n.df-grip-405c95 {\n  position: absolute;\n  left: 0;\n  right: 0;\n  top: -4px;\n  height: 9px;\n  z-index: 2;\n  cursor: row-resize;\n  background: transparent;\n}\n\n.df-grip-405c95::after {\n  content: '';\n  position: absolute;\n  left: 0;\n  right: 0;\n  top: 4px;\n  height: 1px;\n  background: transparent;\n  transition: background-color 120ms ease;\n}\n\n@media (hover: hover) {\n  .df-grip-405c95:hover::after {\n    background: var(--dsw-alias-border-l2);\n  }\n}\n\n.df-group-405c95>.df-panel-405c95:first-child {\n  border-top: 0;\n}\n\n.df-panelHead-405c95 {\n  appearance: none;\n  outline: none;\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex: none;\n  width: auto;\n  margin: 0 8px;\n  height: 24px;\n  padding: 0 8px;\n  border: 0;\n  border-radius: 0;\n  background: transparent;\n  color: var(--dsw-alias-label-tertiary);\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n  transition: color 120ms ease;\n}\n\n/* \u53EA\u9760\u58A8\u8272\u4E0E\u7BAD\u5934\u53D8\u6DF1\u8868\u793A\u53EF\u70B9\uFF1A\u6574\u884C\u94FA\u5E95\u8272\u4F1A\u50CF\u201C\u88AB\u9009\u4E2D\u201D\uFF0C\u592A\u91CD */\n@media (hover: hover) {\n  .df-panelHead-405c95:hover {\n    color: var(--dsw-alias-label-secondary);\n  }\n\n  .df-panelHead-405c95:hover .df-headStatus-405c95 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 11px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-panelChev-405c95 {\n    color: var(--dsw-alias-label-secondary);\n  }\n}\n\n.df-panelHead-405c95:active {\n  color: var(--dsw-alias-label-primary);\n}\n\n/* \u6807\u9898\u4E0A\u4E0D\u753B\u4EFB\u4F55\u76D2\u5B50\uFF1A\u65E0\u5E95\u8272\u3001\u65E0\u63CF\u8FB9\u3001\u65E0\u5706\u89D2 */\n.df-panelHead-405c95::before,\n.df-panelHead-405c95::after {\n  content: none;\n}\n\n/* \u70B9\u51FB\u540E\u4E0D\u8981\u7559\u4E0B\u4E00\u4E2A\u65B9\u6846\uFF1A\u9F20\u6807\u70B9\u51FB\u7ED9 background \u53CD\u9988\uFF0C\u952E\u76D8\u805A\u7126\u624D\u663E\u793A\u6D45\u5E95\u3002\n   \u5BBF\u4E3B\u9875\u9762\u7ED9 button \u7684 :focus-visible \u63CF\u8FB9\u4F18\u5148\u7EA7\u66F4\u9AD8\uFF0C\u8FD9\u91CC\u663E\u5F0F\u538B\u6389\u3002 */\n.df-panelHead-405c95:focus,\n.df-panelHead-405c95:focus-visible,\n.df-panelHead-405c95:focus-within {\n  outline: none !important;\n  box-shadow: none !important;\n}\n\n.df-panelHead-405c95:focus-visible {\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-panelTitle-405c95 {\n  font-size: 13px;\n  font-weight: 400;\n  white-space: nowrap;\n}\n\n.df-panelCount-405c95 {\n  color: inherit;\n  font-size: 12px;\n  font-variant-numeric: tabular-nums;\n}\n\n.df-panelTail-405c95 {\n  margin-left: auto;\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n}\n\n.df-headStatus-405c95 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 11px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-panelChev-405c95 {\n  display: inline-flex;\n  /* chevron-right \u5728 24 viewBox \u91CC\u58A8\u8FF9\u53EA\u5230 15\uFF0C\u53F3\u7559\u767D\u7EA6 5px @14px \u6E32\u67D3 */\n  margin-right: -5px;\n  color: var(--dsw-alias-label-tertiary);\n  transform: rotate(0deg);\n  transition: transform 120ms ease;\n}\n\n.df-panelOpen-405c95 .df-headStatus-405c95 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 11px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-panelOpen-405c95 .df-panelChev-405c95 {\n  transform: rotate(90deg);\n}\n\n.df-panelBody-405c95 {\n  flex: 1;\n  min-height: 0;\n  overflow: auto;\n  padding-bottom: 4px;\n}\n\n.df-panelCollapsed-405c95 .df-panelBody-405c95 {\n  display: none;\n}\n\n.df-panelOpen-405c95 {\n  flex-grow: 1;\n}\n\n.df-sash-405c95 {\n  flex: none;\n  height: 9px;\n  cursor: row-resize;\n  position: relative;\n}\n\n.df-sash-405c95::after {\n  content: '';\n  position: absolute;\n  left: 0;\n  right: 0;\n  top: 3px;\n  height: 1px;\n  background: transparent;\n}\n\n@media (hover: hover) {\n  .df-sash-405c95:hover::after {\n    background: var(--dsw-alias-border-l2);\n  }\n}\n\n.df-sashActive-405c95::after {\n  background: var(--dsw-alias-border-l2);\n}\n\n/* \u2500\u2500 \u5217\u8868\u9879 \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n.df-item-405c95 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  height: 38px;\n  padding: 0 16px;\n  border-radius: var(--dsw-radius-sm, 6px);\n  color: var(--dsw-alias-label-primary);\n}\n\n/* \u53EF\u70B9\u7684\u884C\u4E00\u5B9A\u6709\u53CD\u9988\uFF1A\u6307\u9488 + \u60AC\u505C\u5E95\u8272\uFF0C\u5426\u5219\u7528\u6237\u4E0D\u77E5\u9053\u80FD\u70B9\u3002 */\n.df-item-405c95[role='button'] {\n  cursor: pointer;\n}\n\n.df-item-405c95[role='button']:focus-visible {\n  outline: 2px solid var(--dsw-alias-border-l2);\n  outline-offset: -2px;\n}\n\n@media (hover: hover) {\n  .df-item-405c95[role='button']:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n\n.df-itemSub-405c95 {\n  height: 30px;\n  padding-left: 44px;\n  font-size: 12px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n@media (hover: hover) {\n  .df-item-405c95:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n\n.df-itemOn-405c95 {\n  background: var(--dsw-alias-interactive-bg-hover);\n}\n\n.df-icon-405c95 {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 20px;\n  height: 20px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-name-405c95 {\n  flex: 1;\n  min-width: 0;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n/* \u6807\u9898 + \u5206\u652F\u4F5C\u4E3A\u4E00\u6574\u6BB5\u6587\u5B57\u53C2\u4E0E\u7701\u7565\u4E0E\u6EDA\u52A8 */\n.df-nameRun-405c95 {\n  display: inline;\n  transform: translateX(0);\n}\n\n/* \u60AC\u505C\u6EDA\u52A8\uFF1A\u53BB\u6389\u7701\u7565\u53F7\uFF0C\u4E24\u4FA7\u6E10\u53D8\u6DE1\u51FA\uFF0C\u6574\u6BB5\u5300\u901F\u5E73\u79FB */\n.df-name-405c95[data-scroll='on'] {\n  text-overflow: clip;\n  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%);\n  mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%);\n}\n\n.df-name-405c95[data-scroll='on'] .df-nameRun-405c95 {\n  display: inline-block;\n  transform: translateX(var(--scroll-shift, 0));\n  transition: transform var(--scroll-duration, 2.4s) linear;\n}\n\n/* \u6EDA\u5230\u5E95\uFF1A\u53EA\u5269\u5DE6\u7F18\u6DE1\u51FA\uFF0C\u53F3\u7F18\u906E\u7F69\u64A4\u6389 */\n.df-name-405c95[data-scroll='done'] {\n  text-overflow: clip;\n  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 10px);\n  mask-image: linear-gradient(90deg, transparent 0, #000 10px);\n}\n\n.df-name-405c95[data-scroll='done'] .df-nameRun-405c95 {\n  display: inline-block;\n  transform: translateX(var(--scroll-shift, 0));\n}\n\n.df-name-405c95[data-scroll='off'] .df-nameRun-405c95 {\n  transition: transform 180ms ease;\n}\n\n.df-nameText-405c95 {\n  flex: 0 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.df-itemHint-405c95 {\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-suffix-405c95 {\n  margin-left: 8px;\n  color: var(--dsw-alias-label-tertiary);\n  font-family: var(--dsw-font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 11px;\n  line-height: 16px;\n}\n\n.df-trail-405c95 {\n  display: flex;\n  align-items: center;\n  gap: 14px;\n  flex: none;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  white-space: nowrap;\n}\n\n.df-pair-405c95 {\n  display: inline-flex;\n  align-items: baseline;\n  gap: 5px;\n}\n\n.df-pairLabel-405c95 {\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 11px;\n}\n\n.df-pairValue-405c95 {\n  color: var(--dsw-alias-label-primary);\n  font-size: 13px;\n  font-weight: 500;\n  font-variant-numeric: tabular-nums;\n}\n\n/* \u2500\u2500 \u72B6\u6001\uFF1A\u706F + \u8BCD \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n.df-status-405c95 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  white-space: nowrap;\n}\n\n.df-lamp-405c95 {\n  position: relative;\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  flex: none;\n  background: var(--dsw-alias-label-tertiary);\n}\n\n.df-lampOk-405c95 { background: var(--dsw-alias-state-success-primary); }\n.df-lampWarn-405c95 { background: var(--dsw-alias-state-warn-primary); }\n.df-lampErr-405c95 { background: var(--dsw-alias-state-error-primary); }\n.df-lampIdle-405c95 { background: var(--dsw-alias-label-tertiary); }\n\n.df-lampRun-405c95 {\n  width: 7px;\n  height: 7px;\n  background: var(--dsw-alias-state-business-primary);\n  animation: breathe 1.9s ease-in-out infinite;\n}\n\n.df-lampRun-405c95::after {\n  content: '';\n  position: absolute;\n  inset: -2px;\n  border-radius: 50%;\n  background: var(--dsw-alias-state-business-primary);\n  opacity: 0.22;\n}\n\n@keyframes breathe {\n  0%, 100% { opacity: 1; }\n  50% { opacity: 0.45; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .df-lampRun-405c95 { animation: none; }\n}\n\n/* \u2500\u2500 \u6307\u6807\u4E0E\u8BF4\u660E \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n.df-metrics-405c95 {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 14px 10px;\n  padding: 14px 16px 14px;\n}\n\n.df-metric-405c95 {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n\n.df-metricValue-405c95 {\n  font-size: 22px;\n  line-height: 28px;\n  font-weight: 500;\n  font-variant-numeric: tabular-nums;\n}\n\n.df-metricLabel-405c95 {\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 12px;\n}\n\n.df-note-405c95 {\n  padding: 0 16px 8px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 11px;\n  line-height: 16px;\n}\n\n.df-pane-405c95,\n.df-pane-405c95 * {\n  box-sizing: border-box;\n}\n\n.df-empty-405c95 {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  min-height: 96px;\n  padding: 24px 16px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 12px;\n  line-height: 18px;\n  text-align: center;\n}\n\n.df-emptyIcon-405c95 {\n  display: inline-flex;\n  color: var(--dsw-alias-label-tertiary);\n  opacity: 0.9;\n}\n\n.df-noteIndent-405c95 {\n  padding: 2px 16px 6px 44px;\n  line-height: 18px;\n}\n\n.df-disclosure-405c95 {\n  appearance: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 20px;\n  height: 20px;\n  margin: -2px;\n  padding: 0;\n  border: 0;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: transparent;\n  color: var(--dsw-alias-label-tertiary);\n  cursor: pointer;\n}\n\n@media (hover: hover) {\n  .df-disclosure-405c95:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n    color: var(--dsw-alias-label-secondary);\n  }\n}\n\n.df-disclosure-405c95:focus-visible {\n  outline: 1px solid var(--dsw-alias-border-l3);\n  outline-offset: 1px;\n}\n\n.df-disclosureOpen-405c95,\n.df-disclosureClosed-405c95 {\n  display: inline-flex;\n  transition: transform 120ms ease;\n}\n\n.df-disclosureClosed-405c95 {\n  transform: rotate(0deg);\n}\n\n.df-disclosureOpen-405c95 {\n  transform: rotate(90deg);\n}\n\n.df-progress-405c95 {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  font-variant-numeric: tabular-nums;\n}\n\n.df-detail-405c95 {\n  padding: 2px 16px 12px;\n}\n\n.df-detailHead-405c95 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 4px 0 8px;\n}\n\n/* \u8BE6\u60C5\u6807\u9898\u524D\u7684\u7C7B\u578B\u56FE\u6807\uFF1A\u4E0E\u5217\u8868\u884C\u540C\u6B3E\uFF0C\u5C3A\u5BF8\u5BF9\u9F50 13px \u6587\u5B57 */\n.df-detailHeadIcon-405c95 {\n  flex: none;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 18px;\n  height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-detailHeadTitle-405c95 {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 13px;\n  line-height: 20px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n}\n\n.df-kvGrid-405c95 {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  column-gap: 24px;\n}\n\n.df-kvRow-405c95 {\n  display: flex;\n  gap: 12px;\n  align-items: baseline;\n  min-height: 26px;\n  padding: 3px 0;\n}\n\n.df-kvLabel-405c95 {\n  flex: none;\n  width: 56px;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-kvValue-405c95 {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  overflow-wrap: anywhere;\n}\n\n.df-fileList-405c95 {\n  margin: 4px -16px 6px;\n}\n\n.df-alert-405c95 {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  margin: 2px 0 10px;\n  padding: 9px 10px;\n  /* \u5DE6\u4FA7 2px \u72B6\u6001\u8272\u7AD6\u6761 + \u4E00\u5708\u53D1\u4E1D\u63CF\u8FB9\uFF1A\u4E0D\u9760\u5E95\u8272\u4E5F\u80FD\u4E00\u773C\u770B\u89C1 */\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-left: 2px solid currentColor;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.df-alertIcon-405c95 {\n  flex: none;\n  display: flex;\n  padding-top: 2px;\n}\n\n.df-alertBody-405c95 {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.df-alertLine-405c95 {\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n  word-break: break-word;\n}\n\n.df-detailList-405c95 {\n  display: flex;\n  flex-direction: column;\n  margin: 2px 0 6px;\n}\n\n/* \u8BE6\u60C5\u91CC\u7684\u4EFB\u52A1\u884C\u548C\u5217\u8868\u9875\u5B8C\u5168\u540C\u4E00\u5957\uFF1A\u62B5\u6D88 .df-detail-405c95 \u7684 16px \u5185\u8FB9\u8DDD\uFF0C\n   \u8BA9 38px \u7684 Item \u4E0E\u5217\u8868\u9875\u7684\u884C\u4E00\u6837\u8D34\u7740\u9762\u677F\u5DE6\u53F3\u8FB9\u754C\u3002 */\n.df-detailList-405c95 > * {\n  margin: 0 -16px;\n}\n\n.df-fileRow-405c95 {\n  /* \u590D\u7528\u5217\u8868\u884C\u8BED\u6CD5\uFF1A\u65E0\u8FB9\u6846\u3001\u65E0\u5E95\u8272\uFF0C\u6574\u884C\u53EF\u70B9\uFF0C\u9760 hover \u63D0\u793A\u53EF\u4EA4\u4E92 */\n  display: flex;\n  gap: 10px;\n  align-items: center;\n  width: 100%;\n  min-height: 30px;\n  margin: 0;\n  padding: 0 16px;\n  border: 0;\n  border-radius: 0;\n  background: none;\n  font: inherit;\n  color: inherit;\n  text-align: left;\n}\n\n.df-fileRow-405c95:focus-visible {\n  outline: 1.5px solid var(--dsw-alias-border-l4);\n  outline-offset: -2px;\n}\n\n@media (hover: hover) {\n  .df-fileRowAction-405c95:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n\n.df-filePath-405c95 {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-family: var(--dsw-alias-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 11px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-fileStats-405c95 {\n  display: inline-flex;\n  align-items: baseline;\n  gap: 6px;\n  flex: none;\n  margin-left: 12px;\n  font-variant-numeric: tabular-nums;\n  font-size: 12px;\n  line-height: 18px;\n}\n\n/* \u4E24\u5217\u56FA\u5B9A\u5BBD\u5EA6\u3001\u53F3\u5BF9\u9F50\uFF1A\u4F4D\u6570\u53D8\u5316\u65F6\u6570\u5B57\u4E0D\u5DE6\u53F3\u8DF3 */\n.df-fileAdd-405c95 {\n  color: var(--dsw-alias-state-success-primary);\n}\n\n.df-fileDel-405c95 {\n  color: var(--dsw-alias-state-error-primary);\n}\n\n.df-emptyText-405c95 {\n  margin: 0;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-state-error-primary);\n  text-align: center;\n  word-break: break-word;\n}\n\n\n/* \u6587\u5B57\u6309\u94AE\uFF1A\u5DE5\u5177\u680F\u4E0E\u8BE6\u60C5\u64CD\u4F5C\u5171\u7528 */\n.df-btn-405c95 {\n  appearance: none;\n  flex: none;\n  border: 0;\n  height: 26px;\n  padding: 0 10px;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font-family: inherit;\n  font-size: 12px;\n  line-height: 20px;\n  cursor: pointer;\n  white-space: nowrap;\n}\n\n.df-btn-405c95:disabled {\n  color: var(--dsw-alias-label-tertiary);\n  cursor: not-allowed;\n}\n\n.df-btnPrimary-405c95 {\n  color: var(--dsw-alias-label-primary);\n  font-weight: 500;\n}\n\n.df-btnDanger-405c95 {\n  color: var(--dsw-alias-state-error-primary);\n}\n\n@media (hover: hover) {\n  .df-btn-405c95:not(:disabled):hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n\n/* \u8BE6\u60C5\u5934\u90E8\u7684\u64CD\u4F5C\u6309\u94AE\u7EC4 */\n.df-detailActions-405c95 {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  flex: none;\n}\n\n.df-check-405c95 {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 4px;\n  color: var(--dsw-alias-bg-base);\n}\n\n.df-checkOn-405c95 {\n  border-color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-label-primary);\n  color: var(--dsw-alias-bg-base);\n}\n\n/* \u8BE6\u60C5\u91CC\u7684\u300C\u884C + \u53F3\u4FA7\u5224\u5B9A\u6309\u94AE\u300D */\n.df-detailRow-405c95 {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n}\n\n.df-detailRow-405c95 > :first-child {\n  flex: 1;\n  min-width: 0;\n}\n\n/* \u5206\u533A\u5185\u64CD\u4F5C\u680F\uFF1A\u5B50\u9762\u677F\u5185\u5BB9\u7684\u7B2C\u4E00\u884C\uFF0C\u653E\u6279\u91CF\u64CD\u4F5C */\n.df-actionbar-405c95 {\n  position: sticky;\n  top: 0;\n  z-index: 1;\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  height: 32px;\n  padding: 0 8px 0 16px;\n  background: var(--dsw-alias-bg-base);\n}\n\n.df-actionbarText-405c95 {\n  margin-right: auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n/* \u6587\u5B57\u6309\u94AE\uFF1A\u5DE5\u5177\u680F\u4E0E\u8BE6\u60C5\u64CD\u4F5C\u5171\u7528 */\n.df-btn-405c95 {\n  appearance: none;\n  flex: none;\n  border: 0;\n  height: 26px;\n  padding: 0 10px;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font-family: inherit;\n  font-size: 12px;\n  line-height: 20px;\n  cursor: pointer;\n  white-space: nowrap;\n}\n\n.df-btn-405c95:disabled {\n  color: var(--dsw-alias-label-tertiary);\n  cursor: not-allowed;\n}\n\n.df-btnPrimary-405c95 {\n  color: var(--dsw-alias-label-primary);\n  font-weight: 500;\n}\n\n.df-btnDanger-405c95 {\n  color: var(--dsw-alias-state-error-primary);\n}\n\n@media (hover: hover) {\n  .df-btn-405c95:not(:disabled):hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n\n/* \u8BE6\u60C5\u5934\u90E8\u7684\u64CD\u4F5C\u6309\u94AE\u7EC4 */\n.df-detailActions-405c95 {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  flex: none;\n}\n\n.df-check-405c95 {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 4px;\n  color: var(--dsw-alias-bg-base);\n}\n\n.df-checkOn-405c95 {\n  border-color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-label-primary);\n  color: var(--dsw-alias-bg-base);\n}\n\n/* \u8BE6\u60C5\u91CC\u7684\u300C\u884C + \u53F3\u4FA7\u5224\u5B9A\u6309\u94AE\u300D */\n.df-detailRow-405c95 {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n}\n\n.df-detailRow-405c95 > :first-child {\n  flex: 1;\n  min-width: 0;\n}\n\n/* \u9875\u9762\u7EA7\u5DE5\u5177\u680F\uFF1A\u4F4D\u4E8E\u9876\u90E8\u5BFC\u822A\u4E4B\u4E0B\u3001\u5B50\u9762\u677F\u4E4B\u4E0A */\n.df-page-405c95 {\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 auto;\n  min-height: 0;\n}\n\n.df-toolbar-405c95 {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  flex: none;\n  height: 36px;\n  padding: 0 8px 0 16px;\n  border-bottom: 0.5px solid var(--dsw-alias-border-l3);\n}\n\n.df-toolbarText-405c95 {\n  margin-right: auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n/* \u56FE\u6807\u952E\u7684\u72B6\u6001\u53D8\u4F53\uFF1A\u6267\u884C\u952E\u6309\u52A8\u4F5C\u67D3\u8272 */\n.df-iconPrimary-405c95 {\n  color: var(--dsw-alias-label-primary);\n}\n\n.df-iconDanger-405c95 {\n  color: var(--dsw-alias-state-error-primary);\n}\n\n/* \u884C\u5C3E\uFF1A\u60AC\u505C\u65F6\u628A\u72B6\u6001\u6362\u6210\u64CD\u4F5C\u952E\uFF0C\u5BBD\u5EA6\u4E0D\u53D8\u907F\u514D\u8DF3\u52A8 */\n.df-trailSwap-405c95 {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  min-width: 0;\n}\n\n.df-trailStatus-405c95,\n.df-trailActions-405c95 {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n}\n\n/* 26px \u76D2\u91CC 16px \u5B57\u5F62\u5185\u7F29 5px\uFF0CLucide \u56FE\u5F62\u5728 24 viewBox \u5185\u8FD8\u6709\u7EA6 2px \u53F3\u7559\u767D\n   \uFF08trash 3..21\u3001badge-check 3..21\uFF09\uFF0C\u5408\u8D77\u6765\u628A\u5B57\u5F62\u58A8\u8FF9\u53F3\u7F18\u62C9\u56DE\u6587\u5B57\u53F3\u7F18 */\n.df-trailActions-405c95 {\n  margin-right: -7px;\n}\n\n.df-trailActions-405c95 {\n  display: none;\n}\n\n@media (hover: hover) {\n  .df-item-405c95:hover .df-trailStatus-405c95 {\n    display: none;\n  }\n\n  .df-item-405c95:hover .df-trailActions-405c95 {\n    display: flex;\n  }\n}\n\n.df-item-405c95:focus-within .df-trailStatus-405c95 {\n  display: none;\n}\n\n.df-item-405c95:focus-within .df-trailActions-405c95 {\n  display: flex;\n}\n\n/* \u60AC\u505C\u6C14\u6CE1\uFF1A\u6807\u9898 + \u5206\u652F / \u72B6\u6001 / \u69FD\u4F4D / \u7528\u91CF */\n.df-hoverCard-405c95 {\n  position: fixed;\n  z-index: 60;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  width: 280px;\n  padding: 10px 12px;\n  border: 0.5px solid rgb(255 255 255 / 8%);\n  border-radius: 8px;\n  /* \u9ED1\u5E95\u6C14\u6CE1\uFF1A\u4E24\u79CD\u4E3B\u9898\u4E0B\u90FD\u662F\u6DF1\u8272\u58A8\u9762 */\n  background: #232326;\n  color: #fff;\n  box-shadow: 0 8px 24px rgb(0 0 0 / 28%);\n  pointer-events: auto;\n}\n\n.df-hoverCard-405c95 .df-status-405c95 {\n  color: rgb(255 255 255 / 88%);\n}\n\n/* \u9ED1\u5E95\u4E0A\u7070\u706F\u51E0\u4E4E\u770B\u4E0D\u89C1\uFF0C\u53EA\u63D0\u4EAE idle \u4E00\u6863\uFF0C\u5F69\u8272\u706F\u4FDD\u6301\u539F\u6837 */\n.df-hoverCard-405c95 .df-lampIdle-405c95 {\n  background: rgb(255 255 255 / 42%);\n}\n\n.df-hoverCard-405c95 .df-cardValue-405c95 {\n  color: rgb(255 255 255 / 88%);\n}\n\n.df-cardTitle-405c95 {\n  font-size: 13px;\n  line-height: 20px;\n  font-weight: 500;\n  color: #fff;\n  white-space: normal;\n  word-break: break-word;\n}\n\n.df-cardRow-405c95 {\n  display: flex;\n  align-items: baseline;\n  gap: 10px;\n  font-size: 12px;\n  line-height: 18px;\n}\n\n.df-cardLabel-405c95 {\n  flex: none;\n  width: 56px;\n  color: rgb(255 255 255 / 58%);\n}\n\n.df-cardValue-405c95 {\n  min-width: 0;\n  color: var(--dsw-alias-label-secondary);\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n\n\n.df-diffFallback-405c95 {\n  margin: 0;\n  font-family: var(--dsw-font-mono, ui-monospace, monospace);\n  font-size: 11px;\n  line-height: 16px;\n  white-space: pre-wrap;\n  word-break: break-all;\n}\n\n.df-cardNote-405c95 {\n  font-size: 12px;\n  line-height: 18px;\n  color: rgb(255 255 255 / 58%);\n}\n\n/* \u53EF\u70B9\u51FB\u7684\u6539\u52A8\u6587\u4EF6\u884C */\n.df-fileRowAction-405c95 {\n  cursor: pointer;\n}\n\n\n@media (hover: hover) {\n  .df-fileRowAction-405c95:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n\n.df-fileRowAction-405c95:focus-visible {\n  outline: 1px solid var(--dsw-alias-brand-primary);\n  outline-offset: -1px;\n}\n\n/* \u6C14\u6CE1\u91CC\u7684\u7D27\u51D1 diff */\n.df-diffLines-405c95 {\n  margin: 0;\n  font-family: var(--dsw-font-mono, ui-monospace, monospace);\n  font-size: 11px;\n  line-height: 16px;\n  white-space: pre;\n  overflow-x: auto;\n}\n\n.df-diffAdd-405c95 {\n  color: #5fd68b;\n  background: rgb(95 214 139 / 10%);\n}\n\n.df-diffDel-405c95 {\n  color: #f25a5a;\n  background: rgb(242 90 90 / 10%);\n}\n\n.df-diffMeta-405c95 {\n  color: rgb(255 255 255 / 48%);\n}\n\n/* \u6587\u4EF6\u6539\u52A8\u7684\u6D6E\u5C42\uFF1A\u5BBF\u4E3B\u7684\u6D45\u8272 diff \u5361\u7247\uFF0C\u4E0D\u590D\u7528\u9ED1\u5E95\u4EFB\u52A1\u6C14\u6CE1 */\n.df-diffPop-405c95 {\n  position: fixed;\n  z-index: 60;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 10px;\n  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);\n  overflow: hidden;\n  pointer-events: auto;\n}\n\n.df-diffPreview-405c95 {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  max-height: 460px;\n  overflow: hidden;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 10px;\n  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);\n}\n\n/* \u5934\u90E8\u7167\u5BBF\u4E3B ChangedFiles \u7684\u9884\u89C8\uFF1A38px\u3001\u5DE6\u4FA7 8px\u3001\u5E95\u90E8\u53D1\u4E1D\u7EBF */\n.df-diffPreviewHead-405c95 {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  box-sizing: border-box;\n  height: 38px;\n  padding: 0 6px 0 8px;\n  border-bottom: 0.5px solid var(--dsw-alias-border-l3);\n}\n\n/* \u957F\u8DEF\u5F84\u6A2A\u5411\u6EDA\u52A8\uFF0C\u4E0D\u7701\u7565 */\n.df-diffPreviewPath-405c95 {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: auto hidden;\n  color: var(--dsw-alias-label-tertiary);\n  font-family: var(--dsw-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 12px;\n  line-height: 20px;\n  white-space: nowrap;\n}\n\n.df-diffPreviewBody-405c95 {\n  display: flex;\n  flex: 1 1 auto;\n  flex-direction: column;\n  min-height: 0;\n  overflow: hidden;\n}\n\n.df-diffPopBody-405c95 {\n  max-height: 420px;\n  overflow: auto;\n}\n\n.df-diffNote-405c95 {\n  padding: 10px 12px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n");
+var ui_default = { "pane": "df-pane-405c95", "head": "df-head-405c95", "tab": "df-tab-405c95", "tabOn": "df-tabOn-405c95", "stamp": "df-stamp-405c95", "iconButton": "df-iconButton-405c95", "group": "df-group-405c95", "panel": "df-panel-405c95", "grip": "df-grip-405c95", "panelHead": "df-panelHead-405c95", "headStatus": "df-headStatus-405c95", "panelChev": "df-panelChev-405c95", "panelTitle": "df-panelTitle-405c95", "panelCount": "df-panelCount-405c95", "panelTail": "df-panelTail-405c95", "panelOpen": "df-panelOpen-405c95", "panelBody": "df-panelBody-405c95", "panelCollapsed": "df-panelCollapsed-405c95", "sash": "df-sash-405c95", "sashActive": "df-sashActive-405c95", "item": "df-item-405c95", "itemSub": "df-itemSub-405c95", "itemOn": "df-itemOn-405c95", "icon": "df-icon-405c95", "name": "df-name-405c95", "nameRun": "df-nameRun-405c95", "nameText": "df-nameText-405c95", "itemHint": "df-itemHint-405c95", "suffix": "df-suffix-405c95", "trail": "df-trail-405c95", "pair": "df-pair-405c95", "pairLabel": "df-pairLabel-405c95", "pairValue": "df-pairValue-405c95", "status": "df-status-405c95", "lamp": "df-lamp-405c95", "lampOk": "df-lampOk-405c95", "lampWarn": "df-lampWarn-405c95", "lampErr": "df-lampErr-405c95", "lampIdle": "df-lampIdle-405c95", "lampRun": "df-lampRun-405c95", "metrics": "df-metrics-405c95", "metric": "df-metric-405c95", "metricValue": "df-metricValue-405c95", "metricLabel": "df-metricLabel-405c95", "note": "df-note-405c95", "empty": "df-empty-405c95", "emptyIcon": "df-emptyIcon-405c95", "noteIndent": "df-noteIndent-405c95", "disclosure": "df-disclosure-405c95", "disclosureOpen": "df-disclosureOpen-405c95", "disclosureClosed": "df-disclosureClosed-405c95", "progress": "df-progress-405c95", "detail": "df-detail-405c95", "detailHead": "df-detailHead-405c95", "detailHeadIcon": "df-detailHeadIcon-405c95", "detailHeadTitle": "df-detailHeadTitle-405c95", "kvGrid": "df-kvGrid-405c95", "kvRow": "df-kvRow-405c95", "kvLabel": "df-kvLabel-405c95", "kvValue": "df-kvValue-405c95", "fileList": "df-fileList-405c95", "alert": "df-alert-405c95", "alertIcon": "df-alertIcon-405c95", "alertBody": "df-alertBody-405c95", "alertLine": "df-alertLine-405c95", "detailList": "df-detailList-405c95", "fileRow": "df-fileRow-405c95", "fileRowAction": "df-fileRowAction-405c95", "filePath": "df-filePath-405c95", "fileStats": "df-fileStats-405c95", "fileAdd": "df-fileAdd-405c95", "fileDel": "df-fileDel-405c95", "emptyText": "df-emptyText-405c95", "btn": "df-btn-405c95", "btnPrimary": "df-btnPrimary-405c95", "btnDanger": "df-btnDanger-405c95", "detailActions": "df-detailActions-405c95", "check": "df-check-405c95", "checkOn": "df-checkOn-405c95", "detailRow": "df-detailRow-405c95", "actionbar": "df-actionbar-405c95", "actionbarText": "df-actionbarText-405c95", "page": "df-page-405c95", "toolbar": "df-toolbar-405c95", "toolbarText": "df-toolbarText-405c95", "iconPrimary": "df-iconPrimary-405c95", "iconDanger": "df-iconDanger-405c95", "trailSwap": "df-trailSwap-405c95", "trailStatus": "df-trailStatus-405c95", "trailActions": "df-trailActions-405c95", "hoverCard": "df-hoverCard-405c95", "cardValue": "df-cardValue-405c95", "cardTitle": "df-cardTitle-405c95", "cardRow": "df-cardRow-405c95", "cardLabel": "df-cardLabel-405c95", "diffFallback": "df-diffFallback-405c95", "cardNote": "df-cardNote-405c95", "diffLines": "df-diffLines-405c95", "diffAdd": "df-diffAdd-405c95", "diffDel": "df-diffDel-405c95", "diffMeta": "df-diffMeta-405c95", "diffPop": "df-diffPop-405c95", "diffPreview": "df-diffPreview-405c95", "diffPreviewHead": "df-diffPreviewHead-405c95", "diffPreviewPath": "df-diffPreviewPath-405c95", "diffPreviewBody": "df-diffPreviewBody-405c95", "diffPopBody": "df-diffPopBody-405c95", "diffNote": "df-diffNote-405c95" };
 
 // src/client/panel/parts.tsx
 var LAMP_CLASS = {
@@ -1741,6 +1915,65 @@ var activeClose = null;
 var CARD_DELAY = 600;
 var CARD_WIDTH = 280;
 var CARD_GRACE = 240;
+function useHoverCard(card, ref, width = CARD_WIDTH, variant = "card") {
+  const cardTimer = (0, import_react2.useRef)(null);
+  const [cardAt, setCardAt] = (0, import_react2.useState)(null);
+  const hideTimer = (0, import_react2.useRef)(null);
+  const hideCard = () => {
+    if (hideTimer.current !== null) {
+      window.clearTimeout(hideTimer.current);
+      hideTimer.current = null;
+    }
+    if (cardTimer.current !== null) {
+      window.clearTimeout(cardTimer.current);
+      cardTimer.current = null;
+    }
+    cardHiddenAt = Date.now();
+    if (activeClose === hideCard) activeClose = null;
+    setCardAt(null);
+  };
+  const showCard = () => {
+    if (card === void 0) return;
+    if (cardTimer.current !== null) window.clearTimeout(cardTimer.current);
+    const warm = activeClose !== null || Date.now() - cardHiddenAt < CARD_GRACE;
+    cardTimer.current = window.setTimeout(() => {
+      const rect = ref.current?.getBoundingClientRect();
+      if (rect === void 0) return;
+      if (activeClose !== null && activeClose !== hideCard) activeClose();
+      const gap = 10;
+      const left = rect.left - width - gap;
+      setCardAt({
+        left: left >= 8 ? left : rect.right + gap,
+        top: Math.max(8, Math.min(rect.top - 4, window.innerHeight - 260))
+      });
+      activeClose = hideCard;
+    }, warm ? 0 : CARD_DELAY);
+  };
+  const cancelHide = () => {
+    if (hideTimer.current !== null) {
+      window.clearTimeout(hideTimer.current);
+      hideTimer.current = null;
+    }
+  };
+  const scheduleHide = () => {
+    cancelHide();
+    hideTimer.current = window.setTimeout(hideCard, 200);
+  };
+  const cardNode = card !== void 0 && cardAt !== null ? /* @__PURE__ */ React2.createElement(
+    "div",
+    {
+      className: variant === "diff" ? ui_default.diffPop : ui_default.hoverCard,
+      style: { left: cardAt.left, top: cardAt.top, width },
+      onClick: (event) => {
+        event.stopPropagation();
+      },
+      onPointerEnter: cancelHide,
+      onPointerLeave: scheduleHide
+    },
+    card
+  ) : null;
+  return { cardNode, showCard, scheduleHide, cancelHide, hideCard };
+}
 function Item({
   icon,
   title,
@@ -1783,59 +2016,7 @@ function Item({
   const body = /* @__PURE__ */ React2.createElement(React2.Fragment, null, icon === void 0 ? null : /* @__PURE__ */ React2.createElement("span", { className: ui_default.icon }, icon), /* @__PURE__ */ React2.createElement("span", { className: ui_default.name, ref: scrollRef, title: titleAttr }, /* @__PURE__ */ React2.createElement("span", { className: ui_default.nameRun }, title, suffix === void 0 ? null : /* @__PURE__ */ React2.createElement("span", { className: ui_default.suffix }, suffix))), trail === void 0 ? null : /* @__PURE__ */ React2.createElement("span", { className: ui_default.trail }, trail));
   const dataAttr = dataId === void 0 ? {} : { "data-task-id": dataId };
   const rowRef = (0, import_react2.useRef)(null);
-  const cardTimer = (0, import_react2.useRef)(null);
-  const [cardAt, setCardAt] = (0, import_react2.useState)(null);
-  const showCard = () => {
-    if (card === void 0) return;
-    if (cardTimer.current !== null) window.clearTimeout(cardTimer.current);
-    const warm = activeClose !== null || Date.now() - cardHiddenAt < CARD_GRACE;
-    cardTimer.current = window.setTimeout(() => {
-      const rect = rowRef.current?.getBoundingClientRect();
-      if (rect === void 0) return;
-      if (activeClose !== null && activeClose !== hideCard) activeClose();
-      const gap = 10;
-      const left = rect.left - CARD_WIDTH - gap;
-      setCardAt({
-        left: left >= 8 ? left : rect.right + gap,
-        top: Math.max(8, Math.min(rect.top - 4, window.innerHeight - 240))
-      });
-      activeClose = hideCard;
-    }, warm ? 0 : CARD_DELAY);
-  };
-  const hideTimer = (0, import_react2.useRef)(null);
-  const cancelHide = () => {
-    if (hideTimer.current !== null) {
-      window.clearTimeout(hideTimer.current);
-      hideTimer.current = null;
-    }
-  };
-  const hideCard = () => {
-    cancelHide();
-    if (cardTimer.current !== null) {
-      window.clearTimeout(cardTimer.current);
-      cardTimer.current = null;
-    }
-    cardHiddenAt = Date.now();
-    if (activeClose === hideCard) activeClose = null;
-    setCardAt(null);
-  };
-  const scheduleHide = () => {
-    cancelHide();
-    hideTimer.current = window.setTimeout(hideCard, 200);
-  };
-  const cardNode = card !== void 0 && cardAt !== null ? /* @__PURE__ */ React2.createElement(
-    "div",
-    {
-      className: ui_default.hoverCard,
-      style: { left: cardAt.left, top: cardAt.top, width: CARD_WIDTH },
-      onClick: (event) => {
-        event.stopPropagation();
-      },
-      onPointerEnter: cancelHide,
-      onPointerLeave: scheduleHide
-    },
-    card
-  ) : null;
+  const { cardNode, showCard, scheduleHide, cancelHide } = useHoverCard(card, rowRef);
   const scrollProps = {
     onPointerEnter: () => {
       startScroll();
@@ -2290,6 +2471,15 @@ function Tip({ ui, label, children }) {
   const Component2 = ui.Tooltip;
   return /* @__PURE__ */ React2.createElement(Component2, { label, side: "bottom", delayMs: 400 }, children);
 }
+function IconPause() {
+  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("circle", { cx: "12", cy: "12", r: "10" }), /* @__PURE__ */ React2.createElement("path", { d: "M10 15V9" }), /* @__PURE__ */ React2.createElement("path", { d: "M14 15V9" }));
+}
+function IconPlay() {
+  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("circle", { cx: "12", cy: "12", r: "10" }), /* @__PURE__ */ React2.createElement("path", { d: "m10 8 6 4-6 4Z" }));
+}
+function IconStop() {
+  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("rect", { x: "4", y: "4", width: "16", height: "16", rx: "2" }));
+}
 function IconTrashOff() {
   return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M10 11v6" }), /* @__PURE__ */ React2.createElement("path", { d: "M14 17v-3" }), /* @__PURE__ */ React2.createElement("path", { d: "M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-1.576.768" }), /* @__PURE__ */ React2.createElement("path", { d: "M19 6v7.344" }), /* @__PURE__ */ React2.createElement("path", { d: "m2 2 20 20" }), /* @__PURE__ */ React2.createElement("path", { d: "M21 6h-9.344" }), /* @__PURE__ */ React2.createElement("path", { d: "M3 6h3" }), /* @__PURE__ */ React2.createElement("path", { d: "M5 6v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1" }));
 }
@@ -2307,6 +2497,9 @@ function IconSelectAll() {
 }
 function IconWarning() {
   return /* @__PURE__ */ React2.createElement(Svg, { size: 16, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" }), /* @__PURE__ */ React2.createElement("path", { d: "M12 9v4" }), /* @__PURE__ */ React2.createElement("path", { d: "M12 17h.01" }));
+}
+function IconMerge({ size = 16 } = {}) {
+  return /* @__PURE__ */ React2.createElement(Svg, { size, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("circle", { cx: "18", cy: "18", r: "3" }), /* @__PURE__ */ React2.createElement("circle", { cx: "6", cy: "6", r: "3" }), /* @__PURE__ */ React2.createElement("path", { d: "M6 21V9a9 9 0 0 0 9 9" }));
 }
 function IconSchedule() {
   return /* @__PURE__ */ React2.createElement(Svg, { size: 18, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M13 13.74a2 2 0 0 1-2 0L2.5 8.87a1 1 0 0 1 0-1.74L11 2.26a2 2 0 0 1 2 0l8.5 4.87a1 1 0 0 1 0 1.74z" }), /* @__PURE__ */ React2.createElement("path", { d: "m20 14.285 1.5.845a1 1 0 0 1 0 1.74L13 21.74a2 2 0 0 1-2 0l-8.5-4.87a1 1 0 0 1 0-1.74l1.5-.845" }));
@@ -2399,6 +2592,9 @@ function AcceptCard({ batch, contained, t }) {
 function ScheduleCard({ schedule, t }) {
   const targets = (schedule.slots ?? []).map((slot) => [slot.repo, slot.number].filter(Boolean).join("/")).filter((text) => text !== "");
   return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: ui_default.cardTitle }, schedule.title), /* @__PURE__ */ React.createElement(Row, { label: t("fact.state") }, /* @__PURE__ */ React.createElement(Status, { tone: toneOf(schedule.status), label: statusText(t, schedule.status) })), /* @__PURE__ */ React.createElement(Row, { label: t("fact.base") }, schedule.base ?? schedule.baseGroup ?? "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.slot") }, targets.join("\u3000") || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.taskCount") }, String((schedule.taskIds ?? []).length)), /* @__PURE__ */ React.createElement(Row, { label: t("fact.usage") }, usageText(schedule.usage) || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.createdAt") }, timeText(schedule.createdAt) || "\u2014"));
+}
+function DiffPreview({ file, t }) {
+  return /* @__PURE__ */ React.createElement("div", { className: ui_default.diffPreview }, /* @__PURE__ */ React.createElement("div", { className: ui_default.diffPreviewHead }, /* @__PURE__ */ React.createElement("span", { className: ui_default.diffPreviewPath }, file.path)), /* @__PURE__ */ React.createElement("div", { className: ui_default.diffPreviewBody }, /* @__PURE__ */ React.createElement(FileDiff, { state: diffStateOf(file), split: false, wrap: false, t, retry: () => void 0 })));
 }
 
 // src/client/panel/TaskItem.tsx
@@ -2509,7 +2705,7 @@ function progressText(task, contained) {
 
 // src/client/panel/Tasks.tsx
 var import_react3 = require("react");
-function Tasks({ data, t, call, sessionId, focus, reload, ui }) {
+function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }) {
   const [picked, setPicked] = (0, import_react3.useState)(null);
   const [diff, setDiff] = (0, import_react3.useState)(null);
   const [pickTick, setPickTick] = (0, import_react3.useState)(0);
@@ -2684,7 +2880,8 @@ function Tasks({ data, t, call, sessionId, focus, reload, ui }) {
           },
           onJudge: (child, result) => {
             void run("accept-task", { id: pickedTask.id, taskId: child.id, result });
-          }
+          },
+          onOpenDiff: (index) => openDiff?.(pickedTask.id, pickedTask.title, index)
         }
       ) : pickedSchedule ? /* @__PURE__ */ React.createElement(ScheduleDetail, { schedule: pickedSchedule, t }) : /* @__PURE__ */ React.createElement(Empty, { text: t("section.emptyDetail") })
     }
@@ -2728,16 +2925,63 @@ function containedTasks(tasks, batch) {
 function kv(label, value) {
   return /* @__PURE__ */ React.createElement("div", { className: ui_default.kvRow }, /* @__PURE__ */ React.createElement("span", { className: ui_default.kvLabel }, label), /* @__PURE__ */ React.createElement("span", { className: ui_default.kvValue }, value));
 }
-function fileList(files, t) {
-  return /* @__PURE__ */ React.createElement("div", { className: ui_default.fileList }, files.map((file) => /* @__PURE__ */ React.createElement("div", { key: `${file.repo}:${file.path}`, className: ui_default.fileRow }, /* @__PURE__ */ React.createElement("span", { className: ui_default.filePath }, file.binary ? `${file.path}\uFF08binary\uFF09` : file.path), /* @__PURE__ */ React.createElement("span", { className: ui_default.fileAdd }, `+${file.added}`), /* @__PURE__ */ React.createElement("span", { className: ui_default.fileDel }, `-${file.deleted}`))));
+function FileList({
+  files,
+  t,
+  ui,
+  onOpen
+}) {
+  return /* @__PURE__ */ React.createElement("div", { className: ui_default.fileList }, files.map((file, index) => /* @__PURE__ */ React.createElement(
+    FileRow,
+    {
+      key: `${file.repo}:${file.path}`,
+      file,
+      t,
+      ui,
+      onOpen: onOpen === void 0 ? void 0 : () => onOpen(index)
+    }
+  )));
 }
-function DetailPane({ task, diff, t, ui, contained, onPick, onAction, onJudge, busy }) {
+function FileRow({
+  file,
+  t,
+  ui,
+  onOpen
+}) {
+  const ref = (0, import_react3.useRef)(null);
+  const row = /* @__PURE__ */ React.createElement(
+    "button",
+    {
+      ref,
+      type: "button",
+      className: `${ui_default.fileRow} ${onOpen === void 0 ? "" : ui_default.fileRowAction}`,
+      onClick: () => onOpen?.()
+    },
+    /* @__PURE__ */ React.createElement("span", { className: ui_default.filePath }, file.binary ? `${file.path}\uFF08binary\uFF09` : file.path),
+    /* @__PURE__ */ React.createElement("span", { className: ui_default.fileStats }, /* @__PURE__ */ React.createElement("span", { className: ui_default.fileAdd }, `+${file.added}`), /* @__PURE__ */ React.createElement("span", { className: ui_default.fileDel }, `-${file.deleted}`))
+  );
+  if (ui?.HoverCard !== void 0) {
+    const Card = ui.HoverCard;
+    return /* @__PURE__ */ React.createElement(
+      Card,
+      {
+        variant: "preview",
+        widthAnchorRef: ref,
+        openDelayMs: 500,
+        anchor: row,
+        content: /* @__PURE__ */ React.createElement(DiffPreview, { file, t })
+      }
+    );
+  }
+  return row;
+}
+function DetailPane({ task, diff, t, ui, contained, onPick, onAction, onJudge, busy, onOpenDiff }) {
   const files = diff?.files ?? [];
   const entries = Object.entries(task.bases ?? {});
   const base = entries.length > 0 ? entries.map(([repo, branch]) => `${repo} ${branch}`).join("\u3000") : task.base ?? "\u2014";
   const isBatch = task.kind === "accept";
   const deps = task.dependsOn ?? [];
-  return /* @__PURE__ */ React.createElement("div", { className: ui_default.detail }, /* @__PURE__ */ React.createElement("div", { className: ui_default.detailHead }, /* @__PURE__ */ React.createElement("span", { className: ui_default.detailHeadIcon }, isBatch ? /* @__PURE__ */ React.createElement(IconAcceptTask, null) : /* @__PURE__ */ React.createElement(IconDevTask, null)), /* @__PURE__ */ React.createElement("span", { className: ui_default.detailHeadTitle, title: task.title }, task.title), /* @__PURE__ */ React.createElement(Status, { tone: toneOf(task.status), label: statusText(t, task.status) }), onAction === void 0 && onJudge === void 0 ? null : /* @__PURE__ */ React.createElement("span", { className: ui_default.detailActions }, actionsFor(task, isBatch, t, onAction, busy))), task.warnings && task.warnings.length > 0 ? /* @__PURE__ */ React.createElement(Alert, { items: task.warnings }) : null, /* @__PURE__ */ React.createElement("div", { className: ui_default.kvGrid }, kv(t("fact.slot"), slotText(task) || "\u2014"), kv(t("fact.branch"), Object.values(task.slots ?? {})[0]?.branch || "\u2014"), kv(t("fact.base"), base), kv(t("fact.usage"), usageText(task.usage) || "\u2014"), kv(t("fact.createdAt"), timeText(task.createdAt) || "\u2014"), task.pausedAt ? kv(t("fact.paused"), task.pausedAt) : null, task.stoppedAt ? kv(t("fact.stopped"), task.stoppedAt) : null, isBatch && contained && contained.length > 0 ? kv(t("section.devTasks"), String(contained.length)) : null, !isBatch && deps.length > 0 ? kv(t("fact.depends"), String(deps.length)) : null, files.length > 0 ? kv(t("fact.changeFiles"), String(files.length)) : null), isBatch && contained && contained.length > 0 ? /* @__PURE__ */ React.createElement("div", { className: ui_default.detailList }, contained.map((child) => /* @__PURE__ */ React.createElement(
+  return /* @__PURE__ */ React.createElement("div", { className: ui_default.detail }, /* @__PURE__ */ React.createElement("div", { className: ui_default.detailHead }, /* @__PURE__ */ React.createElement("span", { className: ui_default.detailHeadIcon }, isBatch ? /* @__PURE__ */ React.createElement(IconAcceptTask, null) : /* @__PURE__ */ React.createElement(IconDevTask, null)), /* @__PURE__ */ React.createElement("span", { className: ui_default.detailHeadTitle, title: task.title }, task.title), /* @__PURE__ */ React.createElement(Status, { tone: toneOf(task.status), label: statusText(t, task.status) }), onAction === void 0 && onJudge === void 0 ? null : /* @__PURE__ */ React.createElement("span", { className: ui_default.detailActions }, actionsFor(task, isBatch, t, ui, onAction, busy))), task.warnings && task.warnings.length > 0 ? /* @__PURE__ */ React.createElement(Alert, { items: task.warnings }) : null, /* @__PURE__ */ React.createElement("div", { className: ui_default.kvGrid }, kv(t("fact.slot"), slotText(task) || "\u2014"), kv(t("fact.branch"), Object.values(task.slots ?? {})[0]?.branch || "\u2014"), kv(t("fact.base"), base), kv(t("fact.usage"), usageText(task.usage) || "\u2014"), kv(t("fact.createdAt"), timeText(task.createdAt) || "\u2014"), task.pausedAt ? kv(t("fact.paused"), task.pausedAt) : null, task.stoppedAt ? kv(t("fact.stopped"), task.stoppedAt) : null, isBatch && contained && contained.length > 0 ? kv(t("section.devTasks"), String(contained.length)) : null, !isBatch && deps.length > 0 ? kv(t("fact.depends"), String(deps.length)) : null, files.length > 0 ? kv(t("fact.changeFiles"), String(files.length)) : null), isBatch && contained && contained.length > 0 ? /* @__PURE__ */ React.createElement("div", { className: ui_default.detailList }, contained.map((child) => /* @__PURE__ */ React.createElement(
     TaskItem,
     {
       key: child.id,
@@ -2783,27 +3027,28 @@ function DetailPane({ task, diff, t, ui, contained, onPick, onAction, onJudge, b
       trail: /* @__PURE__ */ React.createElement(Status, { tone: toneOf(dep.status), label: statusText(t, dep.status) }),
       onClick: onPick ? () => onPick(dep) : void 0
     }
-  ))) : null, files.length > 0 ? fileList(files, t) : null);
+  ))) : null, files.length > 0 ? /* @__PURE__ */ React.createElement(FileList, { files, t, ui, onOpen: onOpenDiff }) : null);
 }
-function actionsFor(task, isBatch, t, onAction, busy) {
+function actionsFor(task, isBatch, t, ui, onAction, busy) {
   if (onAction === void 0 || isBatch) return null;
   const buttons = [];
-  if (task.pausedAt) buttons.push({ key: "resume", label: t("action.resume") });
-  else if (task.status === "developing") buttons.push({ key: "pause", label: t("action.pause") });
-  if (task.status === "developing" || task.pausedAt) buttons.push({ key: "stop", label: t("action.stop") });
-  if (task.status === "pending-merge") buttons.push({ key: "merge", label: t("action.merge") });
-  if (task.deletable) buttons.push({ key: "delete", label: t("action.delete"), danger: true });
+  if (task.pausedAt) buttons.push({ key: "resume", label: t("action.resume"), icon: /* @__PURE__ */ React.createElement(IconPlay, null) });
+  else if (task.status === "developing") buttons.push({ key: "pause", label: t("action.pause"), icon: /* @__PURE__ */ React.createElement(IconPause, null) });
+  if (task.status === "developing" || task.pausedAt) buttons.push({ key: "stop", label: t("action.stop"), icon: /* @__PURE__ */ React.createElement(IconStop, null) });
+  if (task.status === "pending-merge") buttons.push({ key: "merge", label: t("action.merge"), icon: /* @__PURE__ */ React.createElement(IconMerge, null) });
+  if (task.deletable) buttons.push({ key: "delete", label: t("action.delete"), icon: /* @__PURE__ */ React.createElement(IconTrash, null), tone: "danger" });
   if (buttons.length === 0) return null;
   return buttons.map((button) => /* @__PURE__ */ React.createElement(
-    "button",
+    IconAction,
     {
       key: button.key,
-      type: "button",
-      className: `${ui_default.btn} ${button.danger ? ui_default.btnDanger : ui_default.btnPrimary}`,
-      disabled: busy,
+      ui,
+      label: button.label,
+      icon: button.icon,
+      tone: button.tone,
+      disabled: busy === true,
       onClick: () => onAction(button.key)
-    },
-    button.label
+    }
   ));
 }
 function ScheduleDetail({ schedule, t }) {
@@ -2979,6 +3224,7 @@ function agentRow(agent, tasks, t) {
 }
 
 // src/client/panel/Panel.tsx
+var lastSnapshot = /* @__PURE__ */ new Map();
 var PAGES = ["overview", "tasks", "slots", "bases", "agents"];
 function textOf(value) {
   return value instanceof Error ? value.message : String(value);
@@ -2987,15 +3233,19 @@ function stamp(date) {
   const pad = (value) => String(value).padStart(2, "0");
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
-function Panel({ sessionId, call, t, ui }) {
+function Panel({ sessionId, call, t, ui, openDiff }) {
   const [page, setPage] = (0, import_react4.useState)("overview");
   const [focus, setFocus] = (0, import_react4.useState)(null);
-  const [data, setData] = (0, import_react4.useState)(null);
+  const cached = lastSnapshot.get(sessionId ?? "");
+  const [data, setData] = (0, import_react4.useState)(cached?.data ?? null);
   const [error, setError] = (0, import_react4.useState)("");
-  const [at, setAt] = (0, import_react4.useState)(() => /* @__PURE__ */ new Date());
+  const [at, setAt] = (0, import_react4.useState)(() => cached?.at ?? /* @__PURE__ */ new Date());
   const alive = (0, import_react4.useRef)(true);
-  (0, import_react4.useEffect)(() => () => {
-    alive.current = false;
+  (0, import_react4.useEffect)(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
   }, []);
   const root = (0, import_react4.useRef)(null);
   (0, import_react4.useEffect)(() => {
@@ -3016,14 +3266,21 @@ function Panel({ sessionId, call, t, ui }) {
   const load = (failure) => call("snapshot", { sessionId }).then((value) => {
     if (!alive.current) return;
     const snapshot = normalizeSnapshot(value);
+    const now = /* @__PURE__ */ new Date();
+    lastSnapshot.set(sessionId ?? "", { data: snapshot, at: now });
     setData(snapshot);
-    setAt(/* @__PURE__ */ new Date());
+    setAt(now);
     setError(failure ? textOf(failure) : snapshot?.problem ?? "");
   }).catch((reason) => {
     if (alive.current) setError(textOf(reason));
   });
   const reload = () => load();
   (0, import_react4.useEffect)(() => {
+    const hit = lastSnapshot.get(sessionId ?? "");
+    if (hit !== void 0) {
+      setData(hit.data);
+      setAt(hit.at);
+    }
     void load();
   }, [sessionId]);
   return /* @__PURE__ */ React.createElement(Boundary, null, /* @__PURE__ */ React.createElement("div", { className: ui_default.pane, ref: root }, /* @__PURE__ */ React.createElement("div", { className: ui_default.head }, PAGES.map((id) => /* @__PURE__ */ React.createElement(
@@ -3041,7 +3298,7 @@ function Panel({ sessionId, call, t, ui }) {
   } })), error === "" ? null : /* @__PURE__ */ React.createElement("p", { className: ui_default.note, role: "status" }, error), data === null ? null : data.initialized === false ? /* @__PURE__ */ React.createElement(Empty, { text: t("empty.init") }) : /* @__PURE__ */ React.createElement(React.Fragment, null, page === "overview" ? /* @__PURE__ */ React.createElement(Overview, { data, t, onOpenTask: (task) => {
     setFocus({ id: task.id, tick: Date.now() });
     setPage("tasks");
-  } }) : page === "tasks" ? /* @__PURE__ */ React.createElement(Tasks, { data, t, call, sessionId, focus, reload, ui }) : page === "slots" ? /* @__PURE__ */ React.createElement(Slots, { data, t }) : page === "bases" ? /* @__PURE__ */ React.createElement(Bases, { data, t }) : /* @__PURE__ */ React.createElement(Agents, { data, t }))));
+  } }) : page === "tasks" ? /* @__PURE__ */ React.createElement(Tasks, { data, t, call, sessionId, focus, reload, ui, openDiff }) : page === "slots" ? /* @__PURE__ */ React.createElement(Slots, { data, t }) : page === "bases" ? /* @__PURE__ */ React.createElement(Bases, { data, t }) : /* @__PURE__ */ React.createElement(Agents, { data, t }))));
 }
 function Overview({ data, t, onOpenTask }) {
   const tasks = (data.tasks ?? []).filter((task) => isOpenTask(task.status)).sort((a, b) => openTaskOrder(a.status) - openTaskOrder(b.status));
@@ -3123,6 +3380,8 @@ function definition(t) {
     id: TYPE_ID,
     kind: "dev-flow",
     priority: "extension",
+    // 切走再切回来不要卸载面板：保住滚动位置、选中项与已加载的快照
+    keepMounted: true,
     title: () => t("tab.title"),
     guide: [{
       id: "open",
@@ -3170,12 +3429,47 @@ function apply(ctx) {
     })
   }, Panel)), "dev-flow: body");
   ctx.effect(() => ctx.sidebarRightTabs.register(diffDefinition(t)), "dev-flow: diff type");
-  ctx.effect(() => ctx.slots.inject("sidebar.right.pane.tab", () => ctx.slots.register({
-    name: "sidebar.right.pane.tab",
-    key: DIFF_TYPE_ID,
-    locale: NAMESPACE,
-    inject: (sessionId) => ({ ...typeof sessionId === "string" ? { sessionId } : {}, call, t, ui })
-  }, DiffTab)), "dev-flow: diff body");
+  ctx.effect(() => ctx.slots.inject("sidebar.right.pane.tab", () => {
+    const base = {
+      name: "sidebar.right.pane.tab",
+      key: DIFF_TYPE_ID,
+      locale: NAMESPACE
+    };
+    const inject2 = (sessionId, handle) => ({
+      ...typeof sessionId === "string" ? { sessionId } : {},
+      call,
+      t,
+      ui,
+      // 应用列表 / 打开动作都走插件自己的内核端点（内核用 sessionController 的桌面能力），
+      // 与 kit 记录面板一致：不依赖宿主插槽，也就不会因插槽 owner 校验失败而整块消失。
+      openApps: async (path) => {
+        try {
+          const value = await call("open-apps", { ...typeof sessionId === "string" ? { sessionId } : {}, path });
+          if (!Array.isArray(value?.apps) || value.apps.length === 0) {
+            console.info("[dev-flow] open-apps \u4E3A\u7A7A", value?.problem ?? "\u672A\u8FD4\u56DE apps", path);
+          }
+          return { apps: Array.isArray(value?.apps) ? value.apps : [], ...typeof value?.problem === "string" ? { problem: value.problem } : {} };
+        } catch (error) {
+          return { apps: [], problem: error instanceof Error ? error.message : String(error) };
+        }
+      },
+      openPath: async (path, action, application) => {
+        try {
+          const value = await call("open-path", { ...typeof sessionId === "string" ? { sessionId } : {}, path, action, ...application === void 0 ? {} : { application } });
+          return value?.ok === true;
+        } catch {
+          return false;
+        }
+      },
+      // 「在侧边栏打开整个文件」：优先用本 tab 的动作，拿不到时退回插件的 sidebar 服务。
+      openFile: (path) => {
+        const address = absoluteFileAddress(path);
+        if (typeof handle?.actions?.openResource === "function") handle.actions.openResource(address);
+        else ctx.sidebarRight.openResource(address);
+      }
+    });
+    return ctx.slots.register({ ...base, inject: inject2 }, DiffTab);
+  }), "dev-flow: diff body");
   ctx.effect(() => ctx.slots.inject("sidebar.right.pane.tab.title", () => ctx.slots.register({
     name: "sidebar.right.pane.tab.title",
     key: TYPE_ID,

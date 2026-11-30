@@ -281,4 +281,10 @@ export interface ClientContext {
     inject: (name: string, register: () => () => void) => () => void
     register: (options: Record<string, unknown>, component: unknown) => () => void
   }
+  /** 宿主远程过程（仅桌面端提供）：把工作区里的文件交给系统默认应用打开。 */
+  remote?: {
+    session?: {
+      openWorkspacePath?: (request: { path: string, action: 'open' | 'reveal', application?: string }) => Promise<{ ok?: boolean }>
+    }
+  }
 }

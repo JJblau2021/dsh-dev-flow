@@ -34,17 +34,24 @@ const usage = (total) => ({
 })
 
 const repoEntry = { name: repoName, path: workspace, defaultBranch }
+// 真实提交区间：让「支付回调」这条任务能算出一份真的 diff（内核走 git diff base..end）。
+const headSha = git('rev-parse', 'HEAD')
+const prevSha = git('rev-parse', 'HEAD~1')
+const hasCommits = headSha !== '' && prevSha !== '' && headSha !== prevSha
 const devDir = path.join(workspace, '.dev-flow', 'dev')
 const acceptDir = path.join(workspace, '.dev-flow', 'accept')
 const baseDir = path.join(workspace, '.dev-flow', 'base')
 
 const slot = (number, branch, taskId, target, port = null) => ({
   number,
-  path: path.join(devDir, `${repoName}-${number}`),
+  // 演示环境里把槽位直接落在真实仓库上，并挂上两个真实提交，
+  // 这样任意一条任务的详情都能算出一份真的 diff。
+  path: hasCommits ? workspace : path.join(devDir, `${repoName}-${number}`),
   taskId,
   branch,
   target,
-  end: null,
+  base: hasCommits ? prevSha : null,
+  end: hasCommits ? headSha : null,
   baseGroup: target === 'hotfix/pay' ? '02' : '01',
   dependencies: [],
   port,
@@ -89,14 +96,22 @@ const tasks = {
   },
   't-pay': {
     id: 't-pay',
-    title: '支付回调重试',
+    title: '修复断网重试场景下支付回调的幂等性丢失',
     status: 'failed',
     agentStatus: 'idle',
     base: 'hotfix/pay',
     baseGroup: '02',
     repos: [repoEntry],
     dependsOn: [],
-    slots: { [repoName]: slot('02', 'df-task/pay-callback', 't-pay', 'hotfix/pay') },
+    slots: {
+      [repoName]: {
+        ...slot('02', 'df-task/pay-callback', 't-pay', 'hotfix/pay'),
+        // 槽位落在真实仓库上，并把 base/end 指到两个真实提交
+        path: hasCommits ? workspace : slot('02', '', null, '').path,
+        base: hasCommits ? prevSha : null,
+        end: hasCommits ? headSha : null,
+      },
+    },
     warnings: ['槽位已释放，分支保留'],
     batchId: null,
     scheduleId: null,
@@ -152,7 +167,15 @@ const tasks = {
     baseGroup: '01',
     repos: [repoEntry],
     dependsOn: [],
-    slots: { [repoName]: slot('01', 'df-task/idempotent-retry', 't-clean-a', headBranch) },
+    slots: {
+      [repoName]: {
+        ...slot('01', 'df-task/idempotent-retry', 't-clean-a', headBranch),
+        // 指向真实提交，详情里就能看到这段时间的改动
+        path: hasCommits ? workspace : slot('01', '', null, '').path,
+        base: hasCommits ? prevSha : null,
+        end: hasCommits ? headSha : null,
+      },
+    },
     warnings: [],
     batchId: 'b-1',
     scheduleId: null,

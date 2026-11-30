@@ -1,4 +1,4 @@
-import { DIFF_KIND, DIFF_PATTERN, DIFF_TYPE_ID, diffAddress, diffTitle } from './diff'
+import { absoluteFileAddress, DIFF_KIND, DIFF_PATTERN, DIFF_TYPE_ID, diffAddress, diffTitle } from './diff'
 import { DiffTab } from './diff-tab'
 import { en, NAMESPACE, zh } from './locale'
 import { ensureSheet } from './sheet'
@@ -27,6 +27,8 @@ function definition(t: Translate) {
     id: TYPE_ID,
     kind: 'dev-flow',
     priority: 'extension',
+    // 切走再切回来不要卸载面板：保住滚动位置、选中项与已加载的快照
+    keepMounted: true,
     title: () => t('tab.title'),
     guide: [{
       id: 'open',
@@ -80,12 +82,51 @@ export function apply(ctx: ClientContext) {
 
   ctx.effect(() => ctx.sidebarRightTabs.register(diffDefinition(t)), 'dev-flow: diff type')
 
-  ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
-    name: 'sidebar.right.pane.tab',
-    key: DIFF_TYPE_ID,
-    locale: NAMESPACE,
-    inject: (sessionId: unknown) => ({ ...(typeof sessionId === 'string' ? { sessionId } : {}), call, t, ui }),
-  }, DiffTab)), 'dev-flow: diff body')
+  ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => {
+    // 声明子插槽后，diff body 才会拿到 renderSlot 渲染链；DSH 自带的
+    // 「在默认应用打开」就挂在 sidebar.right.tab.files.actions 上。
+    // 宿主对 children 有校验，注册失败时退回不带 children 的版本，避免整个插件加载失败。
+    const base = {
+      name: 'sidebar.right.pane.tab',
+      key: DIFF_TYPE_ID,
+      locale: NAMESPACE,
+    }
+    const inject = (sessionId: unknown, handle?: { actions?: { openResource?: (address: string, options?: Record<string, unknown>) => void } }) => ({
+      ...(typeof sessionId === 'string' ? { sessionId } : {}),
+      call,
+      t,
+      ui,
+      // 应用列表 / 打开动作都走插件自己的内核端点（内核用 sessionController 的桌面能力），
+      // 与 kit 记录面板一致：不依赖宿主插槽，也就不会因插槽 owner 校验失败而整块消失。
+      openApps: async (path: string) => {
+        try {
+          const value = await call('open-apps', { ...(typeof sessionId === 'string' ? { sessionId } : {}), path }) as { apps?: { id: string, name: string, icon?: string, default?: boolean }[], problem?: string } | null
+          if (!Array.isArray(value?.apps) || value.apps.length === 0) {
+            console.info('[dev-flow] open-apps 为空', value?.problem ?? '未返回 apps', path)
+          }
+          return { apps: Array.isArray(value?.apps) ? value.apps : [], ...(typeof value?.problem === 'string' ? { problem: value.problem } : {}) }
+        } catch (error) {
+          return { apps: [], problem: error instanceof Error ? error.message : String(error) }
+        }
+      },
+      openPath: async (path: string, action: 'open' | 'reveal', application?: string) => {
+        try {
+          const value = await call('open-path', { ...(typeof sessionId === 'string' ? { sessionId } : {}), path, action, ...(application === undefined ? {} : { application }) }) as { ok?: boolean } | null
+          return value?.ok === true
+        } catch {
+          return false
+        }
+      },
+      // 「在侧边栏打开整个文件」：优先用本 tab 的动作，拿不到时退回插件的 sidebar 服务。
+      openFile: (path: string) => {
+        const address = absoluteFileAddress(path)
+        if (typeof handle?.actions?.openResource === 'function') handle.actions.openResource(address)
+        else ctx.sidebarRight.openResource(address)
+      },
+    })
+    // 不声明 children：宿主对 children 的 owner 校验失败会让整块 tab 失效。
+    return ctx.slots.register({ ...base, inject }, DiffTab)
+  }), 'dev-flow: diff body')
 
   ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register({
     name: 'sidebar.right.pane.tab.title',
