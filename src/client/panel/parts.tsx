@@ -834,12 +834,10 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
               aria-expanded={!isCollapsed}
               onPointerDown={(event) => beginMove(index, event)}
             >
+              <span className={css.panelChev}>{Chevron()}</span>
               <span className={css.panelTitle}>{pane.title}</span>
               {pane.count === undefined ? null : <span className={css.panelCount}>{pane.count}</span>}
-              <span className={css.panelTail}>
-                {pane.actions}
-                <span className={css.panelChev}>{Chevron()}</span>
-              </span>
+              <span className={css.panelTail}>{pane.actions}</span>
             </button>
             <div
               className={css.panelBody}

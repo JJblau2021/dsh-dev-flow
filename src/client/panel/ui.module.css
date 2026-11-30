@@ -364,8 +364,9 @@
 
 .panelChev {
   display: inline-flex;
-  /* chevron-right 在 24 viewBox 里墨迹只到 15，右留白约 5px @14px 渲染 */
-  margin-right: -5px;
+  /* 放到标题左侧：左侧留白抵消 chevron 墨迹在 24 viewBox 里的内缩 */
+  margin-left: -3px;
+  margin-right: 2px;
   color: var(--dsw-alias-label-tertiary);
   transform: rotate(0deg);
   transition: transform 120ms ease;
