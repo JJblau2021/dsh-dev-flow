@@ -701,8 +701,6 @@ var zh = {
   "metric.dirtyBases": "\u57FA\u7EBF\u6539\u52A8",
   "section.scheduleTasks": "\u8C03\u5EA6\u4EFB\u52A1",
   "section.emptySchedule": "\u6CA1\u6709\u8C03\u5EA6\u4EFB\u52A1",
-  "section.scheduleHint": "\u8C03\u5EA6\u5668\u6BCF 30 \u79D2\u626B\u4E00\u6B21\u961F\u5217\uFF0C\u628A\u7B49\u5F85\u4E2D\u7684\u4EFB\u52A1\u6D3E\u7ED9\u7A7A\u95F2\u69FD\u4F4D",
-  "section.scheduleEvery": "\u6BCF 30 \u79D2\u5DE1\u68C0",
   "fact.concurrency": "\u5E76\u53D1",
   "action.wrap": "\u6362\u884C\u663E\u793A",
   "action.unwrap": "\u4E0D\u6362\u884C",
@@ -817,7 +815,7 @@ var zh = {
   "bases.none": "\u672A\u5EFA\u7ACB",
   "agents.main": "\u4E3B\u4F1A\u8BDD",
   "agents.sub": "\u5B50\u4EE3\u7406",
-  "agents.mainHint": "\u53EA\u505A\u8C03\u5EA6\uFF0C\u6BCF 30 \u79D2\u5DE1\u68C0",
+  "agents.mainHint": "\u53EA\u505A\u8C03\u5EA6",
   "agents.notCounted": "\u4E0D\u8BA1\u5165",
   "agents.running": "\u8FD0\u884C\u4E2D",
   "agents.empty": "\u6CA1\u6709\u5B50\u4EE3\u7406",
@@ -844,7 +842,7 @@ var en = {
   "bases.none": "Not created",
   "agents.main": "Main session",
   "agents.sub": "Subagents",
-  "agents.mainHint": "Schedules only, sweeps every 30s",
+  "agents.mainHint": "Schedules only",
   "agents.notCounted": "Not counted",
   "agents.running": "Running",
   "agents.empty": "No subagents",
@@ -3041,7 +3039,7 @@ function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }) {
         Status,
         {
           tone: "ok",
-          label: `${t("section.scheduleEvery")}\u3000${t("fact.concurrency")} ${data.counts.activeAgents}/${data.counts.agentLimit}`
+          label: `${t("fact.concurrency")} ${data.counts.activeAgents}/${data.counts.agentLimit}`
         }
       )),
       content: /* @__PURE__ */ React.createElement(React.Fragment, null, renderBar("schedule", schedules.map((schedule) => schedule.id)), /* @__PURE__ */ React.createElement(

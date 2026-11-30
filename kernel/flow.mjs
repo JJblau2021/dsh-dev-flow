@@ -332,7 +332,7 @@ export function deleteAcceptances(workspace, ids) {
 
 /**
  * 批量删除调度任务：任务记录里的 `scheduleId` 一并清掉，避免留下悬空引用。
- * 正在跑的调度也可以删——它只是「每 30 秒扫一次」的登记项，删掉后不再被巡检。
+ * 正在跑的调度也可以删——它只是派发登记项，删掉后不再被调度使用。
  * @param {string} workspace
  * @param {string[]} ids
  * @returns {string[]} 真正删掉的 id

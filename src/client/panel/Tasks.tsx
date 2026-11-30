@@ -213,7 +213,7 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
         <span className={css.headStatus}>
           <Status
             tone="ok"
-            label={`${t('section.scheduleEvery')}　${t('fact.concurrency')} ${data.counts.activeAgents}/${data.counts.agentLimit}`}
+            label={`${t('fact.concurrency')} ${data.counts.activeAgents}/${data.counts.agentLimit}`}
           />
         </span>
       ),
