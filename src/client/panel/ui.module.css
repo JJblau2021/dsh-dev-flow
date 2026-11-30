@@ -352,7 +352,8 @@
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  /* 与行内 .trailActions 的间距一致，两颗图标键才会落在同一列 */
+  gap: 2px;
   min-width: 0;
   /* 与 .trailActions 同一份补偿：26px 盒里 16px 字形内缩 5px + 图标自身约 2px 留白，
      不补的话标题上的图标会比列表行右移 7px */
@@ -370,7 +371,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  margin-right: 2px;
+  margin-right: 4px;
   font-size: 12px;
   line-height: 18px;
   color: var(--dsw-alias-label-tertiary);
