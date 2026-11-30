@@ -3243,7 +3243,7 @@ function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }) {
           } : void 0,
           onOpenDiff: (index) => openDiff?.(pickedTask.id, pickedTask.title, index)
         }
-      ) : pickedSchedule ? /* @__PURE__ */ React.createElement(ScheduleDetail, { schedule: pickedSchedule, t }) : /* @__PURE__ */ React.createElement(Empty, { text: t("section.emptyDetail") })
+      ) : pickedSchedule ? /* @__PURE__ */ React.createElement(ScheduleDetail, { schedule: pickedSchedule, t, tasks, ui, busy, onPick: pickTask }) : /* @__PURE__ */ React.createElement(Empty, { text: t("section.emptyDetail") })
     }
   ];
   return /* @__PURE__ */ React.createElement(SplitGroup, { panes, expandKey: "detail", expandSignal: pickTick });
@@ -3482,10 +3482,23 @@ function actionsFor(task, isBatch, t, ui, onAction, busy) {
     }
   ));
 }
-function ScheduleDetail({ schedule, t }) {
+function ScheduleDetail({ schedule, t, tasks, ui, busy, onPick }) {
+  const owned = (schedule.taskIds ?? []).map((id) => tasks.find((task) => task.id === id && task.kind !== "accept")).filter((task) => task !== void 0 && task !== null);
   const target = schedule.slots?.[0];
   const slots = (schedule.slots ?? []).map((slot) => [slot.repo, slot.number].filter(Boolean).join("/")).filter((value) => value !== "");
-  return /* @__PURE__ */ React.createElement("div", { className: ui_default.detail }, /* @__PURE__ */ React.createElement("div", { className: ui_default.detailHead }, /* @__PURE__ */ React.createElement("span", { className: ui_default.detailHeadIcon }, /* @__PURE__ */ React.createElement(IconSchedule, null)), /* @__PURE__ */ React.createElement("span", { className: ui_default.detailHeadTitle, title: schedule.title }, schedule.title), /* @__PURE__ */ React.createElement(Status, { tone: toneOf(schedule.status), label: statusText(t, schedule.status) })), /* @__PURE__ */ React.createElement("div", { className: ui_default.kvGrid }, kv(t("fact.base"), schedule.base ?? schedule.baseGroup ?? "\u2014"), kv(t("fact.slot"), slots.join("\u3000") || (target ? [target.repo, target.number].filter(Boolean).join("/") : "\u2014")), kv(t("fact.taskCount"), `${schedule.taskIds.length}`), kv(t("fact.usage"), usageText(schedule.usage) || "\u2014")));
+  return /* @__PURE__ */ React.createElement("div", { className: ui_default.detail }, /* @__PURE__ */ React.createElement("div", { className: ui_default.detailHead }, /* @__PURE__ */ React.createElement("span", { className: ui_default.detailHeadIcon }, /* @__PURE__ */ React.createElement(IconSchedule, null)), /* @__PURE__ */ React.createElement("span", { className: ui_default.detailHeadTitle, title: schedule.title }, schedule.title), /* @__PURE__ */ React.createElement(Status, { tone: toneOf(schedule.status), label: statusText(t, schedule.status) })), /* @__PURE__ */ React.createElement("div", { className: ui_default.kvGrid }, kv(t("fact.base"), schedule.base ?? schedule.baseGroup ?? "\u2014"), kv(t("fact.slot"), slots.join("\u3000") || (target ? [target.repo, target.number].filter(Boolean).join("/") : "\u2014")), kv(t("fact.taskCount"), `${schedule.taskIds.length}`), kv(t("fact.usage"), usageText(schedule.usage) || "\u2014"), kv(t("fact.createdAt"), timeText(schedule.createdAt, t) || "\u2014")), owned.length > 0 ? /* @__PURE__ */ React.createElement("div", { className: ui_default.detailList }, owned.map((task) => /* @__PURE__ */ React.createElement(
+    TaskItem,
+    {
+      key: task.id,
+      task,
+      t,
+      ui,
+      busy,
+      variant: "dev",
+      selected: false,
+      onSelect: () => onPick?.(task)
+    }
+  ))) : null);
 }
 
 // src/client/panel/Slots.tsx

@@ -339,7 +339,7 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
           />
         )
         : pickedSchedule
-          ? <ScheduleDetail schedule={pickedSchedule} t={t} />
+          ? <ScheduleDetail schedule={pickedSchedule} t={t} tasks={tasks} ui={ui} busy={busy} onPick={pickTask} />
           : <Empty text={t('section.emptyDetail')} />,
     },
   ]
@@ -737,7 +737,18 @@ function actionsFor(
   ))
 }
 
-function ScheduleDetail({ schedule, t }: { schedule: ScheduleRow, t: Translate }) {
+function ScheduleDetail({ schedule, t, tasks, ui, busy, onPick }: {
+  schedule: ScheduleRow
+  t: Translate
+  tasks: TaskRow[]
+  ui?: UiKit
+  busy: boolean
+  onPick?: (task: TaskRow) => void
+}) {
+  // 调度里记的是任务 id；拿不到就退回 schedule.tasks 的轻量记录。
+  const owned = (schedule.taskIds ?? [])
+    .map((id) => tasks.find((task) => task.id === id && task.kind !== 'accept'))
+    .filter((task): task is TaskRow => task !== undefined && task !== null)
   const target = schedule.slots?.[0]
   const slots = (schedule.slots ?? [])
     .map((slot) => [slot.repo, slot.number].filter(Boolean).join('/'))
@@ -754,7 +765,26 @@ function ScheduleDetail({ schedule, t }: { schedule: ScheduleRow, t: Translate }
         {kv(t('fact.slot'), slots.join('　') || (target ? [target.repo, target.number].filter(Boolean).join('/') : '—'))}
         {kv(t('fact.taskCount'), `${schedule.taskIds.length}`)}
         {kv(t('fact.usage'), usageText(schedule.usage) || '—')}
+        {kv(t('fact.createdAt'), timeText(schedule.createdAt, t) || '—')}
       </div>
+      {owned.length > 0
+        ? (
+          <div className={css.detailList}>
+            {owned.map((task) => (
+              <TaskItem
+                key={task.id}
+                task={task}
+                t={t}
+                ui={ui}
+                busy={busy}
+                variant="dev"
+                selected={false}
+                onSelect={() => onPick?.(task)}
+              />
+            ))}
+          </div>
+        )
+        : null}
     </div>
   )
 }
