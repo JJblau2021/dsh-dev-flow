@@ -173,7 +173,7 @@ function Overview({ data, t, onOpenTask }: { data: Snapshot, t: Translate, onOpe
           </div>
         ))}
       </div>
-      <SplitGroup
+      <SplitGroup group="overview"
         panes={[
           {
             key: 'open',

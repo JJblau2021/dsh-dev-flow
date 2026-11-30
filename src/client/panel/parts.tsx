@@ -275,10 +275,33 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   expandKey?: string
   expandSignal?: number
 }) {
+  const keys = panes.map((pane) => pane.key).join('|')
+  // 页面级稳定键：分区临时增减（调度数据晚到、详情按需出现）不会换键、丢记录。
+  const groupKey = `group:${group ?? keys}`
+  // 首次渲染之前同步读一次布局：顺序/折叠/尺寸一次到位，避免“先按内容铺、再按记录铺”的双渲染。
+  const boot = useRef<{ order: number[], collapsed: boolean[], sizes: Record<string, number> | null, total?: number } | null>(null)
+  if (boot.current === null) {
+    const saved = readPaneLayout(groupKey)
+    const byKey = new Map(panes.map((pane, index) => [pane.key, index]))
+    const nextOrder: number[] = []
+    for (const key of saved?.order ?? []) {
+      const index = byKey.get(key)
+      if (index !== undefined && !nextOrder.includes(index)) nextOrder.push(index)
+    }
+    for (let index = 0; index < panes.length; index += 1) {
+      if (!nextOrder.includes(index)) nextOrder.push(index)
+    }
+    boot.current = {
+      order: nextOrder,
+      collapsed: panes.map((pane) => saved?.collapsed[pane.key] ?? pane.collapsed === true),
+      sizes: saved?.sizes ?? null,
+      ...(saved?.total === undefined ? {} : { total: saved.total }),
+    }
+  }
   const [sizes, setSizes] = useState<number[]>([])
   const [layoutTick, setLayoutTick] = useState(0)
-  const [collapsed, setCollapsed] = useState<boolean[]>(() => panes.map((pane) => pane.collapsed === true))
-  const [order, setOrder] = useState<number[]>(() => panes.map((_, index) => index))
+  const [collapsed, setCollapsed] = useState<boolean[]>(() => boot.current!.collapsed)
+  const [order, setOrder] = useState<number[]>(() => boot.current!.order)
   const bodies = useRef<(HTMLDivElement | null)[]>([])
   const panels = useRef<(HTMLElement | null)[]>([])
   const expanded = useRef<Record<number, number>>({})
@@ -288,10 +311,11 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   const [snapKey, setSnapKey] = useState<string | null>(null)
   // 首帧量高前不做高度动画：否则挂载/切页签回来时各块会从默认高度“滑”到目标位置。
   const [booted, setBooted] = useState(false)
+  // 标题左侧的调试读数：持久化高度 / 当前高度（px）。
+  const [heights, setHeights] = useState<number[]>([])
+  const [persisted, setPersisted] = useState<Record<string, number>>(() => boot.current?.sizes ?? {})
   const snapTimer = useRef<number | undefined>(undefined)
   const [moving, setMoving] = useState<{ index: number, at: number, x: number, y: number, lineTop: number, box: { left: number, top: number, width: number, height: number } } | null>(null)
-  const keys = panes.map((pane) => pane.key).join('|')
-  const groupKey = `group:${keys}`
   const orderRef = useRef(order)
   const sizesRef = useRef(sizes)
   const collapsedRef = useRef(collapsed)
@@ -308,43 +332,25 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     setLayoutTick((value) => value + 1)
   }, [panes.length])
 
-  // 恢复上次的顺序 / 高度比例 / 折叠状态；只恢复一次，之后以用户操作为准。
-  const restored = useRef<string | null>(null)
-  const pendingSizes = useRef<Record<string, number> | null>(null)
-  const pendingTotal = useRef<number | undefined>(undefined)
-  useEffect(() => {
-    if (restored.current === groupKey) return
-    restored.current = groupKey
-    const saved = readPaneLayout(groupKey)
-    if (!saved) return
-    const byKey = new Map(panes.map((pane, index) => [pane.key, index]))
-    const nextOrder: number[] = []
-    for (const key of saved.order) {
-      const index = byKey.get(key)
-      if (index !== undefined && !nextOrder.includes(index)) nextOrder.push(index)
-    }
-    for (let index = 0; index < panes.length; index += 1) {
-      if (!nextOrder.includes(index)) nextOrder.push(index)
-    }
-    setOrder(nextOrder)
-    setCollapsed(panes.map((pane) => saved.collapsed[pane.key] ?? pane.collapsed === true))
-    pendingSizes.current = saved.sizes
-    pendingTotal.current = saved.total
-    setLayoutTick((value) => value + 1)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groupKey])
+  // 恢复值常驻：容器高度变化（切页签回来、缩放、拖侧栏）时按新高度重新等比铺，
+  // 只有用户亲手拖过分隔条或折叠过，才放弃它。
+  const restoredRef = useRef<Record<string, number> | null>(boot.current.sizes)
+  const restoredTotalRef = useRef<number | undefined>(boot.current.total)
+  const touchedRef = useRef(false)
 
   // 从真实 DOM 上读高度：state 里的 sizes 可能还没提交（异步），
   // 展开/收起、拖动结束、换序结束之后要记住的是「此刻看起来的高度」。
-  const readHeights = () => panes.map((_, index) => {
+  const readHeights = () => readHeightsNow()
+  const readHeightsNow = () => panes.map((_, index) => {
     const node = panels.current[index]
     return node === undefined || node === null ? 0 : node.getBoundingClientRect().height
   })
 
   const persist = () => {
     const heights = readHeights()
+    // 分母必须与 sizes 里的值同口径：折叠块按标题行高计入。
     const total = heights.reduce((sum, value, index) => (
-      collapsedRef.current[index] === true ? sum : sum + value
+      collapsedRef.current[index] === true ? sum + HEAD : sum + value
     ), 0)
     const layout = {
       order: orderRef.current.map((index) => panes[index].key),
@@ -361,6 +367,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     })
     layout.total = Math.round(total)
     writePaneLayout(groupKey, layout)
+    setPersisted({ ...layout.sizes })
   }
 
   // 任何会改变高度/顺序/折叠状态的操作结束后，都重新记录一次。
@@ -383,6 +390,9 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     // 等一帧再量：字体与图标就位后 scrollHeight 才稳定，避免首帧算出偏小的高度
     const frame = requestAnimationFrame(() => {
       avail.current = host.clientHeight
+      setHeights(readHeightsNow())
+      // 容器还没量到（刚挂载/页签隐藏）：先不铺，否则会把所有块夹到最小值并当成用户布局。
+      if (avail.current <= 0) return
       const content = panes.map((_, index) => {
         if (collapsed[index]) return HEAD
         // 用子节点高度求和，而不是 scrollHeight：空态会撑满可用高度（flex 居中），
@@ -395,11 +405,9 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
         return Math.max(HEAD + 20, raw > HEAD + 76 ? Math.ceil(raw / 38) * 38 : raw)
       })
       // 有持久化比例就按比例铺，并夹到可用高度内；否则按内容量。
-      const saved = pendingSizes.current
+      const saved = touchedRef.current ? null : restoredRef.current
       if (saved) {
-        const savedTotal = pendingTotal.current
-        pendingSizes.current = null
-        pendingTotal.current = undefined
+        const savedTotal = restoredTotalRef.current
         // 兼容旧记录（比例 0~1）与新记录（像素）：总和明显小于可用高度时按比例解释。
         const rawSum = panes.reduce((sum, pane) => sum + (saved[pane.key] ?? 0), 0)
         const looksLikeRatio = savedTotal === undefined && rawSum > 0 && rawSum <= 1.5
@@ -534,6 +542,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
       }
       return next
     })
+    touchedRef.current = true
     setCollapsed((prev) => prev.map((value, at) => (at === index ? !value : value)))
     persistSoon()
   }
@@ -578,6 +587,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     }
     if (anchor < 0 || anchor === bottom) return
     const startY = event.clientY
+    touchedRef.current = true
     // 用「下方那一块」的索引标记正在拖的分隔条：它唯一，不会让相邻的条一起亮。
     setResizing(bottom)
     top = anchor
@@ -805,6 +815,11 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
               aria-expanded={!isCollapsed}
               onPointerDown={(event) => beginMove(index, event)}
             >
+              <span className={css.panelDebug} title="持久化高度 / 当前高度">
+                {(persisted[pane.key] === undefined ? '—' : Math.round(persisted[pane.key]))}
+                {' / '}
+                {(heights[index] === undefined || heights[index] <= 0 ? '—' : Math.round(heights[index]))}
+              </span>
               <span className={css.panelTitle}>{pane.title}</span>
               {pane.count === undefined ? null : <span className={css.panelCount}>{pane.count}</span>}
               <span className={css.panelTail}>

@@ -1424,3 +1424,13 @@
   color: var(--dsw-alias-label-tertiary);
   font-variant-numeric: tabular-nums;
 }
+
+.panelDebug {
+  flex: none;
+  margin-right: 6px;
+  font-family: var(--dsw-alias-font-family-mono, monospace);
+  font-size: 10px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--dsw-alias-label-caption);
+}
