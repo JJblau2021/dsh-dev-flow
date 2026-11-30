@@ -2323,6 +2323,10 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     window.setTimeout(persist, 240);
   };
   (0, import_react2.useEffect)(() => {
+    const timer = window.setTimeout(persist, 260);
+    return () => window.clearTimeout(timer);
+  }, [collapsed]);
+  (0, import_react2.useEffect)(() => {
     if (expandSignal === void 0 || expandSignal === 0 || expandKey === void 0) return;
     const index = panes.findIndex((pane) => pane.key === expandKey);
     if (index < 0 || collapsed[index] !== true) return;

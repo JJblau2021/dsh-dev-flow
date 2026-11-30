@@ -506,6 +506,14 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     window.setTimeout(persist, 240)
   }
 
+  // 折叠状态一变（不论从哪条路径：标题、箭头、外部展开），等过渡结束再重存一次。
+  // toggle 里的定时器只覆盖“点箭头”这一条路径，这里兜住其余入口。
+  useEffect(() => {
+    const timer = window.setTimeout(persist, 260)
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [collapsed])
+
   // 外部要求展开某块（点任务打开详情）：只有它当前是收起时才动，已经展开就什么都不做。
   useEffect(() => {
     if (expandSignal === undefined || expandSignal === 0 || expandKey === undefined) return
