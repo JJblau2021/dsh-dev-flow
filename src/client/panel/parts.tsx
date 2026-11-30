@@ -488,6 +488,14 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
         if (target !== undefined) next[target] += freed
         return next
       }
+      // 展开后如果它是**唯一展开的分区**，直接把剩余高度全给它，不留空白。
+      const othersOpen = order.filter((at) => at !== index && collapsed[at] !== true)
+      if (othersOpen.length === 0 && avail.current > 0) {
+        const used = order.reduce((sum, at) => sum + (at === index ? 0 : HEAD), 0)
+        next[index] = Math.max(HEAD + MIN_BODY, avail.current - used)
+        expanded.current[index] = next[index]
+        return next
+      }
       let need = (expanded.current[index] ?? HEAD + 140) - HEAD
       next[index] = HEAD
       const spare = Math.max(0, avail.current - prev.reduce((sum, value) => sum + value, 0))

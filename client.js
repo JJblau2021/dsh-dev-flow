@@ -2305,6 +2305,13 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
         if (target !== void 0) next[target] += freed;
         return next;
       }
+      const othersOpen = order.filter((at) => at !== index && collapsed[at] !== true);
+      if (othersOpen.length === 0 && avail.current > 0) {
+        const used = order.reduce((sum, at) => sum + (at === index ? 0 : HEAD), 0);
+        next[index] = Math.max(HEAD + MIN_BODY, avail.current - used);
+        expanded.current[index] = next[index];
+        return next;
+      }
       let need = (expanded.current[index] ?? HEAD + 140) - HEAD;
       next[index] = HEAD;
       const spare = Math.max(0, avail.current - prev.reduce((sum, value) => sum + value, 0));
