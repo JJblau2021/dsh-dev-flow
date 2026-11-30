@@ -767,10 +767,40 @@
 }
 
 .progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 12px;
   line-height: 18px;
   color: var(--dsw-alias-label-secondary);
   font-variant-numeric: tabular-nums;
+}
+
+/* 验收进度条：未完成用琥珀、全部通过转绿；条宽固定，数字紧随其后。 */
+.bar {
+  position: relative;
+  width: 40px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--dsw-alias-border-l2);
+  overflow: hidden;
+}
+.barFill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--dsw-alias-state-warn-primary);
+  transition: width 180ms ease-out;
+}
+.bar[data-done='true'] .barFill {
+  background: var(--dsw-alias-state-success-primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .barFill { transition: none; }
+}
+.progressText {
+  min-width: 26px;
+  text-align: right;
 }
 
 .detail {

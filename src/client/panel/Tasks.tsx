@@ -438,7 +438,14 @@ function AcceptRow({
       icon={<IconAcceptTask />}
       title={batch.title}
       titleAttr={batch.title}
-      trail={<span className={css.progress}>{`${passed}/${total}`}</span>}
+      trail={(
+        <span className={css.progress}>
+          <span className={css.bar} data-done={total > 0 && passed >= total ? 'true' : undefined}>
+            <span className={css.barFill} style={{ width: `${total > 0 ? Math.round((passed / total) * 100) : 0}%` }} />
+          </span>
+          <span className={css.progressText}>{`${passed}/${total}`}</span>
+        </span>
+      )}
       selected={selected}
       onClick={onSelect}
       card={<AcceptCard batch={batch} contained={contained} t={t} />}
