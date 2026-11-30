@@ -2330,6 +2330,10 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
   (0, import_react2.useEffect)(() => {
     const timer = window.setTimeout(persist, 260);
     return () => window.clearTimeout(timer);
+  }, [sizes]);
+  (0, import_react2.useEffect)(() => {
+    const timer = window.setTimeout(persist, 260);
+    return () => window.clearTimeout(timer);
   }, [collapsed]);
   (0, import_react2.useEffect)(() => {
     if (expandSignal === void 0 || expandSignal === 0 || expandKey === void 0) return;
