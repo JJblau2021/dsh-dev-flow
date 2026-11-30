@@ -3046,7 +3046,7 @@ function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }) {
         tone: deleting ? "danger" : "primary",
         onClick: confirmBatch
       }
-    )) : /* @__PURE__ */ React.createElement(React.Fragment, null, at === "dev" ? /* @__PURE__ */ React.createElement(IconAction, { ui, label: t("action.accept"), icon: /* @__PURE__ */ React.createElement(IconBadgeCheck, null), onClick: () => startMode("accept", "dev") }) : null, /* @__PURE__ */ React.createElement(IconAction, { ui, label: t("action.batchDelete"), icon: /* @__PURE__ */ React.createElement(IconTrash, null), tone: "danger", onClick: () => startMode("delete", at) })));
+    )) : /* @__PURE__ */ React.createElement(React.Fragment, null, at === "dev" ? /* @__PURE__ */ React.createElement(IconAction, { ui, label: t("action.accept"), icon: /* @__PURE__ */ React.createElement(IconBadgeCheck, null), onClick: () => startMode("accept", "dev") }) : null, /* @__PURE__ */ React.createElement(IconAction, { ui, label: t("action.batchDelete"), icon: /* @__PURE__ */ React.createElement(IconTrash, null), onClick: () => startMode("delete", at) })));
   };
   const panes = [
     {

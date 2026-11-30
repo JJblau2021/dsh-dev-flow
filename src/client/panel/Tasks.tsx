@@ -197,7 +197,8 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
               {at === 'dev'
                 ? <IconAction ui={ui} label={t('action.accept')} icon={<IconBadgeCheck />} onClick={() => startMode('accept', 'dev')} />
                 : null}
-              <IconAction ui={ui} label={t('action.batchDelete')} icon={<IconTrash />} tone="danger" onClick={() => startMode('delete', at)} />
+              {/* 进入批量删除模式只是「选择」，不直接删；红色留给真正执行删除的那颗 */}
+              <IconAction ui={ui} label={t('action.batchDelete')} icon={<IconTrash />} onClick={() => startMode('delete', at)} />
             </>
           )}
       </>
