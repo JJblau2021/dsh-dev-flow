@@ -2179,7 +2179,9 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     panes.forEach((pane, index) => {
       const shut = collapsedRef.current[index] === true;
       layout.collapsed[pane.key] = shut;
-      const height = Math.round(heights2[index]);
+      const node = panels.current[index];
+      const measured = node === void 0 || node === null ? 0 : node.getBoundingClientRect().height;
+      const height = Math.round(measured > 0 ? measured : heights2[index] ?? 0);
       if (height > 0) {
         layout.sizes[pane.key] = height;
         total += height;
@@ -2207,9 +2209,9 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
       });
       const saved = pendingSizes.current;
       if (saved) {
+        const storedTotal = pendingTotal.current;
         pendingSizes.current = null;
         pendingTotal.current = void 0;
-        const storedTotal = pendingTotal.current;
         const pixelTotal = panes.reduce((sum, pane) => sum + (saved[pane.key] ?? 0), 0);
         const base = storedTotal !== void 0 && storedTotal > 0 ? storedTotal : pixelTotal;
         const factor = base > 0 ? avail.current / base : 1;
@@ -2296,7 +2298,11 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
       const next = [...prev];
       if (closing) {
         expanded.current[index] = prev[index];
+        const freed = Math.max(0, prev[index] - HEAD);
         next[index] = HEAD;
+        const open = order.filter((at) => at !== index && collapsed[at] !== true);
+        const target = open[open.length - 1];
+        if (target !== void 0) next[target] += freed;
         return next;
       }
       let need = (expanded.current[index] ?? HEAD + 140) - HEAD;

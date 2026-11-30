@@ -350,7 +350,10 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     panes.forEach((pane, index) => {
       const shut = collapsedRef.current[index] === true
       layout.collapsed[pane.key] = shut
-      const height = Math.round(heights[index])
+      // 现场量 DOM：heights 状态只反映上一次量高，收起/展开后可能还是旧值。
+      const node = panels.current[index]
+      const measured = node === undefined || node === null ? 0 : node.getBoundingClientRect().height
+      const height = Math.round(measured > 0 ? measured : heights[index] ?? 0)
       if (height > 0) {
         layout.sizes[pane.key] = height
         total += height
@@ -382,9 +385,9 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
       // 有持久化比例就按比例铺，并夹到可用高度内；否则按内容量。
       const saved = pendingSizes.current
       if (saved) {
+        const storedTotal = pendingTotal.current
         pendingSizes.current = null
         pendingTotal.current = undefined
-        const storedTotal = pendingTotal.current
         const pixelTotal = panes.reduce((sum, pane) => sum + (saved[pane.key] ?? 0), 0)
         const base = storedTotal !== undefined && storedTotal > 0 ? storedTotal : pixelTotal
         const factor = base > 0 ? avail.current / base : 1
@@ -476,7 +479,12 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
       const next = [...prev]
       if (closing) {
         expanded.current[index] = prev[index]
+        const freed = Math.max(0, prev[index] - HEAD)
         next[index] = HEAD
+        // 收起的空间交给「最下方一个展开的分区」，避免下方留出空白。
+        const open = order.filter((at) => at !== index && collapsed[at] !== true)
+        const target = open[open.length - 1]
+        if (target !== undefined) next[target] += freed
         return next
       }
       let need = (expanded.current[index] ?? HEAD + 140) - HEAD
