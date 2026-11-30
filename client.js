@@ -2543,11 +2543,11 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
           "aria-expanded": !isCollapsed,
           onPointerDown: (event) => beginMove(index, event)
         },
-        /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelDebug, title: "\u5F53\u524D\u5B9E\u6D4B\u9AD8\u5EA6 / \u6301\u4E45\u5316\u8BB0\u5F55\u9AD8\u5EA6" }, /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelDebugLabel }, "\u5F53\u524D"), heights[index] === void 0 || heights[index] <= 0 ? "\u2014" : Math.round(heights[index]), /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelDebugSep }, "/"), /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelDebugLabel }, "\u8BB0\u5F55"), (() => {
+        /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelDebug, title: "\u6301\u4E45\u5316\u8BB0\u5F55\u9AD8\u5EA6 / \u5F53\u524D\u5B9E\u6D4B\u9AD8\u5EA6" }, /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelDebugLabel }, "\u8BB0\u5F55"), (() => {
           const raw = persisted[pane.key];
           if (raw === void 0) return "\u2014";
           return Math.round(raw < 1 ? raw * availNow : raw);
-        })()),
+        })(), /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelDebugSep }, "/"), /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelDebugLabel }, "\u5F53\u524D"), heights[index] === void 0 || heights[index] <= 0 ? "\u2014" : Math.round(heights[index])),
         /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelTitle }, pane.title),
         pane.count === void 0 ? null : /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelCount }, pane.count),
         /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelTail }, pane.actions, /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelChev }, Chevron()))

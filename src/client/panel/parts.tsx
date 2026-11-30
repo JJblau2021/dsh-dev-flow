@@ -760,10 +760,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
               aria-expanded={!isCollapsed}
               onPointerDown={(event) => beginMove(index, event)}
             >
-              <span className={css.panelDebug} title="当前实测高度 / 持久化记录高度">
-                <span className={css.panelDebugLabel}>当前</span>
-                {heights[index] === undefined || heights[index] <= 0 ? '—' : Math.round(heights[index])}
-                <span className={css.panelDebugSep}>/</span>
+              <span className={css.panelDebug} title="持久化记录高度 / 当前实测高度">
                 <span className={css.panelDebugLabel}>记录</span>
                 {(() => {
                   const raw = persisted[pane.key]
@@ -771,6 +768,9 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
                   // v2 记录已是像素；更早的比例记录会被 store 直接丢弃，这里只兜底 <1 的脏值。
                   return Math.round(raw < 1 ? raw * availNow : raw)
                 })()}
+                <span className={css.panelDebugSep}>/</span>
+                <span className={css.panelDebugLabel}>当前</span>
+                {heights[index] === undefined || heights[index] <= 0 ? '—' : Math.round(heights[index])}
               </span>
               <span className={css.panelTitle}>{pane.title}</span>
               {pane.count === undefined ? null : <span className={css.panelCount}>{pane.count}</span>}
