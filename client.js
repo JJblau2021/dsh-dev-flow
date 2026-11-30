@@ -2656,32 +2656,58 @@ function notify(text, tone = "error") {
   const message = { id: ++toastSeq, text, tone };
   for (const push of toastSubscribers) push(message);
 }
+var TOAST_LIFETIME = 2600;
+var TOAST_EXIT = 180;
+var TOAST_STACK = 3;
 function Toaster() {
-  const [toast, setToast] = (0, import_react2.useState)(null);
-  const [closing, setClosing] = (0, import_react2.useState)(false);
+  const [items, setItems] = (0, import_react2.useState)([]);
+  const itemsRef = (0, import_react2.useRef)([]);
+  const timers = (0, import_react2.useRef)(/* @__PURE__ */ new Map());
   (0, import_react2.useEffect)(() => {
-    let hide = 0;
-    let drop = 0;
+    const sync = (next) => {
+      itemsRef.current = next;
+      setItems(next);
+    };
+    const clear = (id) => {
+      const handles = timers.current.get(id) ?? [];
+      for (const handle of handles) window.clearTimeout(handle);
+      timers.current.delete(id);
+    };
+    const schedule = (id) => {
+      clear(id);
+      const hide = window.setTimeout(() => {
+        sync(itemsRef.current.map((item) => item.id === id ? { ...item, closing: true } : item));
+        const drop = window.setTimeout(() => {
+          sync(itemsRef.current.filter((item) => item.id !== id));
+          timers.current.delete(id);
+        }, TOAST_EXIT);
+        timers.current.set(id, [drop]);
+      }, TOAST_LIFETIME);
+      timers.current.set(id, [hide]);
+    };
     const push = (message) => {
-      window.clearTimeout(hide);
-      window.clearTimeout(drop);
-      setClosing(false);
-      setToast(message);
-      hide = window.setTimeout(() => setClosing(true), 2600);
-      drop = window.setTimeout(() => {
-        setToast(null);
-        setClosing(false);
-      }, 2820);
+      const same = itemsRef.current.find((item) => item.text === message.text && item.tone === message.tone);
+      if (same) {
+        schedule(same.id);
+        sync(itemsRef.current.map((item) => item.id === same.id ? { ...item, closing: false } : item));
+        return;
+      }
+      const next = [...itemsRef.current, { ...message, closing: false }];
+      while (next.length > TOAST_STACK) {
+        const oldest = next.shift();
+        if (oldest) clear(oldest.id);
+      }
+      sync(next);
+      schedule(message.id);
     };
     toastSubscribers.add(push);
     return () => {
       toastSubscribers.delete(push);
-      window.clearTimeout(hide);
-      window.clearTimeout(drop);
+      for (const id of [...timers.current.keys()]) clear(id);
     };
   }, []);
-  if (toast === null) return null;
-  return /* @__PURE__ */ React2.createElement("div", { className: ui_default.toasts }, /* @__PURE__ */ React2.createElement("div", { className: ui_default.toast, "data-tone": toast.tone, "data-closing": closing ? "true" : void 0, role: "status" }, /* @__PURE__ */ React2.createElement("span", { className: ui_default.toastIcon }, toast.tone === "error" ? /* @__PURE__ */ React2.createElement(IconCircleX, null) : toast.tone === "success" ? /* @__PURE__ */ React2.createElement(IconCircleCheck, null) : /* @__PURE__ */ React2.createElement("span", { className: ui_default.toastDot })), /* @__PURE__ */ React2.createElement("span", { className: ui_default.toastText }, toast.text)));
+  if (items.length === 0) return null;
+  return /* @__PURE__ */ React2.createElement("div", { className: ui_default.toasts }, items.map((item) => /* @__PURE__ */ React2.createElement("div", { key: item.id, className: ui_default.toast, "data-tone": item.tone, "data-closing": item.closing ? "true" : void 0, role: "status" }, /* @__PURE__ */ React2.createElement("span", { className: ui_default.toastIcon }, item.tone === "error" ? /* @__PURE__ */ React2.createElement(IconCircleX, null) : item.tone === "success" ? /* @__PURE__ */ React2.createElement(IconCircleCheck, null) : /* @__PURE__ */ React2.createElement("span", { className: ui_default.toastDot })), /* @__PURE__ */ React2.createElement("span", { className: ui_default.toastText }, item.text))));
 }
 function Empty({ icon, text }) {
   return /* @__PURE__ */ React2.createElement("div", { className: ui_default.empty }, /* @__PURE__ */ React2.createElement("span", { className: ui_default.emptyIcon }, icon ?? IconTray()), /* @__PURE__ */ React2.createElement("span", null, text));

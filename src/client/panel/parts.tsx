@@ -923,36 +923,75 @@ export function notify(text: string, tone: ToastTone = 'error') {
 }
 
 /** 挂一次即可；不占布局，固定在面板右上角。 */
+const TOAST_LIFETIME = 2600
+const TOAST_EXIT = 180
+const TOAST_STACK = 3
+
+interface ToastItem extends ToastMessage { closing: boolean }
+
 export function Toaster() {
-  const [toast, setToast] = useState<ToastMessage | null>(null)
-  const [closing, setClosing] = useState(false)
+  const [items, setItems] = useState<ToastItem[]>([])
+  const itemsRef = useRef<ToastItem[]>([])
+  const timers = useRef(new Map<number, number[]>())
+
   useEffect(() => {
-    let hide = 0
-    let drop = 0
-    const push = (message: ToastMessage) => {
-      window.clearTimeout(hide)
-      window.clearTimeout(drop)
-      setClosing(false)
-      setToast(message)
-      hide = window.setTimeout(() => setClosing(true), 2600)
-      drop = window.setTimeout(() => { setToast(null); setClosing(false) }, 2820)
+    const sync = (next: ToastItem[]) => {
+      itemsRef.current = next
+      setItems(next)
     }
+    const clear = (id: number) => {
+      const handles = timers.current.get(id) ?? []
+      for (const handle of handles) window.clearTimeout(handle)
+      timers.current.delete(id)
+    }
+    const schedule = (id: number) => {
+      clear(id)
+      const hide = window.setTimeout(() => {
+        sync(itemsRef.current.map((item) => (item.id === id ? { ...item, closing: true } : item)))
+        const drop = window.setTimeout(() => {
+          sync(itemsRef.current.filter((item) => item.id !== id))
+          timers.current.delete(id)
+        }, TOAST_EXIT)
+        timers.current.set(id, [drop])
+      }, TOAST_LIFETIME)
+      timers.current.set(id, [hide])
+    }
+
+    const push = (message: ToastMessage) => {
+      // 同一条（同文案同语气）已经在屏幕上：不新增、只把它的倒计时重新开始。
+      const same = itemsRef.current.find((item) => item.text === message.text && item.tone === message.tone)
+      if (same) {
+        schedule(same.id)
+        sync(itemsRef.current.map((item) => (item.id === same.id ? { ...item, closing: false } : item)))
+        return
+      }
+      const next = [...itemsRef.current, { ...message, closing: false }]
+      while (next.length > TOAST_STACK) {
+        const oldest = next.shift()
+        if (oldest) clear(oldest.id)
+      }
+      sync(next)
+      schedule(message.id)
+    }
+
     toastSubscribers.add(push)
     return () => {
       toastSubscribers.delete(push)
-      window.clearTimeout(hide)
-      window.clearTimeout(drop)
+      for (const id of [...timers.current.keys()]) clear(id)
     }
   }, [])
-  if (toast === null) return null
+
+  if (items.length === 0) return null
   return (
     <div className={css.toasts}>
-      <div className={css.toast} data-tone={toast.tone} data-closing={closing ? 'true' : undefined} role="status">
-        <span className={css.toastIcon}>
-          {toast.tone === 'error' ? <IconCircleX /> : toast.tone === 'success' ? <IconCircleCheck /> : <span className={css.toastDot} />}
-        </span>
-        <span className={css.toastText}>{toast.text}</span>
-      </div>
+      {items.map((item) => (
+        <div key={item.id} className={css.toast} data-tone={item.tone} data-closing={item.closing ? 'true' : undefined} role="status">
+          <span className={css.toastIcon}>
+            {item.tone === 'error' ? <IconCircleX /> : item.tone === 'success' ? <IconCircleCheck /> : <span className={css.toastDot} />}
+          </span>
+          <span className={css.toastText}>{item.text}</span>
+        </div>
+      ))}
     </div>
   )
 }
