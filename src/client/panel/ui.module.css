@@ -1185,20 +1185,21 @@
 }
 
 @media (hover: hover) {
-  .item:hover .trailStatus {
+  /* 只有「确实有操作可用」时才把状态换成操作键；批量选择模式下 actions 为空，状态保持可见 */
+  .item:hover .trailSwap:has(.trailActions:not(:empty)) .trailStatus {
     display: none;
   }
 
-  .item:hover .trailActions {
+  .item:hover .trailActions:not(:empty) {
     display: flex;
   }
 }
 
-.item:focus-within .trailStatus {
+.item:focus-within .trailSwap:has(.trailActions:not(:empty)) .trailStatus {
   display: none;
 }
 
-.item:focus-within .trailActions {
+.item:focus-within .trailActions:not(:empty) {
   display: flex;
 }
 
