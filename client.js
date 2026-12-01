@@ -3887,14 +3887,13 @@ function State({ status }) {
   const tone = toneOf(status);
   return /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.state }, /* @__PURE__ */ React3.createElement("span", { className: `${tool_card_default.lamp} ${LAMP[tone] ?? tool_card_default.lampIdle}`, "aria-hidden": "true" }), /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.stateText }, STATUS_LABEL[status] ?? status));
 }
-function DocIcon() {
-  return /* @__PURE__ */ React3.createElement("svg", { viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: "1", strokeLinecap: "round", strokeLinejoin: "round" }, /* @__PURE__ */ React3.createElement("path", { d: "M5.1 3.4h4.1l3.1 3.1v6.1a1.2 1.2 0 0 1-1.2 1.2H5.1a1.2 1.2 0 0 1-1.2-1.2V4.6a1.2 1.2 0 0 1 1.2-1.2Z" }));
-}
 function ToolCard(props) {
   const args = readArgs(props);
   const action = typeof args.action === "string" ? args.action : "";
   const phase = typeof props.phase === "string" ? props.phase : "";
   const running = phase === "preparing" || phase === "start";
+  const isAccept = action.startsWith("accept") || action === "judge";
+  const KindIcon = isAccept ? IconAcceptTask : IconDevTask;
   const lines = readResult(props).split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
   const headline = lines[0] ?? "";
   const parts = headline.replace(/^[^：:]*[：:]\s*/u, "").split(/\s·\s/u);
@@ -3909,7 +3908,7 @@ function ToolCard(props) {
     const items = body.split(/\s·\s/u);
     return { title: items[0] ?? "", status: items.length > 1 ? items[items.length - 1] : "" };
   });
-  return /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.card, "data-phase": phase }, /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.head }, /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.icon, "aria-hidden": "true" }, /* @__PURE__ */ React3.createElement(DocIcon, null)), /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.title }, title), running ? /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.running }, "\u8FDB\u884C\u4E2D") : null, /* @__PURE__ */ React3.createElement(State, { status })), fields.length > 0 ? /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.kvGrid }, fields.map((field, index) => /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.kvRow, key: `${field.label}-${index}` }, /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.kvLabel }, field.label), /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.kvValue }, field.value)))) : null, children.length > 0 ? /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.children }, children.map((child, index) => /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.child, key: `${child.title}-${index}` }, /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.childIcon, "aria-hidden": "true" }, /* @__PURE__ */ React3.createElement(DocIcon, null)), /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.childTitle }, child.title), /* @__PURE__ */ React3.createElement(State, { status: child.status })))) : null);
+  return /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.card, "data-phase": phase }, /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.head }, /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.icon, "aria-hidden": "true" }, /* @__PURE__ */ React3.createElement(KindIcon, null)), /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.title }, title), running ? /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.running }, "\u8FDB\u884C\u4E2D") : null, /* @__PURE__ */ React3.createElement(State, { status })), fields.length > 0 ? /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.kvGrid }, fields.map((field, index) => /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.kvRow, key: `${field.label}-${index}` }, /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.kvLabel }, field.label), /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.kvValue }, field.value)))) : null, children.length > 0 ? /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.children }, children.map((child, index) => /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.child, key: `${child.title}-${index}` }, /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.childIcon, "aria-hidden": "true" }, /* @__PURE__ */ React3.createElement(IconDevTask, null)), /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.childTitle }, child.title), /* @__PURE__ */ React3.createElement(State, { status: child.status })))) : null);
 }
 
 // src/client/plugin.tsx

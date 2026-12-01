@@ -5,6 +5,7 @@
 import * as React from 'react'
 import css from './tool-card.module.css'
 import { toneOf } from './panel/status'
+import { IconAcceptTask, IconDevTask } from './panel/parts'
 
 type AnyProps = Record<string, unknown>
 
@@ -80,19 +81,14 @@ function State({ status }: { status: string }) {
   )
 }
 
-function DocIcon() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M5.1 3.4h4.1l3.1 3.1v6.1a1.2 1.2 0 0 1-1.2 1.2H5.1a1.2 1.2 0 0 1-1.2-1.2V4.6a1.2 1.2 0 0 1 1.2-1.2Z" />
-    </svg>
-  )
-}
-
 export function ToolCard(props: AnyProps) {
   const args = readArgs(props)
   const action = typeof args.action === 'string' ? args.action : ''
   const phase = typeof props.phase === 'string' ? props.phase : ''
   const running = phase === 'preparing' || phase === 'start'
+  // 图标要和面板一致：开发任务用 file-code、验收批次用 search-code。
+  const isAccept = action.startsWith('accept') || action === 'judge'
+  const KindIcon = isAccept ? IconAcceptTask : IconDevTask
 
   const lines = readResult(props).split('\n').map((line) => line.trim()).filter((line) => line.length > 0)
   const headline = lines[0] ?? ''
@@ -118,7 +114,7 @@ export function ToolCard(props: AnyProps) {
   return (
     <div className={css.card} data-phase={phase}>
       <div className={css.head}>
-        <span className={css.icon} aria-hidden="true"><DocIcon /></span>
+        <span className={css.icon} aria-hidden="true"><KindIcon /></span>
         <span className={css.title}>{title}</span>
         {running ? <span className={css.running}>进行中</span> : null}
         <State status={status} />
@@ -140,7 +136,7 @@ export function ToolCard(props: AnyProps) {
           <div className={css.children}>
             {children.map((child, index) => (
               <div className={css.child} key={`${child.title}-${index}`}>
-                <span className={css.childIcon} aria-hidden="true"><DocIcon /></span>
+                <span className={css.childIcon} aria-hidden="true"><IconDevTask /></span>
                 <span className={css.childTitle}>{child.title}</span>
                 <State status={child.status} />
               </div>
