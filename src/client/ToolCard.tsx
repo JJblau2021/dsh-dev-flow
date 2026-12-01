@@ -94,6 +94,8 @@ export function ToolCard(props: AnyProps) {
 }
 
 function ToolCardBody(props: AnyProps) {
+  // eslint-disable-next-line no-console
+  console.info('[dev-flow] card body rendered, toolName=', JSON.stringify((props as { toolName?: unknown }).toolName), 'phase=', String((props as { phase?: unknown }).phase))
   const args = readArgs(props)
   const action = typeof args.action === 'string'
     ? args.action

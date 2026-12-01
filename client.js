@@ -3893,6 +3893,7 @@ function ToolCard(props) {
   }
 }
 function ToolCardBody(props) {
+  console.info("[dev-flow] card body rendered, toolName=", JSON.stringify(props.toolName), "phase=", String(props.phase));
   const args = readArgs(props);
   const action = typeof args.action === "string" ? args.action : (() => {
     const raw = props.block?.call?.argsRaw;
@@ -4048,12 +4049,14 @@ function apply(ctx) {
   }, WorkflowSwitch)), "dev-flow: switch");
   ctx.effect(() => {
     const dispose = ctx.slots.inject("tool.call.toolview", () => {
-      const unregister = ctx.slots.register({
-        name: "tool.call.toolview",
-        key: "dev_flow"
-      }, ToolCard);
-      console.info("[dev-flow] tool.call.toolview registered for dev_flow (v0.1.2)");
-      return unregister;
+      const unregisters = ["dev_flow", ""].map((key) => {
+        const unregister = ctx.slots.register({ name: "tool.call.toolview", key }, ToolCard);
+        console.info(`[dev-flow] tool.call.toolview registered key="${key}" (v0.1.3)`);
+        return unregister;
+      });
+      return () => {
+        for (const unregister of unregisters) unregister();
+      };
     });
     return () => {
       try {

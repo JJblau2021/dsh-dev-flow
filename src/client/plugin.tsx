@@ -147,13 +147,15 @@ export function apply(ctx: ClientContext) {
   // 一旦 key 写错或注册被拒，界面会静默退回通用行，很难看出来）。
   ctx.effect(() => {
     const dispose = ctx.slots.inject('tool.call.toolview', () => {
-      const unregister = ctx.slots.register({
-        name: 'tool.call.toolview',
-        key: 'dev_flow',
-      }, ToolCard)
-      // eslint-disable-next-line no-console
-      console.info('[dev-flow] tool.call.toolview registered for dev_flow (v0.1.2)')
-      return unregister
+      // 结果阶段的节点用 `call.name` 派发；自定义工具在部分事件里这个名字是空的，
+      // 于是同一个视图同时占住 `dev_flow` 与空 key 两个座位（空 key 不会误伤内置工具）。
+      const unregisters = ['dev_flow', ''].map((key) => {
+        const unregister = ctx.slots.register({ name: 'tool.call.toolview', key }, ToolCard)
+        // eslint-disable-next-line no-console
+        console.info(`[dev-flow] tool.call.toolview registered key="${key}" (v0.1.3)`)
+        return unregister
+      })
+      return () => { for (const unregister of unregisters) unregister() }
     })
     return () => {
       try { dispose() } finally {
