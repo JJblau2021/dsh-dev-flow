@@ -97,8 +97,14 @@ export function findUsageTarget(state, session) {
 
 /**
  * A dev subagent runs with the workspace directory as its session cwd, so its
- * model usage cannot be matched by slot path. When exactly one task under the
- * parent lead is waiting for its first event, that task owns the session.
+ * model usage cannot be matched by slot path. The first event of each child
+ * session therefore has to claim one unbound task; later events match by
+ * `agentSessionId`.
+ *
+ * Parallel dispatch means several tasks can be unbound at once. DSH starts the
+ * subagents in dispatch order, so the oldest unbound task under the same lead
+ * claims the first child session that shows up (FIFO). Ordering by createdAt
+ * instead of updatedAt keeps the queue stable while tasks keep updating.
  */
 export function inferActiveTask(state, session) {
   const parent = session?.parentSession;
@@ -107,10 +113,13 @@ export function inferActiveTask(state, session) {
   // a running development task.
   const unbound = Object.values(state.batches ?? {}).some((batch) => batch.agentStatus === 'running' && !batch.childSessionId);
   if (unbound) return null;
-  const running = Object.values(state.tasks).filter((task) => task.agentStatus === 'running' && !task.agentSessionId);
-  if (running.length !== 1) return null;
-  const task = running[0];
-  const schedule = task.scheduleId ? state.schedules?.[task.scheduleId] : undefined;
-  if (schedule !== undefined && schedule.sessionId !== parent) return null;
-  return { taskId: task.id };
+  const running = Object.values(state.tasks)
+    .filter((task) => task.agentStatus === 'running' && !task.agentSessionId)
+    .filter((task) => {
+      const schedule = task.scheduleId ? state.schedules?.[task.scheduleId] : undefined;
+      return schedule === undefined || schedule.sessionId === parent;
+    })
+    .sort((left, right) => String(left.createdAt ?? '').localeCompare(String(right.createdAt ?? '')));
+  if (running.length === 0) return null;
+  return { taskId: running[0].id };
 }

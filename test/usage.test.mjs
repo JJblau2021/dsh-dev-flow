@@ -51,7 +51,8 @@ test('a lone running task owns its dev subagent usage', () => {
     schedules: { 'sched-1': { id: 'sched-1', sessionId: 'lead-1' } },
   };
   assert.deepEqual(inferActiveTask({ ...state, tasks: { login: state.tasks.login } }, { parentSession: 'lead-1' }), { taskId: 'login' });
-  assert.equal(inferActiveTask(state, { parentSession: 'lead-1' }), null);
+  // 并行开发时按 createdAt 先进先出认领，先起的任务先绑第一个子会话。
+  assert.deepEqual(inferActiveTask(state, { parentSession: 'lead-1' }), { taskId: 'login' });
   assert.equal(inferActiveTask({ ...state, tasks: { login: state.tasks.login } }, { parentSession: 'lead-2' }), null);
   assert.equal(inferActiveTask({ ...state, tasks: { login: { ...state.tasks.login, agentSessionId: 'agent-1' } } }, { parentSession: 'lead-1' }), null);
   assert.equal(inferActiveTask({ ...state, tasks: { login: state.tasks.login }, batches: { 'batch-1': { id: 'batch-1', agentStatus: 'running' } } }, { parentSession: 'lead-1' }), null);
