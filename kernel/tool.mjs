@@ -225,6 +225,8 @@ export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFo
         properties: {
           kind: { type: 'string' },
           text: { type: 'string' },
+          // 卡片用的结构化数据（整行任务/批次）；不参与文本渲染，只给 presentationMeta。
+          meta: { type: 'object', additionalProperties: true },
         },
       },
       render: (_args, value) => [{ type: 'text', text: typeof value?.text === 'string' ? value.text : JSON.stringify(value) }],
