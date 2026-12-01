@@ -155,6 +155,9 @@ export function apply(ctx: ClientContext) {
       // 卡片里的文件行要和详情面板一样能点开 diff，所以把同一个 opener 传进去。
       inject: () => ({
         openDiff: (taskId: string, title: string, index: number) => ctx.sidebarRight.openResource(diffAddress({ taskId, title }), { params: { index } }),
+        call,
+        ui,
+        t,
       }),
     }, ToolCard))
     return () => { for (const unregister of unregisters) unregister() }

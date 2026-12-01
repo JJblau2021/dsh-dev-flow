@@ -3,10 +3,12 @@
  * 数据来自工具结果文本（第一行标题·状态，第二行 kv，其余为子项），字段缺失时跳过该行。
  */
 import * as React from 'react'
+import { DiffPreview } from './panel/cards'
 import css from './tool-card.module.css'
 import { toneOf } from './panel/status'
 import { IconAcceptTask, IconDevTask } from './panel/parts'
 import { recordTailCard } from './tool-store'
+import type { TaskDiff, TaskDiffFile } from './types'
 
 type AnyProps = Record<string, unknown>
 
@@ -120,8 +122,24 @@ function ToolCardBody(props: AnyProps) {
   if (action === '') return null
   const args = readArgs(props)
   if (phase === 'result') recordTailCard(seqOf(props), resultText)
-  const openDiff = (props as { openDiff?: (taskId: string, title: string, index: number) => void }).openDiff
-  return <CardBody text={resultText} action={action} phase={phase} titleHint={typeof args.title === 'string' ? args.title : ''} openDiff={openDiff} />
+  const extra = props as {
+    openDiff?: (taskId: string, title: string, index: number) => void
+    call?: (endpoint: string, payload?: Record<string, unknown>) => Promise<unknown>
+    ui?: Record<string, unknown>
+    t?: (key: string) => string
+  }
+  return (
+    <CardBody
+      text={resultText}
+      action={action}
+      phase={phase}
+      titleHint={typeof args.title === 'string' ? args.title : ''}
+      openDiff={extra.openDiff}
+      call={extra.call}
+      ui={extra.ui}
+      t={extra.t}
+    />
+  )
 }
 
 function orderAction(props: AnyProps): string {
@@ -137,8 +155,86 @@ function orderAction(props: AnyProps): string {
   }
 }
 
+
+/** 同一张卡里的文件行共用一次 `task-diff` 请求。 */
+const diffCache = new Map<string, Promise<TaskDiff | null>>()
+
+function loadDiff(call: ((endpoint: string, payload?: Record<string, unknown>) => Promise<unknown>) | undefined, taskId: string): Promise<TaskDiff | null> {
+  if (call === undefined || taskId === '') return Promise.resolve(null)
+  const hit = diffCache.get(taskId)
+  if (hit !== undefined) return hit
+  const pending = call('task-diff', { taskId })
+    .then((value) => (value ?? null) as TaskDiff | null)
+    .catch(() => null)
+  diffCache.set(taskId, pending)
+  return pending
+}
+
+/**
+ * 卡片里的文件行：点击开 diff 页；有 HoverCard 时悬停出该文件的 diff 预览，
+ * 数据按需拉 `task-diff`（同一任务只拉一次），与详情面板同一套渲染。
+ */
+function CardFileRow({
+  path, added, deleted, taskId, title, index, onOpen, call, ui, t,
+}: {
+  path: string
+  added: string
+  deleted: string
+  taskId: string
+  title: string
+  index: number
+  onOpen?: (taskId: string, title: string, index: number) => void
+  call?: (endpoint: string, payload?: Record<string, unknown>) => Promise<unknown>
+  ui?: Record<string, unknown>
+  t?: (key: string) => string
+}) {
+  const ref = React.useRef<HTMLButtonElement>(null)
+  const [file, setFile] = React.useState<TaskDiffFile | null>(null)
+  const canOpen = onOpen !== undefined && taskId !== ''
+  const row = (
+    <button
+      ref={ref}
+      type="button"
+      className={css.fileRow}
+      disabled={!canOpen}
+      onClick={canOpen ? () => onOpen(taskId, title, index) : undefined}
+      onPointerEnter={() => {
+        if (file !== null || taskId === '') return
+        void loadDiff(call, taskId).then((diff) => {
+          const hit = diff?.files?.find((item) => item.path === path) ?? null
+          if (hit !== null) setFile(hit)
+        })
+      }}
+    >
+      <span className={css.filePath}>{path}</span>
+      <span className={css.fileAdd}>+{added}</span>
+      <span className={css.fileDel}>−{deleted}</span>
+    </button>
+  )
+  const Card = ui?.HoverCard as React.ComponentType<Record<string, unknown>> | undefined
+  if (Card === undefined || file === null || t === undefined) return row
+  return (
+    <Card
+      variant="preview"
+      widthAnchorRef={ref}
+      openDelayMs={500}
+      anchor={row}
+      content={<DiffPreview file={file} t={t as never} />}
+    />
+  )
+}
+
 /** 卡片本体：工具视图与回复末尾的 `turnTail` 共用同一份排版。 */
-export function CardBody({ text, action, phase = '', titleHint = '', openDiff }: { text: string, action: string, phase?: string, titleHint?: string, openDiff?: (taskId: string, title: string, index: number) => void }) {
+export function CardBody({ text, action, phase = '', titleHint = '', openDiff, call, ui, t }: {
+  text: string
+  action: string
+  phase?: string
+  titleHint?: string
+  openDiff?: (taskId: string, title: string, index: number) => void
+  call?: (endpoint: string, payload?: Record<string, unknown>) => Promise<unknown>
+  ui?: Record<string, unknown>
+  t?: (key: string) => string
+}) {
   const running = phase === 'preparing' || phase === 'start'
   const isAccept = action.startsWith('accept') || action === 'judge'
   const KindIcon = isAccept ? IconAcceptTask : IconDevTask
@@ -209,19 +305,20 @@ export function CardBody({ text, action, phase = '', titleHint = '', openDiff }:
               }
               if (child.kind === 'file') {
                 const fileIndex = children.slice(0, index).filter((item) => item.kind === 'file').length
-                const canOpen = openDiff !== undefined && taskId !== ''
                 return (
-                  <button
-                    type="button"
-                    className={css.fileRow}
+                  <CardFileRow
                     key={`file-${index}`}
-                    disabled={!canOpen}
-                    onClick={canOpen ? () => openDiff(taskId, taskTitle, fileIndex) : undefined}
-                  >
-                    <span className={css.filePath}>{child.title}</span>
-                    <span className={css.fileAdd}>+{child.added}</span>
-                    <span className={css.fileDel}>−{child.deleted}</span>
-                  </button>
+                    path={child.title}
+                    added={child.added ?? '0'}
+                    deleted={child.deleted ?? '0'}
+                    taskId={taskId}
+                    title={taskTitle}
+                    index={fileIndex}
+                    onOpen={openDiff}
+                    call={call}
+                    ui={ui}
+                    t={t}
+                  />
                 )
               }
               return (
