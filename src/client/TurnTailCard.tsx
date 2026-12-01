@@ -21,9 +21,12 @@ export function TurnTailCard(props: TailProps) {
   // 本轮的 dev_flow 结果由会话事件按 turn 归集，这里只做读取。
   let stored: unknown
   try {
-    const turn = (props as { turn?: { data?: { get?: (kind: string) => unknown } } }).turn
+    const turn = (props as { turn?: { data?: { get?: (kind: string) => unknown, keys?: () => Iterable<string> } } }).turn
     stored = turn?.data?.get?.(TURN_CARD_KIND)
-  } catch {
+    const keys = typeof turn?.data?.keys === 'function' ? [...turn.data.keys()] : null
+    console.info('[dev-flow] tail render', { hasTurn: turn !== undefined, keys, stored })
+  } catch (error) {
+    console.info('[dev-flow] tail render failed', String(error))
     return null
   }
   const text = resultText(stored)

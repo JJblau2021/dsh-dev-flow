@@ -173,7 +173,12 @@ export function apply(ctx: ClientContext) {
   // 回复末尾的任务卡：把 dev_flow 的工具结果登记成本轮的一种会话事件，
   // turnTail 再从「本轮」里取，天然按会话与轮次隔离（不会像上一版那样串会话）。
   ctx.inject(['uiConversation'], (scope) => {
-    scope.effect(() => scope.uiConversation.events.register(turnCardDefinition), 'dev-flow: turn card events')
+    try {
+      scope.uiConversation.events.register(turnCardDefinition)
+      console.info('[dev-flow] turn card events registered')
+    } catch (error) {
+      console.info('[dev-flow] turn card events failed', String(error))
+    }
   })
   ctx.effect(() => ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
     name: 'conversation.chat.turnTail',

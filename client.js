@@ -4214,6 +4214,10 @@ function resultText(data) {
 var turnCardDefinition = {
   kind: TURN_CARD_KIND,
   match: (event) => {
+    if (event?.type === "tool/result") {
+      const probe = event.data ?? {};
+      console.info("[dev-flow] tail match", probe.name ?? probe.toolName ?? "(no name)", probe.turn);
+    }
     if (event?.type !== "tool/result") return null;
     const data = event.data ?? {};
     const name = typeof data.name === "string" ? data.name : typeof data.toolName === "string" ? data.toolName : "";
@@ -4235,7 +4239,10 @@ function TurnTailCard(props) {
   try {
     const turn = props.turn;
     stored = turn?.data?.get?.(TURN_CARD_KIND);
-  } catch {
+    const keys = typeof turn?.data?.keys === "function" ? [...turn.data.keys()] : null;
+    console.info("[dev-flow] tail render", { hasTurn: turn !== void 0, keys, stored });
+  } catch (error) {
+    console.info("[dev-flow] tail render failed", String(error));
     return null;
   }
   const text = resultText(stored);
@@ -4399,7 +4406,12 @@ function apply(ctx) {
     };
   }), "dev-flow: tool card");
   ctx.inject(["uiConversation"], (scope) => {
-    scope.effect(() => scope.uiConversation.events.register(turnCardDefinition), "dev-flow: turn card events");
+    try {
+      scope.uiConversation.events.register(turnCardDefinition);
+      console.info("[dev-flow] turn card events registered");
+    } catch (error) {
+      console.info("[dev-flow] turn card events failed", String(error));
+    }
   });
   ctx.effect(() => ctx.slots.inject("conversation.chat.turnTail", () => ctx.slots.register({
     name: "conversation.chat.turnTail",

@@ -33,6 +33,10 @@ type Context = { match: Match, state?: { text?: string } }
 export const turnCardDefinition = {
   kind: TURN_CARD_KIND,
   match: (event: { type?: string, data?: Record<string, unknown> }) => {
+    if (event?.type === 'tool/result') {
+      const probe = event.data ?? {}
+      console.info('[dev-flow] tail match', probe.name ?? probe.toolName ?? '(no name)', probe.turn)
+    }
     if (event?.type !== 'tool/result') return null
     const data = event.data ?? {}
     const name = typeof data.name === 'string' ? data.name : (typeof data.toolName === 'string' ? data.toolName : '')
