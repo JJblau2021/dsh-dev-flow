@@ -3969,7 +3969,9 @@ function ToolCardBody(props) {
       call: extra.call,
       ui: extra.ui,
       t: extra.t,
-      sessionId: String(props.sessionId ?? "")
+      sessionId: String(
+        props.sessionId ?? props.block?.sessionId ?? ""
+      )
     }
   );
 }
@@ -4001,7 +4003,8 @@ function CardChildRow({
   call,
   ui,
   t,
-  onOpen
+  onOpen,
+  sessionId
 }) {
   const ref = (0, import_react5.useRef)(null);
   const [task, setTask] = (0, import_react5.useState)(null);
@@ -4009,7 +4012,7 @@ function CardChildRow({
   const load = () => {
     if (asked.current || taskKey === "" || call === void 0) return;
     asked.current = true;
-    void call("snapshot", {}).then((value) => {
+    void call("snapshot", sessionId === void 0 || sessionId === "" ? {} : { sessionId }).then((value) => {
       const data = value;
       const hit = (data?.tasks ?? []).find((item) => item.id === taskKey) ?? null;
       if (hit !== null) setTask(hit);
@@ -4193,7 +4196,8 @@ function CardBody({ text, action, phase = "", titleHint = "", openDiff, openTask
         call,
         ui,
         t,
-        onOpen: openTask
+        onOpen: openTask,
+        sessionId
       }
     );
   })) : null);
@@ -4221,7 +4225,8 @@ function TurnTailCard(props) {
       openDiff: pass.openDiff,
       call: pass.call,
       ui: pass.ui,
-      t: pass.t
+      t: pass.t,
+      sessionId
     }
   );
 }

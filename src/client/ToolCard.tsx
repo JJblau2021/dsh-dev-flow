@@ -147,7 +147,11 @@ function ToolCardBody(props: AnyProps) {
       call={extra.call}
       ui={extra.ui}
       t={extra.t}
-      sessionId={String((props as { sessionId?: unknown }).sessionId ?? '')}
+      sessionId={String(
+        (props as { sessionId?: unknown }).sessionId
+        ?? (props as { block?: { sessionId?: unknown } }).block?.sessionId
+        ?? '',
+      )}
     />
   )
 }
@@ -189,7 +193,7 @@ function loadDiff(call: ((endpoint: string, payload?: Record<string, unknown>) =
  * 子任务行：悬停出详情气泡，点击跳到侧边栏的任务详情。
  */
 function CardChildRow({
-  title, status, taskKey, call, ui, t, onOpen,
+  title, status, taskKey, call, ui, t, onOpen, sessionId,
 }: {
   title: string
   status: string
@@ -198,6 +202,7 @@ function CardChildRow({
   ui?: { HoverCard?: React.ComponentType<Record<string, unknown>> }
   t?: (key: string) => string
   onOpen?: (taskId: string) => void
+  sessionId?: string
 }) {
   const ref = useRef<HTMLButtonElement>(null)
   const [task, setTask] = useState<TaskRow | null>(null)
@@ -205,7 +210,8 @@ function CardChildRow({
   const load = () => {
     if (asked.current || taskKey === '' || call === undefined) return
     asked.current = true
-    void call('snapshot', {})
+    // 带上会话，服务端才知道去哪个工作区找这条任务（否则拿不到数据、气泡是空的）。
+    void call('snapshot', sessionId === undefined || sessionId === '' ? {} : { sessionId })
       .then((value) => {
         const data = value as { tasks?: TaskRow[] } | null
         const hit = (data?.tasks ?? []).find((item) => item.id === taskKey) ?? null
@@ -451,6 +457,7 @@ export function CardBody({ text, action, phase = '', titleHint = '', openDiff, o
                   ui={ui}
                   t={t}
                   onOpen={openTask}
+                  sessionId={sessionId}
                 />
               )
             })}

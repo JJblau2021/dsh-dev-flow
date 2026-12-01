@@ -38,6 +38,7 @@ export function TurnTailCard(props: TailProps) {
       call={pass.call as never}
       ui={pass.ui as never}
       t={pass.t as never}
+      sessionId={sessionId}
     />
   )
 }
