@@ -547,7 +547,13 @@ function leadContext(scope, context, cli) {
   }
   if (cwd === '') cwd = typeof session.header?.cwd === 'string' ? session.header.cwd : '';
   const text = leadGate(session, cwd);
-  return text === '' ? '' : `${text}\n调度命令：${cli}`;
+  if (text === '') return '';
+  // 卡片这件事写进系统提示，而不是只写在技能里：模型不一定每次都读技能，
+  // 但只要开关是开的就会拿到这段，避免又用文字复述任务详情。
+  return `${text}\n调度命令：${cli}`
+    + '\n展示任务信息时：必须调用 `dev_flow` 工具（action 见工具描述），由它渲染任务卡；'
+    + '不要用 Markdown 表格、列表或 CLI 输出复述任务字段，卡片就是给用户看的全部内容。'
+    + '即使上一轮已经查过，只要用户再次询问某条任务，也要重新调用一次。';
 }
 
 /** Agent 和 Session 都能进来；工作目录服务只接受 Session。 */
