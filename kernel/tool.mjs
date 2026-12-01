@@ -41,7 +41,13 @@ const ACTIONS = [
 function rowOf(data, id) {
   const task = (data.tasks ?? []).find((item) => item.id === id)
   if (task !== undefined) return task
-  return (data.schedules ?? []).find((item) => item.id === id)
+  // 模型经常把分支名（df-task/xxx）当 id 传进来，按槽位分支再找一次。
+  const byBranch = (data.tasks ?? []).find((item) => Object.values(item.slots ?? {}).some((slot) => slot?.branch === id))
+  if (byBranch !== undefined) return byBranch
+  const schedule = (data.schedules ?? []).find((item) => item.id === id)
+  if (schedule !== undefined) return schedule
+  const batch = (data.batches ?? []).find((item) => item.id === id)
+  return batch
 }
 
 /** 卡片用的详情行：与任务详情面板同一组字段、同一个顺序。 */

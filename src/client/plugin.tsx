@@ -156,12 +156,8 @@ export function apply(ctx: ClientContext) {
     return () => { for (const unregister of unregisters) unregister() }
   }), 'dev-flow: tool card')
 
-  // 回复末尾的任务卡：挂在轮次尾部槽位，和「已编辑 N 个文件」同一位置。
-  ctx.effect(() => ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
-    name: 'conversation.chat.turnTail',
-    id: '@jjblau2021/dsh-dev-flow/turn-tail',
-    locale: NAMESPACE,
-  }, TurnTailCard)), 'dev-flow: turn tail card')
+  // 回复末尾的任务卡暂时下线：turnTail 拿不到 session，卡片会串到别的会话，
+  // 待改成按会话事件归属后再挂回来（见 tool-store.ts 注释）。
 
   ctx.effect(() => ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
     name: 'plugins.bundle.config',
