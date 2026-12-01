@@ -99,6 +99,16 @@ export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFo
 
     if (action === 'status') {
       const data = after()
+      if (id !== undefined) {
+        const row = rowOf(data, id)
+        return {
+          kind: row === undefined ? 'snapshot' : 'task',
+          text: row === undefined
+            ? `没有找到 ${id}`
+            : withDetail(`${row.title ?? row.id}\n${statusLine(row)}`, row),
+          meta: { kind: 'task', row: row ?? null },
+        }
+      }
       return {
         kind: 'snapshot',
         text: [
