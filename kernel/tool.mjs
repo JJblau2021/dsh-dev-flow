@@ -143,7 +143,7 @@ export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFo
           kind: row === undefined ? 'snapshot' : 'task',
           text: row === undefined
             ? `没有找到 ${id}`
-            : withDetail(`${row.title ?? row.id}\n${statusLine(row)}`, row),
+            : withDetail(statusLine(row), row),
           meta: { kind: 'task', row: row ?? null },
         }
       }

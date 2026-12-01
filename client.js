@@ -3853,8 +3853,8 @@ var LAMP = {
   idle: tool_card_default.lampIdle
 };
 function readArgs(props) {
-  const block = props.block ?? {};
-  for (const candidate of [block.args, props.args, block.argsRaw]) {
+  const block2 = props.block ?? {};
+  for (const candidate of [block2.args, props.args, block2.argsRaw]) {
     try {
       const value = typeof candidate === "function" ? candidate() : candidate;
       if (value !== null && typeof value === "object") return value;
@@ -3865,18 +3865,15 @@ function readArgs(props) {
 }
 function textOf2(value) {
   if (typeof value === "string") return value;
-  if (Array.isArray(value)) return value.map(textOf2).join("");
-  if (value !== null && typeof value === "object") {
-    const record = value;
-    if (typeof record.text === "string") return record.text;
-    if (Array.isArray(record.content)) return record.content.map(textOf2).join("");
-    if (Array.isArray(record.blocks)) return record.blocks.map(textOf2).join("");
+  if (Array.isArray(value)) {
+    return value.map((part) => typeof part === "string" ? part : typeof part?.text === "string" ? part.text : "").join("\n").trim();
   }
-  return "";
+  const text = value?.text;
+  return typeof text === "string" ? text : "";
 }
 function readResult(props) {
-  const block = props.block ?? {};
-  for (const candidate of [block.result, block.call, props.result, block.output]) {
+  const block2 = props.block ?? {};
+  for (const candidate of [block2.content, block2.result, props.result, block2.output]) {
     const text = textOf2(candidate);
     if (text.length > 0) return text;
   }
@@ -3889,7 +3886,16 @@ function State({ status }) {
 }
 function ToolCard(props) {
   const args = readArgs(props);
-  const action = typeof args.action === "string" ? args.action : "";
+  const action = typeof args.action === "string" ? args.action : (() => {
+    const raw = block.call?.argsRaw;
+    if (typeof raw !== "string") return "";
+    try {
+      const parsed = JSON.parse(raw);
+      return typeof parsed.action === "string" ? parsed.action : "";
+    } catch {
+      return "";
+    }
+  })();
   const phase = typeof props.phase === "string" ? props.phase : "";
   const running = phase === "preparing" || phase === "start";
   const isAccept = action.startsWith("accept") || action === "judge";

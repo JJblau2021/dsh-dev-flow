@@ -51,19 +51,20 @@ function readArgs(props: AnyProps): Record<string, unknown> {
 
 function textOf(value: unknown): string {
   if (typeof value === 'string') return value
-  if (Array.isArray(value)) return value.map(textOf).join('')
-  if (value !== null && typeof value === 'object') {
-    const record = value as Record<string, unknown>
-    if (typeof record.text === 'string') return record.text
-    if (Array.isArray(record.content)) return record.content.map(textOf).join('')
-    if (Array.isArray(record.blocks)) return record.blocks.map(textOf).join('')
+  if (Array.isArray(value)) {
+    return value
+      .map((part) => (typeof part === 'string' ? part : typeof (part as { text?: unknown })?.text === 'string' ? (part as { text: string }).text : ''))
+      .join('\n')
+      .trim()
   }
-  return ''
+  const text = (value as { text?: unknown } | undefined)?.text
+  return typeof text === 'string' ? text : ''
 }
 
 function readResult(props: AnyProps): string {
   const block = (props.block ?? {}) as Record<string, unknown>
-  for (const candidate of [block.result, block.call, props.result, block.output]) {
+  // 结果在 ToolResultNode.content 里（数组，每项一段 text）；其余键是旧版/兜底。
+  for (const candidate of [block.content, block.result, props.result, block.output]) {
     const text = textOf(candidate)
     if (text.length > 0) return text
   }
@@ -83,7 +84,13 @@ function State({ status }: { status: string }) {
 
 export function ToolCard(props: AnyProps) {
   const args = readArgs(props)
-  const action = typeof args.action === 'string' ? args.action : ''
+  const action = typeof args.action === 'string'
+    ? args.action
+    : (() => {
+        const raw = (block.call as { argsRaw?: unknown } | undefined)?.argsRaw
+        if (typeof raw !== 'string') return ''
+        try { const parsed = JSON.parse(raw) as { action?: unknown }; return typeof parsed.action === 'string' ? parsed.action : '' } catch { return '' }
+      })()
   const phase = typeof props.phase === 'string' ? props.phase : ''
   const running = phase === 'preparing' || phase === 'start'
   // 图标要和面板一致：开发任务用 file-code、验收批次用 search-code。
