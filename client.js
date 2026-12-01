@@ -1870,6 +1870,9 @@ function ModelField({ ui, label, value, catalog, error, onChange }) {
   )))));
 }
 
+// src/client/tool-shared.ts
+var DEV_FLOW_TOOL = "dev_flow";
+
 // src/client/panel/Panel.tsx
 var import_react4 = require("react");
 
@@ -3682,6 +3685,28 @@ function agentRow(agent, tasks, t) {
   );
 }
 
+// src/client/focus-store.ts
+var EVENT = "dev-flow:focus-task";
+var pending = "";
+function requestFocus(taskId) {
+  if (taskId === "") return;
+  pending = taskId;
+  window.dispatchEvent(new CustomEvent(EVENT, { detail: taskId }));
+}
+function takeFocus() {
+  const id = pending;
+  pending = "";
+  return id;
+}
+function onFocus(handler) {
+  const listener = (event) => {
+    const id = event.detail;
+    if (typeof id === "string" && id !== "") handler(id);
+  };
+  window.addEventListener(EVENT, listener);
+  return () => window.removeEventListener(EVENT, listener);
+}
+
 // src/client/panel/Panel.tsx
 var lastSnapshot = /* @__PURE__ */ new Map();
 var PAGES = ["overview", "tasks", "slots", "bases", "agents"];
@@ -3734,6 +3759,15 @@ function Panel({ sessionId, call, t, ui, openDiff }) {
     if (alive.current) setError(textOf(reason));
   });
   const reload = () => load();
+  (0, import_react4.useEffect)(() => {
+    const focusTask = (id) => {
+      setFocus({ id, tick: Date.now() });
+      setPage("tasks");
+    };
+    const pending2 = takeFocus();
+    if (pending2 !== "") focusTask(pending2);
+    return onFocus(focusTask);
+  }, []);
   (0, import_react4.useEffect)(() => {
     const hit = lastSnapshot.get(sessionId ?? "");
     if (hit !== void 0) {
@@ -3822,10 +3856,21 @@ function ProjectItem({ project, tasks, t }) {
 
 // src/client/ToolCard.tsx
 var React3 = __toESM(require("react"), 1);
+var import_react5 = require("react");
 
 // src/client/tool-card.module.css
-register("/* \u4F1A\u8BDD\u91CC\u7684\u4EFB\u52A1\u5361\uFF1A\u5B57\u6BB5\u4E0E\u6392\u7248\u7167\u300C\u4EFB\u52A1\u8BE6\u60C5\u300D\u5B50\u9762\u677F\uFF0C\u53EA\u7528\u4E3B\u9898 token\u3002 */\n\n.df-card-0cfe8d {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  margin: 4px 0;\n  padding: 8px 12px 10px;\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-layer-1);\n}\n\n.df-head-0cfe8d {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 2px 0 6px;\n  min-width: 0;\n}\n\n.df-icon-0cfe8d {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 18px;\n  height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-icon-0cfe8d svg { width: 16px; height: 16px; }\n\n.df-title-0cfe8d {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 13px;\n  line-height: 20px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n}\n\n.df-running-0cfe8d {\n  flex: none;\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--dsw-alias-state-business-primary);\n}\n\n.df-kvGrid-0cfe8d {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  column-gap: 24px;\n}\n\n.df-kvRow-0cfe8d {\n  display: flex;\n  gap: 12px;\n  align-items: baseline;\n  min-height: 26px;\n  padding: 3px 0;\n  min-width: 0;\n}\n\n.df-kvLabel-0cfe8d {\n  flex: none;\n  width: 56px;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-kvValue-0cfe8d {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-children-0cfe8d {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  padding-top: 4px;\n}\n\n.df-child-0cfe8d {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 24px;\n  min-width: 0;\n}\n\n.df-childIcon-0cfe8d {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 18px;\n  height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-childIcon-0cfe8d svg { width: 16px; height: 16px; }\n\n.df-childTitle-0cfe8d {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-state-0cfe8d {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  flex: none;\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n  white-space: nowrap;\n}\n\n.df-lamp-0cfe8d { width: 6px; height: 6px; border-radius: 50%; flex: none; }\n.df-lampOk-0cfe8d { background: var(--dsw-alias-state-success-primary); }\n.df-lampWarn-0cfe8d { background: var(--dsw-alias-state-warn-primary); }\n.df-lampErr-0cfe8d { background: var(--dsw-alias-state-error-primary); }\n.df-lampIdle-0cfe8d { background: var(--dsw-alias-label-tertiary); }\n\n.df-lampRun-0cfe8d,\n.df-lampPulse-0cfe8d {\n  width: 7px;\n  height: 7px;\n  background: var(--dsw-alias-state-business-primary);\n  animation: cardBreathe 1.9s ease-in-out infinite;\n}\n\n.df-lampPulse-0cfe8d { background: var(--dsw-alias-state-warn-primary); }\n\n@keyframes cardBreathe {\n  0%, 100% { opacity: 1; }\n  50% { opacity: 0.45; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .df-lampRun-0cfe8d,\n  .df-lampPulse-0cfe8d { animation: none; }\n}\n");
-var tool_card_default = { "card": "df-card-0cfe8d", "head": "df-head-0cfe8d", "icon": "df-icon-0cfe8d", "title": "df-title-0cfe8d", "running": "df-running-0cfe8d", "kvGrid": "df-kvGrid-0cfe8d", "kvRow": "df-kvRow-0cfe8d", "kvLabel": "df-kvLabel-0cfe8d", "kvValue": "df-kvValue-0cfe8d", "children": "df-children-0cfe8d", "child": "df-child-0cfe8d", "childIcon": "df-childIcon-0cfe8d", "childTitle": "df-childTitle-0cfe8d", "state": "df-state-0cfe8d", "lamp": "df-lamp-0cfe8d", "lampOk": "df-lampOk-0cfe8d", "lampWarn": "df-lampWarn-0cfe8d", "lampErr": "df-lampErr-0cfe8d", "lampIdle": "df-lampIdle-0cfe8d", "lampRun": "df-lampRun-0cfe8d", "lampPulse": "df-lampPulse-0cfe8d" };
+register("/* \u4F1A\u8BDD\u91CC\u7684\u4EFB\u52A1\u5361\uFF1A\u5B57\u6BB5\u4E0E\u6392\u7248\u7167\u300C\u4EFB\u52A1\u8BE6\u60C5\u300D\u5B50\u9762\u677F\uFF0C\u53EA\u7528\u4E3B\u9898 token\u3002 */\n\n.df-card-6750ca {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  margin: 4px 0;\n  padding: 8px 12px 10px;\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-layer-1);\n}\n\n.df-head-6750ca {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 2px 0 6px;\n  min-width: 0;\n}\n\n.df-icon-6750ca {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 18px;\n  height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-icon-6750ca svg { width: 16px; height: 16px; }\n\n.df-title-6750ca {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 13px;\n  line-height: 20px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n}\n\n.df-running-6750ca {\n  flex: none;\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--dsw-alias-state-business-primary);\n}\n\n.df-kvGrid-6750ca {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  column-gap: 24px;\n}\n\n.df-kvRow-6750ca {\n  display: flex;\n  gap: 12px;\n  align-items: baseline;\n  min-height: 26px;\n  padding: 3px 0;\n  min-width: 0;\n}\n\n.df-kvLabel-6750ca {\n  flex: none;\n  width: 56px;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-kvValue-6750ca {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-children-6750ca {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  padding-top: 4px;\n}\n\n.df-child-6750ca {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 24px;\n  min-width: 0;\n}\n\n.df-childIcon-6750ca {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 18px;\n  height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-childIcon-6750ca svg { width: 16px; height: 16px; }\n\n.df-childTitle-6750ca {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-state-6750ca {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  flex: none;\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n  white-space: nowrap;\n}\n\n.df-lamp-6750ca { width: 6px; height: 6px; border-radius: 50%; flex: none; }\n.df-lampOk-6750ca { background: var(--dsw-alias-state-success-primary); }\n.df-lampWarn-6750ca { background: var(--dsw-alias-state-warn-primary); }\n.df-lampErr-6750ca { background: var(--dsw-alias-state-error-primary); }\n.df-lampIdle-6750ca { background: var(--dsw-alias-label-tertiary); }\n\n.df-lampRun-6750ca,\n.df-lampPulse-6750ca {\n  width: 7px;\n  height: 7px;\n  background: var(--dsw-alias-state-business-primary);\n  animation: cardBreathe 1.9s ease-in-out infinite;\n}\n\n.df-lampPulse-6750ca { background: var(--dsw-alias-state-warn-primary); }\n\n@keyframes cardBreathe {\n  0%, 100% { opacity: 1; }\n  50% { opacity: 0.45; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .df-lampRun-6750ca,\n  .df-lampPulse-6750ca { animation: none; }\n}\n\n/* \u300C\u6539\u52A8 N \u4E2A\u6587\u4EF6\u300D\u6BB5\u843D\uFF1A\u4E0E\u8BE6\u60C5\u9762\u677F\u540C\u4E00\u7EC4\u6570\u503C\uFF0812px \u4E8C\u7EA7\u58A8\u8272 + \u7B49\u5BBD\u8DEF\u5F84 + \u7EA2\u7EFF\u884C\u6570\uFF09\u3002 */\n.df-sectionLabel-6750ca {\n  padding: 8px 0 2px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-fileRow-6750ca {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  height: 24px;\n  min-width: 0;\n}\n\n.df-filePath-6750ca {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-family: var(--dsw-alias-font-mono, ui-monospace, monospace);\n  font-size: 11px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-fileAdd-6750ca {\n  flex: none;\n  font-size: 11px;\n  color: var(--dsw-alias-state-success-primary, #15803d);\n}\n\n.df-fileDel-6750ca {\n  flex: none;\n  font-size: 11px;\n  color: var(--dsw-alias-state-error-primary, #d1242f);\n}\n\n/* \u9996\u884C\u5C3E\u90E8\u7684\u8865\u5145\u8BF4\u660E\uFF08\u5982\u300C\u69FD\u4F4D\u5DF2\u91CA\u653E\uFF0C\u5206\u652F\u4FDD\u7559\u300D\uFF09\uFF0C\u5355\u72EC\u4E00\u884C\u3001\u4E0D\u6324\u72B6\u6001\u3002 */\n.df-note-6750ca {\n  padding: 0 0 4px 26px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n/* \u6587\u4EF6\u884C\u53EF\u70B9\uFF1A\u70B9\u5F00\u4E0E\u8BE6\u60C5\u9762\u677F\u76F8\u540C\u7684 diff \u9875\u3002 */\nbutton.df-fileRow-6750ca {\n  width: 100%;\n  padding: 0 4px;\n  border: 0;\n  margin: 0 -4px;\n  background: transparent;\n  border-radius: var(--dsw-radius-xs, 4px);\n  cursor: pointer;\n  text-align: left;\n  font: inherit;\n}\n\nbutton.df-fileRow-6750ca:disabled { cursor: default; }\n\n@media (hover: hover) {\n  button.df-fileRow-6750ca:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); }\n}\n\n/* \u5B50\u4EFB\u52A1\u884C\u53EF\u70B9\uFF1A\u8DF3\u5230\u4FA7\u8FB9\u680F\u7684\u4EFB\u52A1\u8BE6\u60C5\uFF1B\u60AC\u505C\u51FA\u6C14\u6CE1\u3002 */\nbutton.df-child-6750ca {\n  width: 100%;\n  padding: 0 4px;\n  border: 0;\n  margin: 0 -4px;\n  background: transparent;\n  border-radius: var(--dsw-radius-xs, 4px);\n  cursor: pointer;\n  text-align: left;\n  font: inherit;\n}\n\nbutton.df-child-6750ca:disabled { cursor: default; }\n\n@media (hover: hover) {\n  button.df-child-6750ca:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); }\n}\n\n.df-bubble-6750ca { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; }\n.df-bubbleTitle-6750ca { font-size: 13px; font-weight: 500; color: var(--dsw-alias-label-primary); }\n.df-bubbleRow-6750ca { display: flex; gap: 12px; font-size: 12px; line-height: 18px; }\n.df-bubbleKey-6750ca { flex: none; width: 32px; color: var(--dsw-alias-label-tertiary); }\n.df-bubbleValue-6750ca { color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n\n/* \u6807\u9898\u53EF\u70B9\uFF1A\u8DF3\u53F3\u4FA7\u680F\u7684\u4EFB\u52A1\u8BE6\u60C5\u5B50\u9762\u677F\u3002 */\nbutton.df-titleAction-6750ca {\n  padding: 0;\n  border: 0;\n  margin: 0;\n  background: transparent;\n  font: inherit;\n  color: inherit;\n  text-align: left;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  cursor: pointer;\n}\n\n@media (hover: hover) {\n  button.df-titleAction-6750ca:hover { text-decoration: underline; text-underline-offset: 2px; }\n}\n");
+var tool_card_default = { "card": "df-card-6750ca", "head": "df-head-6750ca", "icon": "df-icon-6750ca", "title": "df-title-6750ca", "running": "df-running-6750ca", "kvGrid": "df-kvGrid-6750ca", "kvRow": "df-kvRow-6750ca", "kvLabel": "df-kvLabel-6750ca", "kvValue": "df-kvValue-6750ca", "children": "df-children-6750ca", "child": "df-child-6750ca", "childIcon": "df-childIcon-6750ca", "childTitle": "df-childTitle-6750ca", "state": "df-state-6750ca", "lamp": "df-lamp-6750ca", "lampOk": "df-lampOk-6750ca", "lampWarn": "df-lampWarn-6750ca", "lampErr": "df-lampErr-6750ca", "lampIdle": "df-lampIdle-6750ca", "lampRun": "df-lampRun-6750ca", "lampPulse": "df-lampPulse-6750ca", "sectionLabel": "df-sectionLabel-6750ca", "fileRow": "df-fileRow-6750ca", "filePath": "df-filePath-6750ca", "fileAdd": "df-fileAdd-6750ca", "fileDel": "df-fileDel-6750ca", "note": "df-note-6750ca", "bubble": "df-bubble-6750ca", "bubbleTitle": "df-bubbleTitle-6750ca", "bubbleRow": "df-bubbleRow-6750ca", "bubbleKey": "df-bubbleKey-6750ca", "bubbleValue": "df-bubbleValue-6750ca", "titleAction": "df-titleAction-6750ca" };
+
+// src/client/tool-store.ts
+var LIMIT = 24;
+var WINDOW = 10 * 60 * 1e3;
+var records = [];
+function recordTailCard(seq, text) {
+  if (text.trim() === "") return;
+  records.push({ seq, text, at: Date.now(), shownFor: null });
+  if (records.length > LIMIT) records.splice(0, records.length - LIMIT);
+}
 
 // src/client/ToolCard.tsx
 var STATUS_LABEL = {
@@ -3884,6 +3929,15 @@ function State({ status }) {
   const tone = toneOf(status);
   return /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.state }, /* @__PURE__ */ React3.createElement("span", { className: `${tool_card_default.lamp} ${LAMP[tone] ?? tool_card_default.lampIdle}`, "aria-hidden": "true" }), /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.stateText }, STATUS_LABEL[status] ?? status));
 }
+function seqOf(props) {
+  const block = props.block ?? {};
+  const location = block.location ?? {};
+  for (const value of [block.seq, location.seq, props.seq]) {
+    const num = typeof value === "number" ? value : typeof value === "string" ? Number(value) : Number.NaN;
+    if (Number.isFinite(num)) return num;
+  }
+  return null;
+}
 function ToolCard(props) {
   try {
     return /* @__PURE__ */ React3.createElement(ToolCardBody, { ...props });
@@ -3893,37 +3947,249 @@ function ToolCard(props) {
   }
 }
 function ToolCardBody(props) {
-  console.info("[dev-flow] card body rendered, toolName=", JSON.stringify(props.toolName), "phase=", String(props.phase));
-  const args = readArgs(props);
-  const action = typeof args.action === "string" ? args.action : (() => {
-    const raw = props.block?.call?.argsRaw;
-    if (typeof raw !== "string") return "";
-    try {
-      const parsed = JSON.parse(raw);
-      return typeof parsed.action === "string" ? parsed.action : "";
-    } catch {
-      return "";
-    }
-  })();
+  const resultText = readResult(props);
   const phase = typeof props.phase === "string" ? props.phase : "";
+  const action = orderAction(props);
+  if (action === "") return null;
+  const args = readArgs(props);
+  if (phase === "result") recordTailCard(seqOf(props), resultText);
+  const extra = props;
+  return /* @__PURE__ */ React3.createElement(
+    CardBody,
+    {
+      text: resultText,
+      action,
+      phase,
+      titleHint: typeof args.title === "string" ? args.title : "",
+      openDiff: extra.openDiff,
+      call: extra.call,
+      ui: extra.ui,
+      t: extra.t
+    }
+  );
+}
+function orderAction(props) {
+  const args = readArgs(props);
+  if (typeof args.action === "string") return args.action;
+  const raw = props.block?.call?.argsRaw;
+  if (typeof raw !== "string") return "";
+  try {
+    const parsed = JSON.parse(raw);
+    return typeof parsed.action === "string" ? parsed.action : "";
+  } catch {
+    return "";
+  }
+}
+var diffCache = /* @__PURE__ */ new Map();
+function loadDiff(call, taskId) {
+  if (call === void 0 || taskId === "") return Promise.resolve(null);
+  const hit = diffCache.get(taskId);
+  if (hit !== void 0) return hit;
+  const pending2 = call("task-diff", { taskId }).then((value) => value ?? null).catch(() => null);
+  diffCache.set(taskId, pending2);
+  return pending2;
+}
+function CardChildRow({
+  title,
+  status,
+  taskKey,
+  call,
+  ui,
+  t,
+  onOpen
+}) {
+  const ref = (0, import_react5.useRef)(null);
+  const [task, setTask] = (0, import_react5.useState)(null);
+  const asked = (0, import_react5.useRef)(false);
+  const load = () => {
+    if (asked.current || taskKey === "" || call === void 0) return;
+    asked.current = true;
+    void call("snapshot", {}).then((value) => {
+      const data = value;
+      const hit = (data?.tasks ?? []).find((item) => item.id === taskKey) ?? null;
+      if (hit !== null) setTask(hit);
+    }).catch(() => {
+      asked.current = false;
+    });
+  };
+  const row = /* @__PURE__ */ React3.createElement(
+    "button",
+    {
+      ref,
+      type: "button",
+      className: `${tool_card_default.child} ${tool_card_default.childAction}`,
+      disabled: taskKey === "",
+      onPointerEnter: load,
+      onClick: () => {
+        if (taskKey !== "") onOpen?.(taskKey);
+      }
+    },
+    /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.childIcon, "aria-hidden": "true" }, /* @__PURE__ */ React3.createElement(IconDevTask, null)),
+    /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.childTitle }, title),
+    /* @__PURE__ */ React3.createElement(State, { status })
+  );
+  if (ui?.HoverCard === void 0 || task === null) return row;
+  const Card = ui.HoverCard;
+  return /* @__PURE__ */ React3.createElement(
+    Card,
+    {
+      variant: "preview",
+      widthAnchorRef: ref,
+      openDelayMs: 400,
+      anchor: row,
+      content: /* @__PURE__ */ React3.createElement(TaskBubble, { task, t })
+    }
+  );
+}
+function TaskBubble({ task, t }) {
+  const label = (key, fallback) => typeof t === "function" ? t(key) : fallback;
+  const branch = branchText(task);
+  const slot = slotText(task);
+  const base = Object.values(task.bases ?? {}).join("\u3000") || task.base || "";
+  const rows = [
+    [label("fact.branch", "\u5206\u652F"), branch || "\u2014"],
+    [label("fact.slot", "\u69FD\u4F4D"), slot || "\u2014"],
+    [label("fact.base", "\u57FA\u7EBF"), base || "\u2014"],
+    [label("fact.usage", "\u7528\u91CF"), usageText(task.usage) || "\u2014"]
+  ];
+  return /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.bubble }, /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.bubbleTitle }, task.title), rows.map(([key, value]) => /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.bubbleRow, key }, /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.bubbleKey }, key), /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.bubbleValue }, value))));
+}
+function CardFileRow({
+  path,
+  added,
+  deleted,
+  taskId,
+  title,
+  index,
+  onOpen,
+  call,
+  ui,
+  t
+}) {
+  const ref = React3.useRef(null);
+  const [file, setFile] = React3.useState(null);
+  const canOpen = onOpen !== void 0 && taskId !== "";
+  const row = /* @__PURE__ */ React3.createElement(
+    "button",
+    {
+      ref,
+      type: "button",
+      className: tool_card_default.fileRow,
+      disabled: !canOpen,
+      onClick: canOpen ? () => onOpen(taskId, title, index) : void 0,
+      onPointerEnter: () => {
+        if (file !== null || taskId === "") return;
+        void loadDiff(call, taskId).then((diff) => {
+          const hit = diff?.files?.find((item) => item.path === path) ?? null;
+          if (hit !== null) setFile(hit);
+        });
+      }
+    },
+    /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.filePath }, path),
+    /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.fileAdd }, "+", added),
+    /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.fileDel }, "\u2212", deleted)
+  );
+  const Card = ui?.HoverCard;
+  if (Card === void 0 || file === null || t === void 0) return row;
+  return /* @__PURE__ */ React3.createElement(
+    Card,
+    {
+      variant: "preview",
+      widthAnchorRef: ref,
+      openDelayMs: 500,
+      anchor: row,
+      content: /* @__PURE__ */ React3.createElement(DiffPreview, { file, t })
+    }
+  );
+}
+function CardBody({ text, action, phase = "", titleHint = "", openDiff, openTask, call, ui, t }) {
   const running = phase === "preparing" || phase === "start";
   const isAccept = action.startsWith("accept") || action === "judge";
   const KindIcon = isAccept ? IconAcceptTask : IconDevTask;
-  const lines = readResult(props).split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
+  const raw = text.split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
+  const markerLine = raw.find((line) => line.startsWith("<!--dev-flow "));
+  let marker = {};
+  if (markerLine !== void 0) {
+    try {
+      marker = JSON.parse(markerLine.replace(/^<!--dev-flow /u, "").replace(/-->$/u, ""));
+    } catch {
+      marker = {};
+    }
+  }
+  const taskId = typeof marker.id === "string" ? marker.id : "";
+  const taskTitle = typeof marker.title === "string" ? marker.title : "";
+  const childIds = Array.isArray(marker.children) ? marker.children : [];
+  const lines = raw.filter((line) => !line.startsWith("<!--dev-flow "));
   const headline = lines[0] ?? "";
   const parts = headline.replace(/^[^：:]*[：:]\s*/u, "").split(/\s·\s/u);
-  const title = typeof args.title === "string" && args.title.length > 0 ? args.title : parts[0] ?? "";
-  const status = parts.length > 1 ? parts[parts.length - 1] : "";
+  const title = titleHint.length > 0 ? titleHint : parts[0] ?? "";
+  const rest = parts.slice(1).map((item) => item.trim()).filter((item) => item !== "");
+  const known = rest.find((item) => STATUS_LABEL[item] !== void 0);
+  const status = known ?? rest[rest.length - 1] ?? "";
+  const note = rest.filter((item) => item !== status).join(" \xB7 ");
   const fields = (lines[1] ?? "").split("\xB7").map((item) => item.trim()).filter((item) => item.length > 0).map((item) => {
     const at = item.indexOf(" ");
     return at < 0 ? { label: "", value: item } : { label: item.slice(0, at), value: item.slice(at + 1) };
   });
   const children = lines.slice(2).map((line) => {
     const body = line.replace(/^›\s*/u, "");
+    const section = /^改动 (\d+) 个文件$/u.exec(body);
+    if (section !== null) return { kind: "section", title: `\u6539\u52A8 ${section[1]} \u4E2A\u6587\u4EF6`, status: "" };
+    const file = /^(.*\S)\s\+(\d+)\s−(\d+)$/u.exec(body);
+    if (file !== null) {
+      return { kind: "file", title: file[1] ?? "", status: "", added: file[2] ?? "0", deleted: file[3] ?? "0" };
+    }
     const items = body.split(/\s·\s/u);
-    return { title: items[0] ?? "", status: items.length > 1 ? items[items.length - 1] : "" };
+    return { kind: "task", title: items[0] ?? "", status: items.length > 1 ? items[items.length - 1] : "" };
   });
-  return /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.card, "data-phase": phase }, /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.head }, /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.icon, "aria-hidden": "true" }, /* @__PURE__ */ React3.createElement(KindIcon, null)), /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.title }, title), running ? /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.running }, "\u8FDB\u884C\u4E2D") : null, /* @__PURE__ */ React3.createElement(State, { status })), fields.length > 0 ? /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.kvGrid }, fields.map((field, index) => /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.kvRow, key: `${field.label}-${index}` }, /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.kvLabel }, field.label), /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.kvValue }, field.value)))) : null, children.length > 0 ? /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.children }, children.map((child, index) => /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.child, key: `${child.title}-${index}` }, /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.childIcon, "aria-hidden": "true" }, /* @__PURE__ */ React3.createElement(IconDevTask, null)), /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.childTitle }, child.title), /* @__PURE__ */ React3.createElement(State, { status: child.status })))) : null);
+  return /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.card, "data-phase": phase }, /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.head }, /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.icon, "aria-hidden": "true" }, /* @__PURE__ */ React3.createElement(KindIcon, null)), openTask === void 0 || taskId === "" ? /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.title }, title) : /* @__PURE__ */ React3.createElement(
+    "button",
+    {
+      type: "button",
+      className: `${tool_card_default.title} ${tool_card_default.titleAction}`,
+      onClick: () => openTask(taskId),
+      title
+    },
+    title
+  ), running ? /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.running }, "\u8FDB\u884C\u4E2D") : null, /* @__PURE__ */ React3.createElement(State, { status })), note === "" ? null : /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.note }, note), fields.length > 0 ? /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.kvGrid }, fields.map((field, index) => /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.kvRow, key: `${field.label}-${index}` }, /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.kvLabel }, field.label), /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.kvValue }, field.value)))) : null, children.length > 0 ? /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.children }, children.map((child, index) => {
+    if (child.kind === "section") {
+      return /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.sectionLabel, key: `section-${index}` }, child.title);
+    }
+    if (child.kind === "file") {
+      const fileIndex = children.slice(0, index).filter((item) => item.kind === "file").length;
+      return /* @__PURE__ */ React3.createElement(
+        CardFileRow,
+        {
+          key: `file-${index}`,
+          path: child.title,
+          added: child.added ?? "0",
+          deleted: child.deleted ?? "0",
+          taskId,
+          title: taskTitle,
+          index: fileIndex,
+          onOpen: openDiff,
+          call,
+          ui,
+          t
+        }
+      );
+    }
+    const childIndex = children.slice(0, index).filter((item) => item.kind === "child").length;
+    const linked = childIds[childIndex];
+    return /* @__PURE__ */ React3.createElement(
+      CardChildRow,
+      {
+        key: `${child.title}-${index}`,
+        title: child.title,
+        status: child.status ?? "",
+        taskKey: linked?.id ?? "",
+        call,
+        ui,
+        t,
+        onOpen: openTask
+      }
+    );
+  })) : null);
 }
 
 // src/client/plugin.tsx
@@ -4047,25 +4313,27 @@ function apply(ctx) {
     locale: NAMESPACE,
     inject: (sessionId) => ({ ...typeof sessionId === "string" ? { sessionId } : {}, call, ui })
   }, WorkflowSwitch)), "dev-flow: switch");
-  ctx.effect(() => {
-    const dispose = ctx.slots.inject("tool.call.toolview", () => {
-      const unregisters = ["dev_flow", ""].map((key) => {
-        const unregister = ctx.slots.register({ name: "tool.call.toolview", key }, ToolCard);
-        console.info(`[dev-flow] tool.call.toolview registered key="${key}" (v0.1.3)`);
-        return unregister;
-      });
-      return () => {
-        for (const unregister of unregisters) unregister();
-      };
-    });
+  ctx.effect(() => ctx.slots.inject("tool.call.toolview", () => {
+    const unregisters = [DEV_FLOW_TOOL, ""].map((key) => ctx.slots.register({
+      name: "tool.call.toolview",
+      key,
+      // 卡片里的文件行要和详情面板一样能点开 diff，所以把同一个 opener 传进去。
+      inject: () => ({
+        openDiff: (taskId, title, index) => ctx.sidebarRight.openResource(diffAddress({ taskId, title }), { params: { index } }),
+        call,
+        ui,
+        t,
+        // 卡片里点子任务：打开面板并聚焦到这条任务。
+        openTask: (taskId) => {
+          requestFocus(taskId);
+          ctx.sidebarRight.openTab("dev-flow");
+        }
+      })
+    }, ToolCard));
     return () => {
-      try {
-        dispose();
-      } finally {
-        console.info("[dev-flow] tool.call.toolview disposed");
-      }
+      for (const unregister of unregisters) unregister();
     };
-  }, "dev-flow: tool card");
+  }), "dev-flow: tool card");
   ctx.effect(() => ctx.slots.inject("plugins.bundle.config", () => ctx.slots.register({
     name: "plugins.bundle.config",
     key: PACKAGE_NAME,

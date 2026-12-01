@@ -11,6 +11,7 @@ import { Bases } from './Bases'
 import { Agents } from './Agents'
 import { isOpenTask, openTaskOrder, statusText, toneOf } from './status'
 import { branchText, TaskCard } from './cards'
+import { onFocus, takeFocus } from '../focus-store'
 import css from './ui.module.css'
 
 type PageId = 'overview' | 'tasks' | 'slots' | 'bases' | 'agents'
