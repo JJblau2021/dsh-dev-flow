@@ -5,13 +5,14 @@ import { fileURLToPath } from 'node:url';
 
 import { attachLiveAgent, finishAcceptance, planDispatch, releaseLiveAgent, sessionEnabled } from './kernel/flow.mjs';
 import { handle } from './kernel/service.mjs';
+import { createDevFlowTool } from './kernel/tool.mjs';
 import { flushStateWrites, loadState, setStateWriter, statePath } from './kernel/state.mjs';
 import { loadPluginSettings } from './kernel/plugin-settings.mjs';
 import { bindChildSession, findUsageTarget, inferActiveTask, normalizeUsage, recordUsage } from './kernel/usage.mjs';
 import { verificationNotes } from './kernel/verify.mjs';
 
 export const name = 'dev-flow';
-export const inject = ['skills'];
+export const inject = ['skills', 'tools', 'workingDirectory'];
 
 const PROVIDER_NAME = 'dsh-dev-flow';
 const SKILL_NAME = 'dev-flow';
@@ -75,6 +76,18 @@ export function apply(ctx) {
     },
   };
   ctx.skills.registerProvider(() => provider);
+  if (typeof ctx.tools?.register === 'function') ctx.tools.register(createDevFlowTool({
+    resolveWorkspace: async (exec) => {
+      const directories = ctx.get('workingDirectory');
+      if (directories === undefined || typeof directories.ensure !== 'function') {
+        throw new Error('dev-flow: 当前环境没有工作目录服务');
+      }
+      if (exec?.agent === undefined) throw new Error('dev-flow: 工具必须在会话里调用');
+      return directories.ensure(exec.agent, exec.signal);
+    },
+    resolveSession: (exec) => String(exec?.agent?.session?.id ?? ''),
+    settingsFor: () => loadPluginSettings(),
+  }));
   if (typeof ctx.on === 'function') {
     ctx.on('session/event', observeUsage);
     ctx.on('session/disposed', (session) => {

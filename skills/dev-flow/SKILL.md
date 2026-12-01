@@ -43,6 +43,19 @@ node {{DEV_FLOW_CLI}} accept-task --workspace <根> --id <批次 id> --task <任
 
 不要推送；需要清理已经结束的任务时用 `task-delete`，不要手动删分支。
 
+## 会话里的任务卡（优先用工具）
+
+创建开发任务、发起验收、记录验收结论、更新任务状态，优先调用 `dev_flow` 工具，而不是拼 `{DEV_FLOW_CLI}` 命令：工具会在会话里留下一条任务卡，用户不用切到面板就能看到标题、状态、分支、槽位和用量。
+
+- `dev_flow { action: 'create_task', id, title, repos, dependsOn?, schedule? }` —— 建任务并立刻尝试派发（不满足依赖会停在等待）。
+- `dev_flow { action: 'accept_start', id, tasks }` —— 发起验收批次。
+- `dev_flow { action: 'accept_pass' | 'accept_fail', id }` —— 整批结论（务必先问过用户）。
+- `dev_flow { action: 'judge', id, task, result: 'accepted' | 'rejected' }` —— 单条判定，用于部分通过。
+- `dev_flow { action: 'task_update', id, state: 'complete' | 'fail' | 'pause' | 'resume' | 'stop' | 'abandon' }` —— 状态流转。
+- `dev_flow { action: 'status' }` —— 快速看一眼项目 / 任务 / 批次 / 调度数量。
+
+工具和 CLI 改的是同一份状态，二者可以混用；批量脚本或工具不覆盖的场景（`base-add`、`task-delete`、`schedule-start` 等）继续用 CLI。
+
 ## 常用命令
 
 ```bash

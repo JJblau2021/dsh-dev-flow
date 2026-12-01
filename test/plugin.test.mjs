@@ -9,15 +9,25 @@ import { apply, inject, leadGate, name, resolveWorkspace } from '../index.js';
 
 test('registers the dev-flow skill with the installed CLI path', async () => {
   assert.equal(name, 'dev-flow');
-  assert.deepEqual(inject, ['skills']);
+  assert.deepEqual(inject, ['skills', 'tools', 'workingDirectory']);
   const providers = [];
+  const tools = [];
   apply({
     skills: {
       registerProvider(create) {
         providers.push(create());
       },
     },
+    tools: {
+      register(definition) {
+        tools.push(definition);
+        return () => {};
+      },
+    },
   });
+  assert.equal(tools.length, 1);
+  assert.equal(tools[0].name, 'dev_flow');
+  assert.equal(tools[0].parameters.action.required, true);
   const provider = providers[0];
   const [candidate] = await provider.list();
   assert.equal(candidate.name, 'dev-flow');

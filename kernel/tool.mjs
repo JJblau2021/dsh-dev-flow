@@ -1,0 +1,190 @@
+/**
+ * 会话里的 `dev_flow` 工具：把面板里那几件操作搬进对话，让模型不必拼 shell 命令，
+ * 同时让每次调用在会话里留下一张任务卡（客户端按工具名注册 `tool.call.toolview`）。
+ *
+ * 返回值刻意只有「种类 + 摘要文本」：摘要给模型读，卡片需要的结构化数据走
+ * `presentationMeta`（会随会话日志持久化，重放也能画出来）。
+ */
+import {
+  abandonDevTask,
+  completeDevTask,
+  createDevTask,
+  failDevTask,
+  finishAcceptance,
+  finishTaskAcceptance,
+  pauseDevTask,
+  planDispatch,
+  resumeDevTask,
+  startAcceptance,
+  stopDevTask,
+} from './flow.mjs'
+import { loadPluginSettings } from './plugin-settings.mjs'
+import { loadState } from './state.mjs'
+import { snapshot } from './view.mjs'
+
+export const DEV_FLOW_TOOL = 'dev_flow'
+
+const ACTIONS = [
+  'status',
+  'create_task',
+  'accept_start',
+  'accept_pass',
+  'accept_fail',
+  'judge',
+  'task_update',
+]
+
+/** 从最新快照里取一行（开发任务或验收批次都在 tasks 里，调度在 schedules 里）。 */
+function rowOf(data, id) {
+  const task = (data.tasks ?? []).find((item) => item.id === id)
+  if (task !== undefined) return task
+  return (data.schedules ?? []).find((item) => item.id === id)
+}
+
+function statusLine(row) {
+  if (row === undefined) return '没有找到对应的记录'
+  const parts = [row.title ?? row.id, row.status]
+  if (row.warnings?.length > 0) parts.push(row.warnings.join('；'))
+  return parts.join(' · ')
+}
+
+/**
+ * @param {object} options
+ * @param {(exec: unknown) => Promise<string>} options.resolveWorkspace 取当前会话工作区
+ * @param {(exec: unknown) => string} options.resolveSession 取当前会话 id
+ * @param {(workspace: string) => object} options.settingsFor 读插件设置
+ */
+export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFor }) {
+  const run = async (exec, args) => {
+    const workspace = await resolveWorkspace(exec)
+    const settings = settingsFor(workspace)
+    const sessionId = resolveSession(exec)
+    const action = String(args.action ?? '')
+    const id = args.id === undefined ? undefined : String(args.id)
+
+    const after = () => snapshot(workspace, sessionId, settings)
+
+    if (action === 'status') {
+      const data = after()
+      return {
+        kind: 'snapshot',
+        text: [
+          `项目 ${(data.repos ?? []).length}`,
+          `活跃任务 ${(data.tasks ?? []).filter((task) => task.kind !== 'accept').length}`,
+          `验收批次 ${(data.tasks ?? []).filter((task) => task.kind === 'accept').length}`,
+          `调度 ${(data.schedules ?? []).length}`,
+        ].join(' · '),
+        meta: { kind: 'snapshot', row: null },
+      }
+    }
+
+    if (action === 'create_task') {
+      const created = createDevTask(workspace, {
+        id,
+        title: args.title ?? id,
+        repos: Array.isArray(args.repos) ? args.repos.map(String) : undefined,
+        dependsOn: Array.isArray(args.dependsOn) ? args.dependsOn.map(String) : undefined,
+        scheduleId: args.schedule,
+        sessionId,
+        base: args.base,
+        baseGroup: args.group,
+        settings,
+      })
+      // 建完立刻尝试派发：不满足依赖会停在 waiting，和面板上「新建」的行为一致。
+      try {
+        planDispatch(workspace, sessionId, { settings })
+      } catch {
+        // 派发失败不影响任务创建，状态由下面的快照反映。
+      }
+      const data = after()
+      const row = rowOf(data, created.id)
+      return { kind: 'task', text: `已创建任务：${statusLine(row)}`, meta: { kind: 'task', row } }
+    }
+
+    if (action === 'accept_start') {
+      const batch = startAcceptance(workspace, {
+        id,
+        taskIds: Array.isArray(args.tasks) ? args.tasks.map(String) : [],
+        settings,
+      })
+      const row = rowOf(after(), batch.id)
+      return { kind: 'batch', text: `已发起验收：${statusLine(row)}`, meta: { kind: 'batch', row } }
+    }
+
+    if (action === 'accept_pass' || action === 'accept_fail') {
+      const result = action === 'accept_pass' ? 'accepted' : 'rejected'
+      finishAcceptance(workspace, id, result, settings)
+      const row = rowOf(after(), id)
+      return { kind: 'batch', text: `验收${result === 'accepted' ? '通过' : '不通过'}：${statusLine(row)}`, meta: { kind: 'batch', row } }
+    }
+
+    if (action === 'judge') {
+      const result = args.result === 'rejected' ? 'rejected' : 'accepted'
+      finishTaskAcceptance(workspace, id, String(args.task ?? ''), result, settings)
+      const row = rowOf(after(), id)
+      return { kind: 'batch', text: `已记录判定：${statusLine(row)}`, meta: { kind: 'batch', row } }
+    }
+
+    if (action === 'task_update') {
+      const next = String(args.state ?? '')
+      const call = {
+        complete: completeDevTask,
+        fail: failDevTask,
+        pause: pauseDevTask,
+        resume: resumeDevTask,
+        stop: stopDevTask,
+        abandon: abandonDevTask,
+      }[next]
+      if (call === undefined) throw new Error(`未知的任务状态：${next}`)
+      call(workspace, id)
+      const row = rowOf(after(), id)
+      return { kind: 'task', text: `已更新任务：${statusLine(row)}`, meta: { kind: 'task', row } }
+    }
+
+    throw new Error(`未知动作：${action}，可用：${ACTIONS.join(' / ')}`)
+  }
+
+  return {
+    name: DEV_FLOW_TOOL,
+    description:
+      '在会话里管理 dev-flow 的并行开发任务：创建开发任务、发起验收、记录验收结论、更新任务状态。'
+      + '每次调用都会在会话里留下一条任务卡。工作区取当前会话的工作目录。',
+    parameters: {
+      action: {
+        type: 'string',
+        required: true,
+        description: `动作：${ACTIONS.join(' / ')}`,
+      },
+      id: { type: 'string', description: '任务 id、批次 id 或调度 id（status 之外都要）。' },
+      title: { type: 'string', description: 'create_task 时的任务标题。' },
+      repos: { type: 'array', items: { type: 'string' }, description: 'create_task 涉及的仓库名。' },
+      dependsOn: { type: 'array', items: { type: 'string' }, description: 'create_task 依赖的任务 id。' },
+      schedule: { type: 'string', description: 'create_task 归属的调度 id。' },
+      tasks: { type: 'array', items: { type: 'string' }, description: 'accept_start 要验收的任务 id。' },
+      task: { type: 'string', description: 'judge 时被判定的一条任务 id。' },
+      result: { type: 'string', description: 'judge 的结论：accepted / rejected。' },
+      state: {
+        type: 'string',
+        description: 'task_update 的目标状态：complete / fail / pause / resume / stop / abandon。',
+      },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          kind: { type: 'string', required: true, description: 'task / batch / snapshot' },
+          text: { type: 'string', required: true },
+        },
+      },
+      render: (_args, value) => [{ type: 'text', text: value.text }],
+      presentationMeta: (_args, value) => value.meta ?? null,
+    },
+    timeoutMs: 120_000,
+    async execute(args, exec) {
+      return run(exec, args)
+    },
+  }
+}
+
+export { loadState }
