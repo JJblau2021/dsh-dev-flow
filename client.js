@@ -3011,9 +3011,9 @@ function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }) {
   const newest = (a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? ""));
   const dev = tasks.filter((task) => task.kind !== "accept").sort((a, b) => openTaskOrder(a.status) - openTaskOrder(b.status) || newest(a, b));
   const accept = tasks.filter((task) => task.kind === "accept").sort((a, b) => (a.status === "accepting" ? 0 : 1) - (b.status === "accepting" ? 0 : 1) || newest(a, b));
-  const pickedTask = picked?.kind === "task" ? picked.task : null;
-  const pickedSchedule = picked?.kind === "schedule" ? picked.schedule : null;
   const pickedId = picked?.kind === "task" ? picked.task.id : picked?.schedule.id ?? null;
+  const pickedTask = picked?.kind === "task" ? tasks.find((task) => task.id === picked.task.id) ?? picked.task : null;
+  const pickedSchedule = picked?.kind === "schedule" ? schedules.find((item) => item.id === picked.schedule.id) ?? picked.schedule : null;
   (0, import_react3.useEffect)(() => {
     setDiff(null);
     if (!pickedTask || pickedTask.kind === "accept") return void 0;

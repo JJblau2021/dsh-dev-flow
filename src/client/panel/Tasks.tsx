@@ -51,9 +51,15 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
     .filter((task) => task.kind === 'accept')
     .sort((a, b) => (a.status === 'accepting' ? 0 : 1) - (b.status === 'accepting' ? 0 : 1) || newest(a, b))
 
-  const pickedTask = picked?.kind === 'task' ? picked.task : null
-  const pickedSchedule = picked?.kind === 'schedule' ? picked.schedule : null
+  // 选中项只记 id，展示时从最新快照里取：判定通过后详情头部的状态要跟着变，
+  // 不能停留在点开那一刻的那份对象上。
   const pickedId = picked?.kind === 'task' ? picked.task.id : picked?.schedule.id ?? null
+  const pickedTask = picked?.kind === 'task'
+    ? tasks.find((task) => task.id === picked.task.id) ?? picked.task
+    : null
+  const pickedSchedule = picked?.kind === 'schedule'
+    ? schedules.find((item) => item.id === picked.schedule.id) ?? picked.schedule
+    : null
 
   useEffect(() => {
     setDiff(null)
