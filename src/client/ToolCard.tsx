@@ -3,12 +3,13 @@
  * 数据来自工具结果文本（第一行标题·状态，第二行 kv，其余为子项），字段缺失时跳过该行。
  */
 import * as React from 'react'
-import { DiffPreview } from './panel/cards'
+import { useRef, useState } from 'react'
+import { branchText, DiffPreview, slotText, usageText } from './panel/cards'
 import css from './tool-card.module.css'
 import { toneOf } from './panel/status'
 import { IconAcceptTask, IconDevTask } from './panel/parts'
 import { recordTailCard } from './tool-store'
-import type { TaskDiff, TaskDiffFile } from './types'
+import type { TaskDiff, TaskDiffFile, TaskRow } from './types'
 
 type AnyProps = Record<string, unknown>
 
@@ -174,6 +175,85 @@ function loadDiff(call: ((endpoint: string, payload?: Record<string, unknown>) =
  * 卡片里的文件行：点击开 diff 页；有 HoverCard 时悬停出该文件的 diff 预览，
  * 数据按需拉 `task-diff`（同一任务只拉一次），与详情面板同一套渲染。
  */
+/**
+ * 子任务行：悬停出详情气泡，点击跳到侧边栏的任务详情。
+ */
+function CardChildRow({
+  title, status, taskKey, call, ui, t, onOpen,
+}: {
+  title: string
+  status: string
+  taskKey: string
+  call?: (endpoint: string, payload?: Record<string, unknown>) => Promise<unknown>
+  ui?: { HoverCard?: React.ComponentType<Record<string, unknown>> }
+  t?: (key: string) => string
+  onOpen?: (taskId: string) => void
+}) {
+  const ref = useRef<HTMLButtonElement>(null)
+  const [task, setTask] = useState<TaskRow | null>(null)
+  const asked = useRef(false)
+  const load = () => {
+    if (asked.current || taskKey === '' || call === undefined) return
+    asked.current = true
+    void call('snapshot', {})
+      .then((value) => {
+        const data = value as { tasks?: TaskRow[] } | null
+        const hit = (data?.tasks ?? []).find((item) => item.id === taskKey) ?? null
+        if (hit !== null) setTask(hit)
+      })
+      .catch(() => { asked.current = false })
+  }
+  const row = (
+    <button
+      ref={ref}
+      type="button"
+      className={`${css.child} ${css.childAction}`}
+      disabled={taskKey === ''}
+      onPointerEnter={load}
+      onClick={() => { if (taskKey !== '') onOpen?.(taskKey) }}
+    >
+      <span className={css.childIcon} aria-hidden="true"><IconDevTask /></span>
+      <span className={css.childTitle}>{title}</span>
+      <State status={status} />
+    </button>
+  )
+  if (ui?.HoverCard === undefined || task === null) return row
+  const Card = ui.HoverCard
+  return (
+    <Card
+      variant="preview"
+      widthAnchorRef={ref}
+      openDelayMs={400}
+      anchor={row}
+      content={<TaskBubble task={task} t={t} />}
+    />
+  )
+}
+
+function TaskBubble({ task, t }: { task: TaskRow, t?: (key: string) => string }) {
+  const label = (key: string, fallback: string) => (typeof t === 'function' ? t(key) : fallback)
+  const branch = branchText(task)
+  const slot = slotText(task)
+  const base = Object.values(task.bases ?? {}).join('　') || task.base || ''
+  const rows: [string, string][] = [
+    [label('fact.branch', '分支'), branch || '—'],
+    [label('fact.slot', '槽位'), slot || '—'],
+    [label('fact.base', '基线'), base || '—'],
+    [label('fact.usage', '用量'), usageText(task.usage) || '—'],
+  ]
+  return (
+    <div className={css.bubble}>
+      <div className={css.bubbleTitle}>{task.title}</div>
+      {rows.map(([key, value]) => (
+        <div className={css.bubbleRow} key={key}>
+          <span className={css.bubbleKey}>{key}</span>
+          <span className={css.bubbleValue}>{value}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function CardFileRow({
   path, added, deleted, taskId, title, index, onOpen, call, ui, t,
 }: {
@@ -225,12 +305,13 @@ function CardFileRow({
 }
 
 /** 卡片本体：工具视图与回复末尾的 `turnTail` 共用同一份排版。 */
-export function CardBody({ text, action, phase = '', titleHint = '', openDiff, call, ui, t }: {
+export function CardBody({ text, action, phase = '', titleHint = '', openDiff, openTask, call, ui, t }: {
   text: string
   action: string
   phase?: string
   titleHint?: string
   openDiff?: (taskId: string, title: string, index: number) => void
+  openTask?: (taskId: string) => void
   call?: (endpoint: string, payload?: Record<string, unknown>) => Promise<unknown>
   ui?: Record<string, unknown>
   t?: (key: string) => string
@@ -240,9 +321,18 @@ export function CardBody({ text, action, phase = '', titleHint = '', openDiff, c
   const KindIcon = isAccept ? IconAcceptTask : IconDevTask
 
   const raw = text.split('\n').map((line) => line.trim()).filter((line) => line.length > 0)
-  const marker = raw.map((line) => /^<!--dev-flow (\S+) ?(.*?)-->$/u.exec(line)).find((hit) => hit !== null) ?? null
-  const taskId = marker?.[1] ?? ''
-  const taskTitle = marker?.[2] ?? ''
+  const markerLine = raw.find((line) => line.startsWith('<!--dev-flow '))
+  let marker: { id?: string, title?: string, children?: { id?: string, title?: string }[] } = {}
+  if (markerLine !== undefined) {
+    try {
+      marker = JSON.parse(markerLine.replace(/^<!--dev-flow /u, '').replace(/-->$/u, '')) as typeof marker
+    } catch {
+      marker = {}
+    }
+  }
+  const taskId = typeof marker.id === 'string' ? marker.id : ''
+  const taskTitle = typeof marker.title === 'string' ? marker.title : ''
+  const childIds = Array.isArray(marker.children) ? marker.children : []
   const lines = raw.filter((line) => !line.startsWith('<!--dev-flow '))
   const headline = lines[0] ?? ''
   const parts = headline.replace(/^[^：:]*[：:]\s*/u, '').split(/\s·\s/u)
@@ -321,12 +411,19 @@ export function CardBody({ text, action, phase = '', titleHint = '', openDiff, c
                   />
                 )
               }
+              const childIndex = children.slice(0, index).filter((item) => item.kind === 'child').length
+              const linked = childIds[childIndex]
               return (
-                <div className={css.child} key={`${child.title}-${index}`}>
-                  <span className={css.childIcon} aria-hidden="true"><IconDevTask /></span>
-                  <span className={css.childTitle}>{child.title}</span>
-                  <State status={child.status} />
-                </div>
+                <CardChildRow
+                  key={`${child.title}-${index}`}
+                  title={child.title}
+                  status={child.status ?? ''}
+                  taskKey={linked?.id ?? ''}
+                  call={call}
+                  ui={ui}
+                  t={t}
+                  onOpen={openTask}
+                />
               )
             })}
           </div>

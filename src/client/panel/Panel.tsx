@@ -86,6 +86,17 @@ export function Panel({ sessionId, call, t, ui, openDiff }: {
 
   const reload = () => load()
 
+  // 会话卡片里点任务：面板可能刚被打开，先取 pending，再监听后续的聚焦请求。
+  useEffect(() => {
+    const focusTask = (id: string) => {
+      setFocus({ id, tick: Date.now() })
+      setPage('tasks')
+    }
+    const pending = takeFocus()
+    if (pending !== '') focusTask(pending)
+    return onFocus(focusTask)
+  }, [])
+
   useEffect(() => {
     const hit = lastSnapshot.get(sessionId ?? '')
     if (hit !== undefined) {

@@ -5,6 +5,7 @@ import { ensureSheet } from './sheet'
 import { SettingsForm, Title, WorkflowSwitch } from './pages'
 import { DEV_FLOW_TOOL } from './tool-shared'
 import { Panel } from './panel/Panel'
+import { requestFocus } from './focus-store'
 import { TurnTailCard } from './TurnTailCard'
 import { ToolCard } from './ToolCard'
 import type { Call, ClientContext, Translate } from './types'
@@ -158,6 +159,11 @@ export function apply(ctx: ClientContext) {
         call,
         ui,
         t,
+        // 卡片里点子任务：打开面板并聚焦到这条任务。
+        openTask: (taskId: string) => {
+          requestFocus(taskId)
+          ctx.sidebarRight.openTab('dev-flow')
+        },
       }),
     }, ToolCard))
     return () => { for (const unregister of unregisters) unregister() }

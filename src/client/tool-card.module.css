@@ -225,3 +225,28 @@ button.fileRow:disabled { cursor: default; }
 @media (hover: hover) {
   button.fileRow:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); }
 }
+
+/* 子任务行可点：跳到侧边栏的任务详情；悬停出气泡。 */
+button.child {
+  width: 100%;
+  padding: 0 4px;
+  border: 0;
+  margin: 0 -4px;
+  background: transparent;
+  border-radius: var(--dsw-radius-xs, 4px);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+
+button.child:disabled { cursor: default; }
+
+@media (hover: hover) {
+  button.child:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); }
+}
+
+.bubble { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; }
+.bubbleTitle { font-size: 13px; font-weight: 500; color: var(--dsw-alias-label-primary); }
+.bubbleRow { display: flex; gap: 12px; font-size: 12px; line-height: 18px; }
+.bubbleKey { flex: none; width: 32px; color: var(--dsw-alias-label-tertiary); }
+.bubbleValue { color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
