@@ -35,7 +35,7 @@ export const turnCardDefinition = {
   match: (event: { type?: string, data?: Record<string, unknown> }) => {
     if (event?.type === 'tool/result') {
       const probe = event.data ?? {}
-      console.info('[dev-flow] tail match', probe.name ?? probe.toolName ?? '(no name)', probe.turn)
+      console.info('[dev-flow] tail match keys', Object.keys(probe).slice(0, 16), typeof probe.call, typeof probe.name)
     }
     if (event?.type !== 'tool/result') return null
     const data = event.data ?? {}

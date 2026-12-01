@@ -4216,7 +4216,7 @@ var turnCardDefinition = {
   match: (event) => {
     if (event?.type === "tool/result") {
       const probe = event.data ?? {};
-      console.info("[dev-flow] tail match", probe.name ?? probe.toolName ?? "(no name)", probe.turn);
+      console.info("[dev-flow] tail match keys", Object.keys(probe).slice(0, 16), typeof probe.call, typeof probe.name);
     }
     if (event?.type !== "tool/result") return null;
     const data = event.data ?? {};
@@ -4239,8 +4239,15 @@ function TurnTailCard(props) {
   try {
     const turn = props.turn;
     stored = turn?.data?.get?.(TURN_CARD_KIND);
-    const keys = typeof turn?.data?.keys === "function" ? [...turn.data.keys()] : null;
-    console.info("[dev-flow] tail render", { hasTurn: turn !== void 0, keys, stored });
+    const data = turn?.data;
+    console.info("[dev-flow] tail render", {
+      props: Object.keys(props).slice(0, 16),
+      turnKeys: turn === void 0 ? null : Object.keys(turn).slice(0, 12),
+      dataType: data === null ? "null" : typeof data,
+      dataIsMap: data instanceof Map,
+      dataKeys: data instanceof Map ? [...data.keys()].slice(0, 8) : null,
+      stored
+    });
   } catch (error) {
     console.info("[dev-flow] tail render failed", String(error));
     return null;
