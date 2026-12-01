@@ -87,3 +87,47 @@
   font-size: 11px;
   color: var(--dsw-alias-label-tertiary);
 }
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  align-self: center;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--dsw-alias-label-tertiary);
+  white-space: nowrap;
+}
+
+.lamp {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.lampOk { background: var(--dsw-alias-state-success-primary); }
+.lampWarn { background: var(--dsw-alias-state-warn-primary); }
+.lampErr { background: var(--dsw-alias-state-error-primary); }
+.lampIdle { background: var(--dsw-alias-label-tertiary); }
+
+.lampRun,
+.lampPulse {
+  width: 7px;
+  height: 7px;
+  background: var(--dsw-alias-state-business-primary);
+  animation: cardBreathe 1.9s ease-in-out infinite;
+}
+
+.lampPulse { background: var(--dsw-alias-state-warn-primary); }
+
+@keyframes cardBreathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lampRun,
+  .lampPulse { animation: none; }
+}

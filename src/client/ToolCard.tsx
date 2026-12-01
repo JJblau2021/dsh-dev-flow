@@ -5,6 +5,7 @@
  */
 import * as React from 'react'
 import css from './tool-card.module.css'
+import { toneOf } from './panel/status'
 
 type AnyProps = Record<string, unknown>
 
@@ -45,6 +46,23 @@ function readResult(props: AnyProps): string {
   return ''
 }
 
+const STATUS_LABEL: Record<string, string> = {
+  developing: '开发中',
+  waiting: '等待',
+  scheduling: '调度中',
+  dispatched: '已调度',
+  'pending-acceptance': '待验收',
+  accepting: '验收中',
+  accepted: '已通过',
+  'pending-merge': '待合入',
+  merged: '已合入',
+  failed: '失败',
+  rejected: '未通过',
+  paused: '已暂停',
+  stopped: '已停止',
+  abandoned: '已放弃',
+}
+
 const ACTION_LABEL: Record<string, string> = {
   status: '状态',
   create_task: '新建任务',
@@ -67,6 +85,11 @@ export function ToolCard(props: AnyProps) {
     ? args.title
     : headline.replace(/^[^：:]*[：:]\s*/u, '').split(/\s·\s/u)[0] ?? ''
   const chips = detail.split('·').map((chip) => chip.trim()).filter((chip) => chip.length > 0)
+  // 结果首行是「已创建任务：<标题> · <状态>」，把状态摘出来做右侧的状态灯。
+  const tail = headline.replace(/^[^：:]*[：:]\s*/u, '').split(/\s·\s/u)
+  const status = tail.length > 1 ? tail[tail.length - 1] : ''
+  const tone = status === '' ? '' : toneOf(status)
+  const lampClass = tone === '' ? '' : ({ run: css.lampRun, pulse: css.lampPulse, ok: css.lampOk, warn: css.lampWarn, err: css.lampErr, idle: css.lampIdle }[tone] ?? '')
   const repos = Array.isArray(args.repos) ? args.repos.filter((item) => typeof item === 'string') : []
   const id = typeof args.id === 'string' ? args.id : ''
   const running = phase === 'preparing' || phase === 'start'
@@ -91,6 +114,12 @@ export function ToolCard(props: AnyProps) {
           ))}
           {running ? <span className={css.running}>进行中</span> : null}
         </span>
+        {status !== '' ? (
+          <span className={css.state}>
+            <span className={`${css.lamp} ${lampClass}`} aria-hidden="true" />
+            <span className={css.stateText}>{STATUS_LABEL[status] ?? status}</span>
+          </span>
+        ) : null}
       </span>
     </div>
   )
