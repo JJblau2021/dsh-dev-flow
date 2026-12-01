@@ -7,6 +7,7 @@ import { DEV_FLOW_TOOL } from './tool-shared'
 import { Panel } from './panel/Panel'
 import { requestFocus } from './focus-store'
 import { TurnTailCard } from './TurnTailCard'
+import { turnCardDefinition } from './turn-card'
 import { ToolCard } from './ToolCard'
 import type { Call, ClientContext, Translate } from './types'
 import { loadUi, type UiKit } from './ui'
@@ -169,8 +170,27 @@ export function apply(ctx: ClientContext) {
     return () => { for (const unregister of unregisters) unregister() }
   }), 'dev-flow: tool card')
 
-  // 回复末尾的任务卡暂时下线：turnTail 拿不到 session，卡片会串到别的会话，
-  // 待改成按会话事件归属后再挂回来（见 tool-store.ts 注释）。
+  // 回复末尾的任务卡：把 dev_flow 的工具结果登记成本轮的一种会话事件，
+  // turnTail 再从「本轮」里取，天然按会话与轮次隔离（不会像上一版那样串会话）。
+  ctx.inject(['uiConversation'], (scope) => {
+    scope.effect(() => scope.uiConversation.events.register(turnCardDefinition), 'dev-flow: turn card events')
+  })
+  ctx.effect(() => ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
+    name: 'conversation.chat.turnTail',
+    id: PACKAGE_NAME,
+    locale: NAMESPACE,
+    order: 40,
+    inject: () => ({
+      openDiff: (taskId: string, title: string, index: number) => ctx.sidebarRight.openResource(diffAddress({ taskId, title }), { params: { index } }),
+      call,
+      ui,
+      t,
+      openTask: (taskId: string) => {
+        requestFocus(taskId)
+        ctx.sidebarRight.openTab('dev-flow')
+      },
+    }),
+  }, TurnTailCard)), 'dev-flow: turn card')
 
   ctx.effect(() => ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
     name: 'plugins.bundle.config',

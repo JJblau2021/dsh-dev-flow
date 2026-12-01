@@ -3854,6 +3854,9 @@ function ProjectItem({ project, tasks, t }) {
   );
 }
 
+// src/client/TurnTailCard.tsx
+var React4 = __toESM(require("react"), 1);
+
 // src/client/ToolCard.tsx
 var React3 = __toESM(require("react"), 1);
 var import_react5 = require("react");
@@ -3947,17 +3950,17 @@ function ToolCard(props) {
   }
 }
 function ToolCardBody(props) {
-  const resultText = readResult(props);
+  const resultText2 = readResult(props);
   const phase = typeof props.phase === "string" ? props.phase : "";
   const action = orderAction(props);
   if (action === "") return null;
   const args = readArgs(props);
-  if (phase === "result") recordTailCard(seqOf(props), resultText);
+  if (phase === "result") recordTailCard(seqOf(props), resultText2);
   const extra = props;
   return /* @__PURE__ */ React3.createElement(
     CardBody,
     {
-      text: resultText,
+      text: resultText2,
       action,
       phase,
       titleHint: typeof args.title === "string" ? args.title : "",
@@ -4192,6 +4195,67 @@ function CardBody({ text, action, phase = "", titleHint = "", openDiff, openTask
   })) : null);
 }
 
+// src/client/turn-card.ts
+var TURN_CARD_KIND = "dev-flow-card";
+function resultText(data) {
+  const record = typeof data === "object" && data !== null ? data : {};
+  const content = record.content;
+  if (Array.isArray(content)) {
+    return content.map((item) => {
+      const part = typeof item === "object" && item !== null ? item : {};
+      return typeof part.text === "string" ? part.text : "";
+    }).filter((text) => text !== "").join("\n");
+  }
+  for (const value of [record.text, record.output, record.result]) {
+    if (typeof value === "string" && value !== "") return value;
+  }
+  return "";
+}
+var turnCardDefinition = {
+  kind: TURN_CARD_KIND,
+  match: (event) => {
+    if (event?.type !== "tool/result") return null;
+    const data = event.data ?? {};
+    const name = typeof data.name === "string" ? data.name : typeof data.toolName === "string" ? data.toolName : "";
+    if (name !== "dev_flow") return null;
+    const turn = typeof data.turn === "number" ? data.turn : Number.NaN;
+    if (!Number.isFinite(turn)) return null;
+    return { id: String(turn), role: "update" };
+  },
+  update: (context) => {
+    const text = resultText(context.match?.event?.data);
+    if (text === "") return context.state;
+    return { text };
+  }
+};
+
+// src/client/TurnTailCard.tsx
+function TurnTailCard(props) {
+  let stored;
+  try {
+    const turn = props.turn;
+    stored = turn?.data?.get?.(TURN_CARD_KIND);
+  } catch {
+    return null;
+  }
+  const text = resultText(stored);
+  if (text === "") return null;
+  const action = text.includes("\u9A8C\u6536") ? "accept_pass" : "status";
+  const pass = props;
+  return /* @__PURE__ */ React4.createElement(
+    CardBody,
+    {
+      text,
+      action,
+      openTask: pass.openTask,
+      openDiff: pass.openDiff,
+      call: pass.call,
+      ui: pass.ui,
+      t: pass.t
+    }
+  );
+}
+
 // src/client/plugin.tsx
 var TYPE_ID = "@jjblau2021/dsh-dev-flow";
 var CHANNEL = "/dev-flow";
@@ -4334,6 +4398,25 @@ function apply(ctx) {
       for (const unregister of unregisters) unregister();
     };
   }), "dev-flow: tool card");
+  ctx.inject(["uiConversation"], (scope) => {
+    scope.effect(() => scope.uiConversation.events.register(turnCardDefinition), "dev-flow: turn card events");
+  });
+  ctx.effect(() => ctx.slots.inject("conversation.chat.turnTail", () => ctx.slots.register({
+    name: "conversation.chat.turnTail",
+    id: PACKAGE_NAME,
+    locale: NAMESPACE,
+    order: 40,
+    inject: () => ({
+      openDiff: (taskId, title, index) => ctx.sidebarRight.openResource(diffAddress({ taskId, title }), { params: { index } }),
+      call,
+      ui,
+      t,
+      openTask: (taskId) => {
+        requestFocus(taskId);
+        ctx.sidebarRight.openTab("dev-flow");
+      }
+    })
+  }, TurnTailCard)), "dev-flow: turn card");
   ctx.effect(() => ctx.slots.inject("plugins.bundle.config", () => ctx.slots.register({
     name: "plugins.bundle.config",
     key: PACKAGE_NAME,

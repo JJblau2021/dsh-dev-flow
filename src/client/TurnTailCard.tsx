@@ -5,7 +5,7 @@
  */
 import * as React from 'react'
 import { CardBody } from './ToolCard'
-import { takeTailCard } from './tool-store'
+import { resultText, TURN_CARD_KIND } from './turn-card'
 
 type TailProps = Record<string, unknown>
 
@@ -18,10 +18,34 @@ function seqKey(props: TailProps): number | null {
 }
 
 export function TurnTailCard(props: TailProps) {
-  const key = seqKey(props)
-  const text = takeTailCard(key === null ? '' : String(key))
+  // 本轮的 dev_flow 结果由会话事件按 turn 归集，这里只做读取。
+  let stored: unknown
+  try {
+    const turn = (props as { turn?: { data?: { get?: (kind: string) => unknown } } }).turn
+    stored = turn?.data?.get?.(TURN_CARD_KIND)
+  } catch {
+    return null
+  }
+  const text = resultText(stored)
   if (text === '') return null
   // 动作只影响图标与标题兜底；末尾卡片展示的是既有结果，按标题首行判断种类。
   const action = text.includes('验收') ? 'accept_pass' : 'status'
-  return <CardBody text={text} action={action} />
+  const pass = props as {
+    openTask?: (taskId: string) => void
+    openDiff?: (taskId: string, title: string, index: number) => void
+    call?: unknown
+    ui?: unknown
+    t?: unknown
+  }
+  return (
+    <CardBody
+      text={text}
+      action={action}
+      openTask={pass.openTask}
+      openDiff={pass.openDiff}
+      call={pass.call as never}
+      ui={pass.ui as never}
+      t={pass.t as never}
+    />
+  )
 }
