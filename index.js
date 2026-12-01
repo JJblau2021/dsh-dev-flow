@@ -76,21 +76,27 @@ export function apply(ctx) {
     },
   };
   ctx.skills.registerProvider(() => provider);
-  // 工具服务不是每个环境都有（比如只有 UI 的部署），而且声明成 inject 会让整个插件
-  // 在缺少该服务的环境里直接不启动、连 /dev-flow 通道都注册不上，所以这里按需取。
-  const toolService = typeof ctx.get === 'function' ? ctx.get('tools') : ctx.tools;
-  if (typeof toolService?.register === 'function') toolService.register(createDevFlowTool({
-    resolveWorkspace: async (exec) => {
-      const directories = typeof ctx.get === 'function' ? ctx.get('workingDirectory') : ctx.workingDirectory;
-      if (directories === undefined || typeof directories.ensure !== 'function') {
-        throw new Error('dev-flow: 当前环境没有工作目录服务');
-      }
-      if (exec?.agent === undefined) throw new Error('dev-flow: 工具必须在会话里调用');
-      return directories.ensure(exec.agent, exec.signal);
-    },
-    resolveSession: (exec) => String(exec?.agent?.session?.id ?? ''),
-    settingsFor: () => loadPluginSettings(),
-  }));
+  // 工具注册必须走 ctx.inject：apply 阶段 tools 服务可能还没就绪，直接 ctx.get('tools')
+  // 会拿到 undefined，于是工具静默不注册（会话里看不到 dev_flow）。
+  // inject 只是等待该服务可用，不会阻塞插件其它部分启动。
+  if (typeof ctx.inject === 'function') {
+    ctx.inject(['tools'], (scoped) => {
+      const dispose = scoped.tools.register(createDevFlowTool({
+        resolveWorkspace: async (exec) => {
+          const directories = typeof scoped.get === 'function' ? scoped.get('workingDirectory') : scoped.workingDirectory;
+          if (directories === undefined || typeof directories.ensure !== 'function') {
+            throw new Error('dev-flow: 当前环境没有工作目录服务');
+          }
+          if (exec?.agent === undefined) throw new Error('dev-flow: 工具必须在会话里调用');
+          return directories.ensure(exec.agent, exec.signal);
+        },
+        resolveSession: (exec) => String(exec?.agent?.session?.id ?? ''),
+        settingsFor: () => loadPluginSettings(),
+      }));
+      scoped.effect(() => dispose, 'dev-flow: tool');
+    });
+  }
+
   if (typeof ctx.on === 'function') {
     ctx.on('session/event', observeUsage);
     ctx.on('session/disposed', (session) => {

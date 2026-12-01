@@ -18,19 +18,29 @@ test('registers the dev-flow skill with the installed CLI path', async () => {
         providers.push(create());
       },
     },
-    get(name) {
-      if (name !== 'tools') return undefined;
-      return {
-        register(definition) {
-          tools.push(definition);
-          return () => {};
+    get() {
+      return undefined;
+    },
+    inject(deps, callback) {
+      if (!deps.includes('tools')) return;
+      const scoped = {
+        tools: {
+          register(definition) {
+            tools.push(definition);
+            return () => {};
+          },
         },
+        get() {
+          return undefined;
+        },
+        effect() {},
       };
+      callback(scoped);
     },
   });
   assert.equal(tools.length, 1);
   assert.equal(tools[0].name, 'dev_flow');
-  assert.equal(tools[0].parameters.action.required, true);
+  assert.deepEqual(tools[0].parameters.required, ['action']);
   const provider = providers[0];
   const [candidate] = await provider.list();
   assert.equal(candidate.name, 'dev-flow');
