@@ -1,35 +1,39 @@
 /**
- * 回复末尾卡片的取数：工具结果渲染时记下（带 seq 与时间），
- * 轮次末尾（`conversation.chat.turnTail`）再取「本轮里最后一条」。
+ * 回复末尾卡片的取数：工具结果渲染时记下（带 seq），轮次末尾只取一次。
  *
- * 之所以不按 turn 记：视图 props 里不一定带 turn，但两处都拿得到 seq；
- * 拿不到 seq 时退化成本轮时间内最近的一条，保证卡片不会因此消失。
+ * 同一张卡只能出现在一轮回复里：记录被某轮的 turnTail 取走后打上标记，
+ * 后续轮次不再重复展示（否则「10 分钟窗口」会让之后每条回复都挂同一张旧卡）。
  */
 export interface TailRecord {
   seq: number | null
   text: string
   at: number
+  shownFor: string | null
 }
 
 const LIMIT = 24
+const WINDOW = 10 * 60 * 1000
 const records: TailRecord[] = []
 
 export function recordTailCard(seq: number | null, text: string) {
   if (text.trim() === '') return
-  records.push({ seq, text, at: Date.now() })
+  records.push({ seq, text, at: Date.now(), shownFor: null })
   if (records.length > LIMIT) records.splice(0, records.length - LIMIT)
 }
 
-/** 卡片的 show window：超过这个时间的旧结果不再挂到新一轮末尾。 */
-const WINDOW = 10 * 60 * 1000
-
-export function readTailCard(seq: number | null): string {
+/** 每轮只取一次：同一轮的重复渲染返回同一张，下一轮不再返回。 */
+export function takeTailCard(tailKey: string): string {
   const now = Date.now()
-  const fresh = records.filter((item) => now - item.at < WINDOW)
+  // 同一轮的重渲染必须还能拿到同一张（React 严格模式会重复渲染一次），
+  // 只有「被别的轮次取走」才算已用。
+  const fresh = records.filter((item) => now - item.at < WINDOW && (item.shownFor === null || item.shownFor === tailKey))
   if (fresh.length === 0) return ''
-  if (seq !== null) {
-    const before = fresh.filter((item) => item.seq === null || item.seq <= seq)
-    if (before.length > 0) return before[before.length - 1]!.text
-  }
-  return fresh[fresh.length - 1]!.text
+  const seq = tailKey === '' ? null : Number(tailKey)
+  const usable = seq === null || !Number.isFinite(seq)
+    ? fresh
+    : fresh.filter((item) => item.seq === null || item.seq <= seq)
+  const picked = usable[usable.length - 1]
+  if (picked === undefined) return ''
+  picked.shownFor = tailKey
+  return picked.text
 }

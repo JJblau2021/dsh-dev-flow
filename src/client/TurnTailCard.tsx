@@ -5,7 +5,7 @@
  */
 import * as React from 'react'
 import { CardBody } from './ToolCard'
-import { readTailCard } from './tool-store'
+import { takeTailCard } from './tool-store'
 
 type TailProps = Record<string, unknown>
 
@@ -18,7 +18,8 @@ function seqKey(props: TailProps): number | null {
 }
 
 export function TurnTailCard(props: TailProps) {
-  const text = readTailCard(seqKey(props))
+  const key = seqKey(props)
+  const text = takeTailCard(key === null ? '' : String(key))
   if (text === '') return null
   // 动作只影响图标与标题兜底；末尾卡片展示的是既有结果，按标题首行判断种类。
   const action = text.includes('验收') ? 'accept_pass' : 'status'
