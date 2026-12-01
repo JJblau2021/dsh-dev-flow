@@ -2926,7 +2926,7 @@ function TaskItem({
   actions: customActions,
   pickable
 }) {
-  const isAccept = variant === "accept";
+  const isAccept = variant === "accept" || task.kind === "accept";
   const picking = mode !== null && mode !== void 0;
   const selectable = pickable !== false;
   const icon = picking ? /* @__PURE__ */ React.createElement(

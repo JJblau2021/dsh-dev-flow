@@ -37,7 +37,8 @@ export function TaskItem({
   /** 外部传入的悬停操作（详情里的批次子任务用它做通过/不通过）。 */
   actions?: React.ReactNode
 }) {
-  const isAccept = variant === 'accept'
+  // 概览里所有行都是 plain，图标仍要按任务种类区分（验收批次用放大镜）。
+  const isAccept = variant === 'accept' || task.kind === 'accept'
   const picking = mode !== null && mode !== undefined
   const selectable = pickable !== false
   const icon = picking
