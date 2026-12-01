@@ -1,0 +1,75 @@
+<!doctype html><meta charset="utf-8">
+<style>
+:root{--bg:#1b1b1d;--layer:#232326;--border:#333338;--p:#f2f2f3;--s:#a0a3a8;--t:#7e8187;--run:#5b9bff;
+--ok:#5fd68b;--warn:#f59e0b;--err:#f25a5a}
+body{margin:0;padding:24px;background:var(--bg);color:var(--p);font:400 14px/1.5 -apple-system,"PingFang SC",system-ui,sans-serif}
+.cap{font:400 12px/18px inherit;color:var(--t);margin:0 0 14px}
+.col{display:flex;flex-direction:column;gap:12px;width:640px}
+.card{display:flex;flex-direction:column;gap:2px;padding:8px 12px 10px;border:.5px solid var(--border);border-radius:12px;background:var(--layer)}
+.head{display:flex;align-items:center;gap:8px;padding:2px 0 6px;min-width:0}
+.icon{width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--s)}
+.icon svg{width:16px;height:16px}
+.title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:20px;font-weight:500;color:var(--p)}
+.kvGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
+.kvRow{display:flex;gap:12px;align-items:baseline;min-height:26px;padding:3px 0}
+.kvLabel{flex:none;width:56px;font-size:12px;line-height:18px;color:var(--t)}
+.kvValue{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:18px;color:var(--s)}
+.children{display:flex;flex-direction:column;gap:2px;padding-top:4px}
+.child{display:flex;align-items:center;gap:8px;min-height:24px}
+.childIcon{width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;color:var(--t)}
+.childIcon svg{width:16px;height:16px}
+.childTitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:18px;color:var(--s)}
+.state{display:inline-flex;align-items:center;gap:6px;flex:none;font-size:12px;line-height:16px;color:var(--t);white-space:nowrap}
+.lamp{width:6px;height:6px;border-radius:50%;flex:none}
+.lampOk{background:var(--ok)}.lampWarn{background:var(--warn)}.lampErr{background:var(--err)}.lampIdle{background:var(--t)}
+.lampRun,.lampPulse{width:7px;height:7px;animation:br 1.9s ease-in-out infinite}
+.lampRun{background:var(--run)}.lampPulse{background:var(--warn)}
+@keyframes br{0%,100%{opacity:1}50%{opacity:.45}}
+</style>
+<p class="cap">会话里的任务卡（按组件结构渲染的示意）</p>
+<div class="col">
+  <div class="card">
+    <div class="head">
+      <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/></svg></svg></span>
+      <span class="title">槽位清理</span>
+      <span class="state"><span class="lamp lampIdle"></span><span>等待</span></span>
+    </div>
+    <div class="kvGrid">
+      <div class="kvRow"><span class="kvLabel">槽位</span><span class="kvValue">dsh-dev-flow/02</span></div>
+      <div class="kvRow"><span class="kvLabel">分支</span><span class="kvValue">—</span></div>
+      <div class="kvRow"><span class="kvLabel">基线</span><span class="kvValue">ui</span></div>
+      <div class="kvRow"><span class="kvLabel">用量</span><span class="kvValue">—</span></div>
+      <div class="kvRow"><span class="kvLabel">创建于</span><span class="kvValue">1天</span></div>
+      <div class="kvRow"><span class="kvLabel">依赖</span><span class="kvValue">1</span></div>
+    </div>
+    <div class="children">
+      <div class="child">
+        <span class="childIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/></svg></svg></span>
+        <span class="childTitle">面板三段重构</span>
+        <span class="state"><span class="lamp lampRun"></span><span>开发中</span></span>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="head">
+      <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m13 13.5 2-2.5-2-2.5"/><path d="m21 21-4.3-4.3"/><path d="M9 8.5 7 11l2 2.5"/><circle cx="11" cy="11" r="8"/></svg></svg></span>
+      <span class="title">compare-entry-hover-accept</span>
+      <span class="state"><span class="lamp lampWarn"></span><span>待验收</span></span>
+    </div>
+    <div class="kvGrid">
+      <div class="kvRow"><span class="kvLabel">槽位</span><span class="kvValue">moreai-electron/01</span></div>
+      <div class="kvRow"><span class="kvLabel">分支</span><span class="kvValue">df-check/compare-entry-hover-accept</span></div>
+      <div class="kvRow"><span class="kvLabel">基线</span><span class="kvValue">feat/chatV3</span></div>
+      <div class="kvRow"><span class="kvLabel">用量</span><span class="kvValue">—</span></div>
+      <div class="kvRow"><span class="kvLabel">创建于</span><span class="kvValue">6分钟</span></div>
+      <div class="kvRow"><span class="kvLabel">开发任务</span><span class="kvValue">1</span></div>
+    </div>
+    <div class="children">
+      <div class="child">
+        <span class="childIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/></svg></svg></span>
+        <span class="childTitle">确认对比按钮对齐授权样式</span>
+        <span class="state"><span class="lamp lampOk"></span><span>已完成</span></span>
+      </div>
+    </div>
+  </div>
+</div>

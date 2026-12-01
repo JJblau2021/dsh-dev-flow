@@ -4038,10 +4038,23 @@ function apply(ctx) {
     locale: NAMESPACE,
     inject: (sessionId) => ({ ...typeof sessionId === "string" ? { sessionId } : {}, call, ui })
   }, WorkflowSwitch)), "dev-flow: switch");
-  ctx.effect(() => ctx.slots.inject("tool.call.toolview", () => ctx.slots.register({
-    name: "tool.call.toolview",
-    key: "dev_flow"
-  }, ToolCard)), "dev-flow: tool card");
+  ctx.effect(() => {
+    const dispose = ctx.slots.inject("tool.call.toolview", () => {
+      const unregister = ctx.slots.register({
+        name: "tool.call.toolview",
+        key: "dev_flow"
+      }, ToolCard);
+      console.info("[dev-flow] tool.call.toolview registered for dev_flow");
+      return unregister;
+    });
+    return () => {
+      try {
+        dispose();
+      } finally {
+        console.info("[dev-flow] tool.call.toolview disposed");
+      }
+    };
+  }, "dev-flow: tool card");
   ctx.effect(() => ctx.slots.inject("plugins.bundle.config", () => ctx.slots.register({
     name: "plugins.bundle.config",
     key: PACKAGE_NAME,

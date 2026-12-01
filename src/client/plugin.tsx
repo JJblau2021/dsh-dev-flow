@@ -143,10 +143,25 @@ export function apply(ctx: ClientContext) {
     inject: (sessionId: unknown) => ({ ...(typeof sessionId === 'string' ? { sessionId } : {}), call, ui }),
   }, WorkflowSwitch)), 'dev-flow: switch')
 
-  ctx.effect(() => ctx.slots.inject('tool.call.toolview', () => ctx.slots.register({
-    name: 'tool.call.toolview',
-    key: 'dev_flow',
-  }, ToolCard)), 'dev-flow: tool card')
+  // 卡片视图：注册前先把结果打进控制台，注册失败也要留下痕迹（槽位只按 wire name 命中，
+  // 一旦 key 写错或注册被拒，界面会静默退回通用行，很难看出来）。
+  ctx.effect(() => {
+    const dispose = ctx.slots.inject('tool.call.toolview', () => {
+      const unregister = ctx.slots.register({
+        name: 'tool.call.toolview',
+        key: 'dev_flow',
+      }, ToolCard)
+      // eslint-disable-next-line no-console
+      console.info('[dev-flow] tool.call.toolview registered for dev_flow')
+      return unregister
+    })
+    return () => {
+      try { dispose() } finally {
+        // eslint-disable-next-line no-console
+        console.info('[dev-flow] tool.call.toolview disposed')
+      }
+    }
+  }, 'dev-flow: tool card')
 
   ctx.effect(() => ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
     name: 'plugins.bundle.config',
