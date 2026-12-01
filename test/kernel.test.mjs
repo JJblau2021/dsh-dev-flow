@@ -272,6 +272,39 @@ test('acceptance keeps two slots per repo, each with its own port, and rejects t
   rmSync(root, { recursive: true, force: true });
 });
 
+test('a merged dependency no longer blocks a new task, and a waiting task wakes on dispatch', () => {
+  const root = workspace();
+  setSessionEnabled(root, 'session-a', true);
+  createDevTask(root, { id: 'dep', title: '依赖', repos: ['kit'] });
+  const slot = loadState(root).tasks.dep.slots.kit.path;
+  writeFileSync(path.join(slot, 'dep.txt'), 'dep\n');
+  git(slot, ['add', 'dep.txt']);
+  git(slot, ['commit', '-m', 'dep']);
+
+  // 依赖还在开发中，先建出来的任务会等待。
+  createDevTask(root, { id: 'blocked', title: '阻塞', repos: ['kit'], dependsOn: ['dep'] });
+  assert.equal(loadState(root).tasks.blocked.status, 'waiting');
+
+  completeDevTask(root, 'dep');
+  startAcceptance(root, { id: 'batch-dep', taskIds: ['dep'] });
+  finishTaskAcceptance(root, 'batch-dep', 'dep', 'accepted');
+  // 验收通过后是待合入或已合入，两种都算「代码就绪」。
+  assert.ok(['pending-merge', 'merged'].includes(loadState(root).tasks.dep.status));
+
+  // 已合入的依赖能直接唤醒等待中的任务，并把它的代码并进新槽位。
+  const plan = planDispatch(root, 'session-a', { kind: 'dev', id: 'blocked' });
+  assert.equal(plan.action, 'spawn');
+  const woken = loadState(root).tasks.blocked;
+  assert.equal(woken.status, 'developing');
+  assert.equal(woken.wait ?? null, null);
+  assert.equal(execFileSync('git', ['show', 'HEAD:dep.txt'], { cwd: woken.slots.kit.path, encoding: 'utf8' }), 'dep\n');
+
+  // 直接以「已合入」的任务为依赖建新任务，不会再进等待。
+  const fresh = createDevTask(root, { id: 'after', title: '后续', repos: ['kit'], dependsOn: ['dep'] });
+  assert.equal(fresh.task.status, 'developing');
+  rmSync(root, { recursive: true, force: true });
+});
+
 test('a schedule task records the tasks, slots, and agent it creates', () => {
   const root = workspace();
   setSessionEnabled(root, 'session-a', true);

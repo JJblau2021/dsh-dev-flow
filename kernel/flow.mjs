@@ -6,7 +6,10 @@ import { git, gitResult } from './git.mjs';
 import { assertId, branchName, FlowError, resolveSettings } from './settings.mjs';
 import { loadState, saveState } from './state.mjs';
 
-const READY = new Set(['pending-acceptance', 'accepted']);
+/** 依赖已「代码就绪」：待验收、验收通过（accepted）、待合入、已合入都算。
+ *  这几个状态的代码都在任务分支上，新任务会把它们并进自己的开发槽位，
+ *  不必等基线合并完成。 */
+const READY = new Set(['pending-acceptance', 'accepted', 'pending-merge', 'merged']);
 /** 暂停和停止都会中断子代理，停止还会释放槽位。 */
 const STOPTABLE = new Set(['developing', 'paused', 'waiting', 'failed']);
 /** 只有已经结束、不会再有子代理往里写代码的任务才允许删除。 */
@@ -139,6 +142,18 @@ export function createDevTask(workspace, request) {
     return { task, warnings: task.warnings };
   }
 
+  const task = {
+    ...baseTask(request, repos, dependsOn, 'developing', now, target, group.number),
+  };
+  const warnings = startDevTask(workspace, settings, state, task, repos, target, group);
+  return { task, warnings };
+}
+
+/**
+ * 给一个已经定好基线/依赖的任务真正分配开发槽位并启动。创建与「等待唤醒」共用。
+ * @returns {string[]} 警告
+ */
+function startDevTask(workspace, settings, state, task, repos, target, group) {
   const created = [];
   const warnings = [];
   try {
@@ -147,9 +162,9 @@ export function createDevTask(workspace, request) {
       const located = ensureBaseMember(workspace, settings, state, group, item, target);
       const location = describeRepo(workspace, located.member.path);
       if (location.dirty) warnings.push(`${item.name} 基线 ${target} 工作区不干净`);
-      const slot = claimDevSlot(workspace, state, settings, item, id, target);
+      const slot = claimDevSlot(workspace, state, settings, item, task.id, target);
       created.push(slot);
-      const merged = mergeDependencies(state, item, slot, dependsOn);
+      const merged = mergeDependencies(state, item, slot, task.dependsOn ?? []);
       slots[item.name] = {
         number: slot.number,
         path: slot.path,
@@ -161,19 +176,47 @@ export function createDevTask(workspace, request) {
         dependencies: merged,
       };
     }
-    state.tasks[id] = {
-      ...baseTask(request, repos, dependsOn, 'developing', now, target, group.number),
-      slots,
-      warnings,
-    };
-    linkSchedule(state, request.scheduleId, id, now);
+    task.status = 'developing';
+    task.slots = slots;
+    task.warnings = warnings;
+    task.wait = null;
+    task.updatedAt = new Date().toISOString();
+    state.tasks[task.id] = task;
+    linkSchedule(state, task.scheduleId, task.id, task.createdAt ?? task.updatedAt);
     saveState(workspace, state);
-    return { task: state.tasks[id], warnings };
+    return warnings;
   } catch (error) {
-    rollbackDev(state, id, created);
+    rollbackDev(state, task.id, created);
     saveState(workspace, state);
     throw error;
   }
+}
+
+/** 依赖是否都已经代码就绪。 */
+function dependenciesReady(state, task) {
+  return (task.dependsOn ?? []).every((dep) => {
+    const target = state.tasks[dep];
+    return target !== undefined && READY.has(target.status);
+  });
+}
+
+/**
+ * 唤醒一个「等待中」的任务：依赖就绪且没有超出并发上限时，给它分配槽位并转到开发中。
+ * @returns {object | null} 被唤醒的任务；条件还不满足时返回 null
+ */
+export function wakeDevTask(workspace, id, settingsOverride) {
+  const settings = resolveSettings(settingsOverride);
+  const state = loadState(workspace);
+  const task = state.tasks[id];
+  if (task === undefined || task.status !== 'waiting') return null;
+  if (!dependenciesReady(state, task)) return null;
+  if (runningAgents(state) >= settings.agentLimit) return null;
+  const group = state.baseGroups?.[task.baseGroup];
+  if (group === undefined) throw new FlowError(`任务 ${id} 的基线组已不存在`, 'missing-base-group');
+  const repos = resolveRepos(workspace, (task.repos ?? []).map((repo) => repo.name));
+  const target = task.base ?? group.repos?.[repos[0].name]?.branch ?? groupLabelOf(group);
+  startDevTask(workspace, settings, state, task, repos, target, group);
+  return task;
 }
 
 /** @param {string} workspace @param {string} id */
@@ -984,7 +1027,12 @@ export function planDispatch(workspace, sessionId, request) {
   const settings = resolveSettings(request.settings);
   const state = loadState(workspace);
   if (request.kind === 'dev') {
-    const task = requireTask(state, request.id);
+    let task = requireTask(state, request.id);
+    if (task.status === 'waiting') {
+      const woken = wakeDevTask(workspace, request.id, request.settings);
+      if (woken === null) return { action: 'skip', reason: '依赖还没就绪或子代理已满' };
+      return planDispatch(workspace, sessionId, request);
+    }
     if (task.status !== 'developing') throw new FlowError(`任务 ${task.id} 还不能派发给子代理`, 'status');
     if (task.agentStatus === 'running') throw new FlowError(`任务 ${task.id} 已有子代理`, 'busy');
     if (runningAgents(state) >= settings.agentLimit) throw new FlowError('子代理已达上限', 'capacity');
