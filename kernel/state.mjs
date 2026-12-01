@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const resident = new Set();
@@ -38,19 +38,45 @@ export function emptyState() {
   };
 }
 
-/** @param {string} workspace */
+/**
+ * 读状态：主文件坏了（例如旧版本非原子写留下的半截 JSON）就退回上一份 `.bak`，
+ * 读到可用内容后立刻回写主文件，避免每次操作都走异常分支。
+ * @param {string} workspace
+ */
 export function loadState(workspace) {
+  const file = statePath(workspace);
+  let source = file;
+  let raw;
   try {
-    const parsed = JSON.parse(readFileSync(statePath(workspace), 'utf8'));
+    raw = readFileSync(source, 'utf8');
+  } catch (error) {
+    if (error.code === 'ENOENT') return emptyState();
+    throw error;
+  }
+  try {
+    return adoptState(JSON.parse(raw), workspace);
+  } catch (error) {
+    if (error instanceof SyntaxError && existsSync(`${file}.bak`)) {
+      try {
+        const recovered = adoptState(JSON.parse(readFileSync(`${file}.bak`, 'utf8')), workspace);
+        saveState(workspace, recovered);
+        return recovered;
+      } catch {
+        // 备份也不可用，保持原始报错
+      }
+    }
+    throw error;
+  }
+}
+
+function adoptState(parsed, workspace) {
+  {
     const state = { ...emptyState(), ...parsed };
     if (!Array.isArray(state.agents)) state.agents = [];
     if (state.schedules === undefined || state.schedules === null || Array.isArray(state.schedules)) state.schedules = {};
     if (state.trunks === undefined) state.trunks = null;
     if (migrate(state)) saveState(workspace, state);
     return state;
-  } catch (error) {
-    if (error.code === 'ENOENT') return emptyState();
-    throw error;
   }
 }
 
@@ -190,5 +216,13 @@ export function saveState(workspace, state) {
     return;
   }
   mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(file, body);
+  // 原子写：先落临时文件再改名。直接覆写时一旦进程在写一半被打断，
+  // 磁盘上就留下半截 JSON，之后任何一次读取都会报
+  // 「Unterminated string in JSON」，整个会话的读写全部失败。
+  const temp = `${file}.${process.pid}.tmp`;
+  writeFileSync(temp, body);
+  if (existsSync(file)) {
+    try { renameSync(file, `${file}.bak`); } catch { /* 备份失败不影响主文件 */ }
+  }
+  renameSync(temp, file);
 }
