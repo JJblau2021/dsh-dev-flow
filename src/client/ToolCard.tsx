@@ -82,7 +82,18 @@ function State({ status }: { status: string }) {
   )
 }
 
+/** 槽位视图抛错会让整条 entry 静默回退成通用行，所以这里自己兜一层。 */
 export function ToolCard(props: AnyProps) {
+  try {
+    return <ToolCardBody {...props} />
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.error('[dev-flow] tool card render failed', error)
+    return <div style={{ fontSize: 12, color: 'var(--dsw-alias-label-secondary)' }}>{readResult(props) || 'dev_flow'}</div>
+  }
+}
+
+function ToolCardBody(props: AnyProps) {
   const args = readArgs(props)
   const action = typeof args.action === 'string'
     ? args.action

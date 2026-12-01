@@ -152,7 +152,7 @@ export function apply(ctx: ClientContext) {
         key: 'dev_flow',
       }, ToolCard)
       // eslint-disable-next-line no-console
-      console.info('[dev-flow] tool.call.toolview registered for dev_flow')
+      console.info('[dev-flow] tool.call.toolview registered for dev_flow (v0.1.2)')
       return unregister
     })
     return () => {

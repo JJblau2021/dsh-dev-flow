@@ -1,6 +1,6 @@
 {
   "name": "@jjblau2021/dsh-dev-flow",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "DSH plugin for parallel development across multiple Git repositories.",
   "type": "module",
   "private": true,

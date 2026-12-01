@@ -3885,6 +3885,14 @@ function State({ status }) {
   return /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.state }, /* @__PURE__ */ React3.createElement("span", { className: `${tool_card_default.lamp} ${LAMP[tone] ?? tool_card_default.lampIdle}`, "aria-hidden": "true" }), /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.stateText }, STATUS_LABEL[status] ?? status));
 }
 function ToolCard(props) {
+  try {
+    return /* @__PURE__ */ React3.createElement(ToolCardBody, { ...props });
+  } catch (error) {
+    console.error("[dev-flow] tool card render failed", error);
+    return /* @__PURE__ */ React3.createElement("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary)" } }, readResult(props) || "dev_flow");
+  }
+}
+function ToolCardBody(props) {
   const args = readArgs(props);
   const action = typeof args.action === "string" ? args.action : (() => {
     const raw = props.block?.call?.argsRaw;
@@ -4044,7 +4052,7 @@ function apply(ctx) {
         name: "tool.call.toolview",
         key: "dev_flow"
       }, ToolCard);
-      console.info("[dev-flow] tool.call.toolview registered for dev_flow");
+      console.info("[dev-flow] tool.call.toolview registered for dev_flow (v0.1.2)");
       return unregister;
     });
     return () => {
