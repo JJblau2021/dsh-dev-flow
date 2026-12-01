@@ -6,6 +6,7 @@ import * as React from 'react'
 import css from './tool-card.module.css'
 import { toneOf } from './panel/status'
 import { IconAcceptTask, IconDevTask } from './panel/parts'
+import { recordTailCard } from './tool-store'
 
 type AnyProps = Record<string, unknown>
 
@@ -82,6 +83,15 @@ function State({ status }: { status: string }) {
   )
 }
 
+/** 从视图 props 里尽力找出所在轮次：不同事件阶段字段位置不同。 */
+export function turnOf(props: AnyProps): string {
+  const block = (props.block ?? {}) as Record<string, unknown>
+  const location = (block.location ?? {}) as Record<string, unknown>
+  const candidates = [location.turn, block.turn, props.turn, (block.call as Record<string, unknown> | undefined)?.turn]
+  for (const value of candidates) if (typeof value === 'string' || typeof value === 'number') return String(value)
+  return ''
+}
+
 /** 槽位视图抛错会让整条 entry 静默回退成通用行，所以这里自己兜一层。 */
 export function ToolCard(props: AnyProps) {
   try {
@@ -94,27 +104,38 @@ export function ToolCard(props: AnyProps) {
 }
 
 function ToolCardBody(props: AnyProps) {
-  const args = readArgs(props)
-  const action = typeof args.action === 'string'
-    ? args.action
-    : (() => {
-        const raw = ((props.block as { call?: { argsRaw?: unknown } } | undefined)?.call)?.argsRaw
-        if (typeof raw !== 'string') return ''
-        try { const parsed = JSON.parse(raw) as { action?: unknown }; return typeof parsed.action === 'string' ? parsed.action : '' } catch { return '' }
-      })()
+  const resultText = readResult(props)
   const phase = typeof props.phase === 'string' ? props.phase : ''
-  const running = phase === 'preparing' || phase === 'start'
-  // 图标要和面板一致：开发任务用 file-code、验收批次用 search-code。
-  // 空 key 座位的兜底：不是 dev_flow 的调用一律交回通用行，避免抢别人的卡片。
+  const action = orderAction(props)
   if (action === '') return null
+  const args = readArgs(props)
+  if (phase === 'result') recordTailCard(turnOf(props), resultText)
+  return <CardBody text={resultText} action={action} phase={phase} titleHint={typeof args.title === 'string' ? args.title : ''} />
+}
 
+function orderAction(props: AnyProps): string {
+  const args = readArgs(props)
+  if (typeof args.action === 'string') return args.action
+  const raw = ((props.block as { call?: { argsRaw?: unknown } } | undefined)?.call)?.argsRaw
+  if (typeof raw !== 'string') return ''
+  try {
+    const parsed = JSON.parse(raw) as { action?: unknown }
+    return typeof parsed.action === 'string' ? parsed.action : ''
+  } catch {
+    return ''
+  }
+}
+
+/** 卡片本体：工具视图与回复末尾的 `turnTail` 共用同一份排版。 */
+export function CardBody({ text, action, phase = '', titleHint = '' }: { text: string, action: string, phase?: string, titleHint?: string }) {
+  const running = phase === 'preparing' || phase === 'start'
   const isAccept = action.startsWith('accept') || action === 'judge'
   const KindIcon = isAccept ? IconAcceptTask : IconDevTask
 
-  const lines = readResult(props).split('\n').map((line) => line.trim()).filter((line) => line.length > 0)
+  const lines = text.split('\n').map((line) => line.trim()).filter((line) => line.length > 0)
   const headline = lines[0] ?? ''
   const parts = headline.replace(/^[^：:]*[：:]\s*/u, '').split(/\s·\s/u)
-  const title = typeof args.title === 'string' && args.title.length > 0 ? args.title : (parts[0] ?? '')
+  const title = titleHint.length > 0 ? titleHint : (parts[0] ?? '')
   const status = (parts.length > 1 ? parts[parts.length - 1] : '').trim()
 
   const fields = (lines[1] ?? '')

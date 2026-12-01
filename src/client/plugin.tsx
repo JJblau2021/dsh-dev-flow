@@ -5,6 +5,7 @@ import { ensureSheet } from './sheet'
 import { SettingsForm, Title, WorkflowSwitch } from './pages'
 import { DEV_FLOW_TOOL } from './tool-shared'
 import { Panel } from './panel/Panel'
+import { TurnTailCard } from './TurnTailCard'
 import { ToolCard } from './ToolCard'
 import type { Call, ClientContext, Translate } from './types'
 import { loadUi, type UiKit } from './ui'
@@ -154,6 +155,13 @@ export function apply(ctx: ClientContext) {
     }, ToolCard))
     return () => { for (const unregister of unregisters) unregister() }
   }), 'dev-flow: tool card')
+
+  // 回复末尾的任务卡：挂在轮次尾部槽位，和「已编辑 N 个文件」同一位置。
+  ctx.effect(() => ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
+    name: 'conversation.chat.turnTail',
+    id: '@jjblau2021/dsh-dev-flow/turn-tail',
+    locale: NAMESPACE,
+  }, TurnTailCard)), 'dev-flow: turn tail card')
 
   ctx.effect(() => ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
     name: 'plugins.bundle.config',
