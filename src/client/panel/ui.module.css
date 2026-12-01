@@ -1540,3 +1540,17 @@
   background: var(--dsw-alias-label-tertiary);
   transform: translate(-50%, -50%) rotate(-45deg);
 }
+
+/* 会话卡片里的任务气泡：沿用面板黑底气泡的配色，定位交给 HoverCard。 */
+.hoverCardBubble {
+  background: #232326;
+  border: 0.5px solid rgb(255 255 255 / 8%);
+  border-radius: 8px;
+  color: #fff;
+}
+
+.hoverCardBubble .cardTitle { color: #fff; }
+.hoverCardBubble .cardLabel { color: rgb(255 255 255 / 58%); }
+.hoverCardBubble .cardValue { color: rgb(255 255 255 / 88%); }
+.hoverCardBubble .status { color: rgb(255 255 255 / 88%); }
+.hoverCardBubble .lampIdle { background: rgb(255 255 255 / 42%); }

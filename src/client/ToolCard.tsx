@@ -6,6 +6,8 @@ import * as React from 'react'
 import { useRef, useState } from 'react'
 import { branchText, DiffPreview, slotText, usageText } from './panel/cards'
 import { recordCard } from './tool-store'
+import { TaskCard } from './panel/cards'
+import panelCss from './panel/ui.module.css'
 import css from './tool-card.module.css'
 import { toneOf } from './panel/status'
 import { IconAcceptTask, IconDevTask } from './panel/parts'
@@ -241,7 +243,11 @@ function CardChildRow({
       widthAnchorRef={ref}
       openDelayMs={400}
       anchor={row}
-      content={<TaskBubble task={task} t={t} />}
+      content={(
+        <div className={`${css.bubble} ${panelCss.hoverCardBubble}`}>
+          <TaskCard task={task} t={t as never} />
+        </div>
+      )}
     />
   )
 }
