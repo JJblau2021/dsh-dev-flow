@@ -43,24 +43,48 @@ function rowOf(data, id) {
   return (data.schedules ?? []).find((item) => item.id === id)
 }
 
-/** 卡片用的第二行：分支 / 槽位 / 基线 / 用量，缺项自动跳过。 */
+/** 卡片用的详情行：与任务详情面板同一组字段、同一个顺序。 */
 function detailLine(row) {
   if (row === undefined) return ''
   const slots = Object.entries(row.slots ?? {})
-  const branch = slots.map(([, slot]) => slot.branch).filter(Boolean)[0] ?? row.branch ?? ''
-  const slotNumber = slots.map(([, slot]) => slot.number).filter(Boolean).join('/')
+  const slot = slots.map(([, item]) => `${item.branch === undefined ? '' : ''}${item.number ?? ''}`).filter(Boolean).join('/')
+  const slotPath = slots.map(([name, item]) => `${name}/${item.number}`).filter(Boolean).join(' ')
+  const branch = slots.map(([, item]) => item.branch).filter(Boolean)[0] ?? row.branch ?? ''
   const base = row.base ?? row.baseGroup ?? ''
   const usage = row.usage?.totalTokens !== undefined
     ? formatTokens(row.usage.totalTokens)
     : row.usage?.inputTokens !== undefined
       ? `${formatTokens(row.usage.inputTokens)} 入 / ${formatTokens(row.usage.outputTokens ?? 0)} 出`
       : ''
-  return [
+  const created = relativeAge(row.createdAt)
+  const deps = Array.isArray(row.dependsOn) ? row.dependsOn.length : 0
+  const tasks = Array.isArray(row.tasks) ? row.tasks.length : Array.isArray(row.taskIds) ? row.taskIds.length : 0
+  const fields = [
+    slot === '' ? '' : `槽位 ${slotPath === '' ? slot : slotPath}`,
     branch === '' ? '' : `分支 ${branch}`,
-    slotNumber === '' ? '' : `槽位 ${slotNumber}`,
     base === '' ? '' : `基线 ${base}`,
     usage === '' ? '' : `用量 ${usage}`,
-  ].filter((part) => part !== '').join('·')
+    created === '' ? '' : `创建于 ${created}`,
+    deps === 0 ? '' : `依赖 ${deps}`,
+    tasks === 0 ? '' : `开发任务 ${tasks}`,
+  ].filter((item) => item !== '')
+  return fields.join('·')
+}
+
+/** 相对时间，和面板里「创建于」的写法一致。 */
+function relativeAge(value) {
+  if (typeof value !== 'string' || value === '') return ''
+  const stamp = Date.parse(value)
+  if (!Number.isFinite(stamp)) return ''
+  const minutes = Math.max(0, Math.round((Date.now() - stamp) / 60000))
+  if (minutes < 1) return '刚刚'
+  if (minutes < 60) return `${minutes}分钟`
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return `${hours}小时`
+  const days = Math.round(hours / 24)
+  if (days < 30) return `${days}天`
+  const months = Math.round(days / 30)
+  return months < 12 ? `${months}个月` : `${Math.round(months / 12)}年`
 }
 
 function formatTokens(value) {
@@ -73,7 +97,13 @@ function formatTokens(value) {
 
 function withDetail(line, row) {
   const detail = detailLine(row)
-  return detail === '' ? line : `${line}\n${detail}`
+  const head = detail === '' ? line : `${line}\n${detail}`
+  const contained = Array.isArray(row?.contained) ? row.contained : []
+  if (contained.length === 0) return head
+  const children = contained
+    .map((task) => `› ${task.title ?? task.id} · ${task.status ?? ''}`.trimEnd())
+    .join('\n')
+  return `${head}\n${children}`
 }
 
 function statusLine(row) {
