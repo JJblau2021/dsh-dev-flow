@@ -1,43 +1,26 @@
 /**
- * 回复末尾的任务卡：`conversation.chat.turnTail` 每轮渲染一次，
- * 数据取本轮里 `dev_flow` 结果留下的记录（见 tool-store.ts）。
- * 这样卡片跟「已编辑 N 个文件」一样出现在正文下沿，而不是折叠的工具区里。
+ * 回复末尾的任务卡：`conversation.chat.turnTail` 每轮渲染一次。
+ * 数据来自本轮的 `dev_flow` 结果（见 tool-store.ts）：工具视图按
+ * (sessionId, seq) 记录，这里按本轮的 seq 区间取回，天然按会话与轮次隔离。
  */
 import * as React from 'react'
 import { CardBody } from './ToolCard'
-import { resultText, TURN_CARD_KIND } from './turn-card'
+import { cardInTurn } from './tool-store'
 
+type TurnLike = { start?: number, end?: number }
 type TailProps = Record<string, unknown>
 
-function seqKey(props: TailProps): number | null {
-  for (const value of [props.seq, (props as { data?: { seq?: unknown } }).data?.seq]) {
-    const num = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : Number.NaN
-    if (Number.isFinite(num)) return num
-  }
-  return null
+function numberOr(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback
 }
 
 export function TurnTailCard(props: TailProps) {
-  // 本轮的 dev_flow 结果由会话事件按 turn 归集，这里只做读取。
-  let stored: unknown
-  try {
-    const turn = (props as { turn?: { data?: { get?: (kind: string) => unknown, keys?: () => Iterable<string> } } }).turn
-    stored = turn?.data?.get?.(TURN_CARD_KIND)
-    const data = (turn as { data?: unknown })?.data
-    console.info('[dev-flow] tail shape', JSON.stringify({
-      props: Object.keys(props),
-      turn: turn === undefined ? null : Object.keys(turn as object),
-      data: data === null ? 'null' : (data instanceof Map ? 'map' : typeof data),
-      dataKeys: data instanceof Map ? [...data.keys()] : (typeof data === 'object' && data !== null ? Object.keys(data) : null),
-      sample: data instanceof Map ? [...data.values()].slice(0, 1) : data,
-    }))
-  } catch (error) {
-    console.info('[dev-flow] tail render failed', String(error))
-    return null
-  }
-  const text = resultText(stored)
+  const sessionId = typeof props.sessionId === 'string' ? props.sessionId : ''
+  const turn = (props.turn ?? {}) as TurnLike
+  const start = numberOr(turn.start, Number.NEGATIVE_INFINITY)
+  const end = typeof turn.end === 'number' && Number.isFinite(turn.end) ? turn.end : undefined
+  const text = cardInTurn(sessionId, start, end)
   if (text === '') return null
-  // 动作只影响图标与标题兜底；末尾卡片展示的是既有结果，按标题首行判断种类。
   const action = text.includes('验收') ? 'accept_pass' : 'status'
   const pass = props as {
     openTask?: (taskId: string) => void

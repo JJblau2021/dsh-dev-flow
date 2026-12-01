@@ -1892,14 +1892,14 @@ function storage() {
   }
 }
 function readPaneLayout(group) {
-  const store = storage();
-  if (!store) return null;
+  const store2 = storage();
+  if (!store2) return null;
   try {
-    const raw = store.getItem(PREFIX + group);
+    const raw = store2.getItem(PREFIX + group);
     if (!raw) return null;
     const value = JSON.parse(raw);
     if (!value || !Array.isArray(value.order) || value.version !== VERSION) {
-      store.removeItem(PREFIX + group);
+      store2.removeItem(PREFIX + group);
       return null;
     }
     return {
@@ -1914,10 +1914,10 @@ function readPaneLayout(group) {
   }
 }
 function writePaneLayout(group, layout) {
-  const store = storage();
-  if (!store) return;
+  const store2 = storage();
+  if (!store2) return;
   try {
-    store.setItem(PREFIX + group, JSON.stringify({ ...layout, version: VERSION }));
+    store2.setItem(PREFIX + group, JSON.stringify({ ...layout, version: VERSION }));
   } catch {
   }
 }
@@ -3861,19 +3861,23 @@ var React4 = __toESM(require("react"), 1);
 var React3 = __toESM(require("react"), 1);
 var import_react5 = require("react");
 
+// src/client/tool-store.ts
+var store = /* @__PURE__ */ new Map();
+function recordCard(sessionId, seq, text) {
+  if (text === "" || !Number.isFinite(seq)) return;
+  store.set(sessionId, { seq, text });
+}
+function cardInTurn(sessionId, start, end) {
+  const entry = store.get(sessionId);
+  if (entry === void 0) return "";
+  if (entry.seq < start) return "";
+  if (end !== void 0 && Number.isFinite(end) && entry.seq > end) return "";
+  return entry.text;
+}
+
 // src/client/tool-card.module.css
 register("/* \u4F1A\u8BDD\u91CC\u7684\u4EFB\u52A1\u5361\uFF1A\u5B57\u6BB5\u4E0E\u6392\u7248\u7167\u300C\u4EFB\u52A1\u8BE6\u60C5\u300D\u5B50\u9762\u677F\uFF0C\u53EA\u7528\u4E3B\u9898 token\u3002 */\n\n.df-card-6750ca {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  margin: 4px 0;\n  padding: 8px 12px 10px;\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-layer-1);\n}\n\n.df-head-6750ca {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 2px 0 6px;\n  min-width: 0;\n}\n\n.df-icon-6750ca {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 18px;\n  height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-icon-6750ca svg { width: 16px; height: 16px; }\n\n.df-title-6750ca {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 13px;\n  line-height: 20px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n}\n\n.df-running-6750ca {\n  flex: none;\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--dsw-alias-state-business-primary);\n}\n\n.df-kvGrid-6750ca {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  column-gap: 24px;\n}\n\n.df-kvRow-6750ca {\n  display: flex;\n  gap: 12px;\n  align-items: baseline;\n  min-height: 26px;\n  padding: 3px 0;\n  min-width: 0;\n}\n\n.df-kvLabel-6750ca {\n  flex: none;\n  width: 56px;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-kvValue-6750ca {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-children-6750ca {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  padding-top: 4px;\n}\n\n.df-child-6750ca {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 24px;\n  min-width: 0;\n}\n\n.df-childIcon-6750ca {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 18px;\n  height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-childIcon-6750ca svg { width: 16px; height: 16px; }\n\n.df-childTitle-6750ca {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-state-6750ca {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  flex: none;\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n  white-space: nowrap;\n}\n\n.df-lamp-6750ca { width: 6px; height: 6px; border-radius: 50%; flex: none; }\n.df-lampOk-6750ca { background: var(--dsw-alias-state-success-primary); }\n.df-lampWarn-6750ca { background: var(--dsw-alias-state-warn-primary); }\n.df-lampErr-6750ca { background: var(--dsw-alias-state-error-primary); }\n.df-lampIdle-6750ca { background: var(--dsw-alias-label-tertiary); }\n\n.df-lampRun-6750ca,\n.df-lampPulse-6750ca {\n  width: 7px;\n  height: 7px;\n  background: var(--dsw-alias-state-business-primary);\n  animation: cardBreathe 1.9s ease-in-out infinite;\n}\n\n.df-lampPulse-6750ca { background: var(--dsw-alias-state-warn-primary); }\n\n@keyframes cardBreathe {\n  0%, 100% { opacity: 1; }\n  50% { opacity: 0.45; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .df-lampRun-6750ca,\n  .df-lampPulse-6750ca { animation: none; }\n}\n\n/* \u300C\u6539\u52A8 N \u4E2A\u6587\u4EF6\u300D\u6BB5\u843D\uFF1A\u4E0E\u8BE6\u60C5\u9762\u677F\u540C\u4E00\u7EC4\u6570\u503C\uFF0812px \u4E8C\u7EA7\u58A8\u8272 + \u7B49\u5BBD\u8DEF\u5F84 + \u7EA2\u7EFF\u884C\u6570\uFF09\u3002 */\n.df-sectionLabel-6750ca {\n  padding: 8px 0 2px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-fileRow-6750ca {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  height: 24px;\n  min-width: 0;\n}\n\n.df-filePath-6750ca {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-family: var(--dsw-alias-font-mono, ui-monospace, monospace);\n  font-size: 11px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-fileAdd-6750ca {\n  flex: none;\n  font-size: 11px;\n  color: var(--dsw-alias-state-success-primary, #15803d);\n}\n\n.df-fileDel-6750ca {\n  flex: none;\n  font-size: 11px;\n  color: var(--dsw-alias-state-error-primary, #d1242f);\n}\n\n/* \u9996\u884C\u5C3E\u90E8\u7684\u8865\u5145\u8BF4\u660E\uFF08\u5982\u300C\u69FD\u4F4D\u5DF2\u91CA\u653E\uFF0C\u5206\u652F\u4FDD\u7559\u300D\uFF09\uFF0C\u5355\u72EC\u4E00\u884C\u3001\u4E0D\u6324\u72B6\u6001\u3002 */\n.df-note-6750ca {\n  padding: 0 0 4px 26px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n/* \u6587\u4EF6\u884C\u53EF\u70B9\uFF1A\u70B9\u5F00\u4E0E\u8BE6\u60C5\u9762\u677F\u76F8\u540C\u7684 diff \u9875\u3002 */\nbutton.df-fileRow-6750ca {\n  width: 100%;\n  padding: 0 4px;\n  border: 0;\n  margin: 0 -4px;\n  background: transparent;\n  border-radius: var(--dsw-radius-xs, 4px);\n  cursor: pointer;\n  text-align: left;\n  font: inherit;\n}\n\nbutton.df-fileRow-6750ca:disabled { cursor: default; }\n\n@media (hover: hover) {\n  button.df-fileRow-6750ca:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); }\n}\n\n/* \u5B50\u4EFB\u52A1\u884C\u53EF\u70B9\uFF1A\u8DF3\u5230\u4FA7\u8FB9\u680F\u7684\u4EFB\u52A1\u8BE6\u60C5\uFF1B\u60AC\u505C\u51FA\u6C14\u6CE1\u3002 */\nbutton.df-child-6750ca {\n  width: 100%;\n  padding: 0 4px;\n  border: 0;\n  margin: 0 -4px;\n  background: transparent;\n  border-radius: var(--dsw-radius-xs, 4px);\n  cursor: pointer;\n  text-align: left;\n  font: inherit;\n}\n\nbutton.df-child-6750ca:disabled { cursor: default; }\n\n@media (hover: hover) {\n  button.df-child-6750ca:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); }\n}\n\n.df-bubble-6750ca { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; }\n.df-bubbleTitle-6750ca { font-size: 13px; font-weight: 500; color: var(--dsw-alias-label-primary); }\n.df-bubbleRow-6750ca { display: flex; gap: 12px; font-size: 12px; line-height: 18px; }\n.df-bubbleKey-6750ca { flex: none; width: 32px; color: var(--dsw-alias-label-tertiary); }\n.df-bubbleValue-6750ca { color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n\n/* \u6807\u9898\u53EF\u70B9\uFF1A\u8DF3\u53F3\u4FA7\u680F\u7684\u4EFB\u52A1\u8BE6\u60C5\u5B50\u9762\u677F\u3002 */\nbutton.df-titleAction-6750ca {\n  padding: 0;\n  border: 0;\n  margin: 0;\n  background: transparent;\n  font: inherit;\n  color: inherit;\n  text-align: left;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  cursor: pointer;\n}\n\n@media (hover: hover) {\n  button.df-titleAction-6750ca:hover { text-decoration: underline; text-underline-offset: 2px; }\n}\n");
 var tool_card_default = { "card": "df-card-6750ca", "head": "df-head-6750ca", "icon": "df-icon-6750ca", "title": "df-title-6750ca", "running": "df-running-6750ca", "kvGrid": "df-kvGrid-6750ca", "kvRow": "df-kvRow-6750ca", "kvLabel": "df-kvLabel-6750ca", "kvValue": "df-kvValue-6750ca", "children": "df-children-6750ca", "child": "df-child-6750ca", "childIcon": "df-childIcon-6750ca", "childTitle": "df-childTitle-6750ca", "state": "df-state-6750ca", "lamp": "df-lamp-6750ca", "lampOk": "df-lampOk-6750ca", "lampWarn": "df-lampWarn-6750ca", "lampErr": "df-lampErr-6750ca", "lampIdle": "df-lampIdle-6750ca", "lampRun": "df-lampRun-6750ca", "lampPulse": "df-lampPulse-6750ca", "sectionLabel": "df-sectionLabel-6750ca", "fileRow": "df-fileRow-6750ca", "filePath": "df-filePath-6750ca", "fileAdd": "df-fileAdd-6750ca", "fileDel": "df-fileDel-6750ca", "note": "df-note-6750ca", "bubble": "df-bubble-6750ca", "bubbleTitle": "df-bubbleTitle-6750ca", "bubbleRow": "df-bubbleRow-6750ca", "bubbleKey": "df-bubbleKey-6750ca", "bubbleValue": "df-bubbleValue-6750ca", "titleAction": "df-titleAction-6750ca" };
-
-// src/client/tool-store.ts
-var LIMIT = 24;
-var WINDOW = 10 * 60 * 1e3;
-var records = [];
-function recordTailCard(seq, text) {
-  if (text.trim() === "") return;
-  records.push({ seq, text, at: Date.now(), shownFor: null });
-  if (records.length > LIMIT) records.splice(0, records.length - LIMIT);
-}
 
 // src/client/ToolCard.tsx
 var STATUS_LABEL = {
@@ -3932,15 +3936,6 @@ function State({ status }) {
   const tone = toneOf(status);
   return /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.state }, /* @__PURE__ */ React3.createElement("span", { className: `${tool_card_default.lamp} ${LAMP[tone] ?? tool_card_default.lampIdle}`, "aria-hidden": "true" }), /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.stateText }, STATUS_LABEL[status] ?? status));
 }
-function seqOf(props) {
-  const block = props.block ?? {};
-  const location = block.location ?? {};
-  for (const value of [block.seq, location.seq, props.seq]) {
-    const num = typeof value === "number" ? value : typeof value === "string" ? Number(value) : Number.NaN;
-    if (Number.isFinite(num)) return num;
-  }
-  return null;
-}
 function ToolCard(props) {
   try {
     return /* @__PURE__ */ React3.createElement(ToolCardBody, { ...props });
@@ -3950,17 +3945,22 @@ function ToolCard(props) {
   }
 }
 function ToolCardBody(props) {
-  const resultText2 = readResult(props);
+  const resultText = readResult(props);
   const phase = typeof props.phase === "string" ? props.phase : "";
   const action = orderAction(props);
   if (action === "") return null;
   const args = readArgs(props);
-  if (phase === "result") recordTailCard(seqOf(props), resultText2);
+  if (phase === "result") {
+    const seq = Number(props.seq ?? props.block?.seq);
+    const sessionId = String(props.sessionId ?? "");
+    recordCard(sessionId, Number.isFinite(seq) ? seq : Number.NaN, resultText);
+    console.info("[dev-flow] card recorded", { sessionId, seq, keys: Object.keys(props).slice(0, 12) });
+  }
   const extra = props;
   return /* @__PURE__ */ React3.createElement(
     CardBody,
     {
-      text: resultText2,
+      text: resultText,
       action,
       phase,
       titleHint: typeof args.title === "string" ? args.title : "",
@@ -4195,71 +4195,16 @@ function CardBody({ text, action, phase = "", titleHint = "", openDiff, openTask
   })) : null);
 }
 
-// src/client/turn-card.ts
-var TURN_CARD_KIND = "dev-flow-card";
-function resultText(data) {
-  const record = typeof data === "object" && data !== null ? data : {};
-  const content = record.content;
-  if (Array.isArray(content)) {
-    return content.map((item) => {
-      const part = typeof item === "object" && item !== null ? item : {};
-      return typeof part.text === "string" ? part.text : "";
-    }).filter((text) => text !== "").join("\n");
-  }
-  for (const value of [record.text, record.output, record.result]) {
-    if (typeof value === "string" && value !== "") return value;
-  }
-  return "";
-}
-var turnCardDefinition = {
-  kind: TURN_CARD_KIND,
-  match: (event) => {
-    if (event?.type === "tool/result") {
-      const probe = event.data ?? {};
-      const message = typeof probe.message === "object" && probe.message !== null ? probe.message : {};
-      const meta = typeof probe.meta === "object" && probe.meta !== null ? probe.meta : {};
-      console.info("[dev-flow] tail match shape", JSON.stringify({
-        data: Object.keys(probe),
-        message: Object.keys(message),
-        meta: Object.keys(meta),
-        messageName: message.name ?? message.toolName ?? null,
-        metaName: meta.name ?? meta.toolName ?? null
-      }));
-    }
-    if (event?.type !== "tool/result") return null;
-    const data = event.data ?? {};
-    const name = typeof data.name === "string" ? data.name : typeof data.toolName === "string" ? data.toolName : "";
-    if (name !== "dev_flow") return null;
-    const turn = typeof data.turn === "number" ? data.turn : Number.NaN;
-    if (!Number.isFinite(turn)) return null;
-    return { id: String(turn), role: "update" };
-  },
-  update: (context) => {
-    const text = resultText(context.match?.event?.data);
-    if (text === "") return context.state;
-    return { text };
-  }
-};
-
 // src/client/TurnTailCard.tsx
+function numberOr(value, fallback) {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
 function TurnTailCard(props) {
-  let stored;
-  try {
-    const turn = props.turn;
-    stored = turn?.data?.get?.(TURN_CARD_KIND);
-    const data = turn?.data;
-    console.info("[dev-flow] tail shape", JSON.stringify({
-      props: Object.keys(props),
-      turn: turn === void 0 ? null : Object.keys(turn),
-      data: data === null ? "null" : data instanceof Map ? "map" : typeof data,
-      dataKeys: data instanceof Map ? [...data.keys()] : typeof data === "object" && data !== null ? Object.keys(data) : null,
-      sample: data instanceof Map ? [...data.values()].slice(0, 1) : data
-    }));
-  } catch (error) {
-    console.info("[dev-flow] tail render failed", String(error));
-    return null;
-  }
-  const text = resultText(stored);
+  const sessionId = typeof props.sessionId === "string" ? props.sessionId : "";
+  const turn = props.turn ?? {};
+  const start = numberOr(turn.start, Number.NEGATIVE_INFINITY);
+  const end = typeof turn.end === "number" && Number.isFinite(turn.end) ? turn.end : void 0;
+  const text = cardInTurn(sessionId, start, end);
   if (text === "") return null;
   const action = text.includes("\u9A8C\u6536") ? "accept_pass" : "status";
   const pass = props;
@@ -4419,14 +4364,6 @@ function apply(ctx) {
       for (const unregister of unregisters) unregister();
     };
   }), "dev-flow: tool card");
-  ctx.inject(["uiConversation"], (scope) => {
-    try {
-      scope.uiConversation.events.register(turnCardDefinition);
-      console.info("[dev-flow] turn card events registered");
-    } catch (error) {
-      console.info("[dev-flow] turn card events failed", String(error));
-    }
-  });
   ctx.effect(() => ctx.slots.inject("conversation.chat.turnTail", () => ctx.slots.register({
     name: "conversation.chat.turnTail",
     id: PACKAGE_NAME,

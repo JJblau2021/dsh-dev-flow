@@ -1,39 +1,25 @@
 /**
- * 回复末尾卡片的取数：工具结果渲染时记下（带 seq），轮次末尾只取一次。
+ * 会话里「本轮任务卡」的索引。
  *
- * 同一张卡只能出现在一轮回复里：记录被某轮的 turnTail 取走后打上标记，
- * 后续轮次不再重复展示（否则「10 分钟窗口」会让之后每条回复都挂同一张旧卡）。
+ * 工具视图（会话内）拿得到 sessionId 与 seq，末尾卡片（turnTail）拿得到
+ * sessionId 与本轮的 seq 区间 [turn.start, turn.end]，两边用同一把钥匙对上，
+ * 既不依赖宿主内部的事件集合结构，也不会像「按时间取最近一条」那样串会话。
  */
-export interface TailRecord {
-  seq: number | null
-  text: string
-  at: number
-  shownFor: string | null
+type Entry = { seq: number, text: string }
+
+const store = new Map<string, Entry>()
+
+export function recordCard(sessionId: string, seq: number, text: string) {
+  if (text === '' || !Number.isFinite(seq)) return
+  store.set(sessionId, { seq, text })
 }
 
-const LIMIT = 24
-const WINDOW = 10 * 60 * 1000
-const records: TailRecord[] = []
-
-export function recordTailCard(seq: number | null, text: string) {
-  if (text.trim() === '') return
-  records.push({ seq, text, at: Date.now(), shownFor: null })
-  if (records.length > LIMIT) records.splice(0, records.length - LIMIT)
+export function cardInTurn(sessionId: string, start: number, end: number | undefined): string {
+  const entry = store.get(sessionId)
+  if (entry === undefined) return ''
+  if (entry.seq < start) return ''
+  if (end !== undefined && Number.isFinite(end) && entry.seq > end) return ''
+  return entry.text
 }
 
-/** 每轮只取一次：同一轮的重复渲染返回同一张，下一轮不再返回。 */
-export function takeTailCard(tailKey: string): string {
-  const now = Date.now()
-  // 同一轮的重渲染必须还能拿到同一张（React 严格模式会重复渲染一次），
-  // 只有「被别的轮次取走」才算已用。
-  const fresh = records.filter((item) => now - item.at < WINDOW && (item.shownFor === null || item.shownFor === tailKey))
-  if (fresh.length === 0) return ''
-  const seq = tailKey === '' ? null : Number(tailKey)
-  const usable = seq === null || !Number.isFinite(seq)
-    ? fresh
-    : fresh.filter((item) => item.seq === null || item.seq <= seq)
-  const picked = usable[usable.length - 1]
-  if (picked === undefined) return ''
-  picked.shownFor = tailKey
-  return picked.text
-}
+export const __debugTools = () => [...store.keys()]

@@ -5,6 +5,7 @@
 import * as React from 'react'
 import { useRef, useState } from 'react'
 import { branchText, DiffPreview, slotText, usageText } from './panel/cards'
+import { recordCard } from './tool-store'
 import css from './tool-card.module.css'
 import { toneOf } from './panel/status'
 import { IconAcceptTask, IconDevTask } from './panel/parts'
@@ -122,7 +123,12 @@ function ToolCardBody(props: AnyProps) {
   const action = orderAction(props)
   if (action === '') return null
   const args = readArgs(props)
-  if (phase === 'result') recordTailCard(seqOf(props), resultText)
+  if (phase === 'result') {
+    const seq = Number((props as { seq?: unknown }).seq ?? (props as { block?: { seq?: unknown } }).block?.seq)
+    const sessionId = String((props as { sessionId?: unknown }).sessionId ?? '')
+    recordCard(sessionId, Number.isFinite(seq) ? seq : Number.NaN, resultText)
+    console.info('[dev-flow] card recorded', { sessionId, seq, keys: Object.keys(props).slice(0, 12) })
+  }
   const extra = props as {
     openDiff?: (taskId: string, title: string, index: number) => void
     call?: (endpoint: string, payload?: Record<string, unknown>) => Promise<unknown>
