@@ -199,7 +199,9 @@ export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFo
     name: DEV_FLOW_TOOL,
     description:
       '在会话里管理 dev-flow 的并行开发任务：创建开发任务、发起验收、记录验收结论、更新任务状态。'
-      + '每次调用都会在会话里留下一条任务卡。工作区取当前会话的工作目录。',
+      + '每次调用都会在会话里渲染一张任务卡（标题、状态、分支、槽位、基线、用量），用户直接看卡片即可；'
+      + '返回的 text 只供你确认调用结果，不要在回复里复述卡片内容，也不要再写 Markdown 列表。'
+      + '工作区取当前会话的工作目录。',
     parameters: {
       type: 'object',
       additionalProperties: false,
