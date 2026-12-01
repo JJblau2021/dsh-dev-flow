@@ -83,6 +83,16 @@ function State({ status }: { status: string }) {
   )
 }
 
+export function seqOf(props: AnyProps): number | null {
+  const block = (props.block ?? {}) as Record<string, unknown>
+  const location = (block.location ?? {}) as Record<string, unknown>
+  for (const value of [block.seq, location.seq, props.seq]) {
+    const num = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : Number.NaN
+    if (Number.isFinite(num)) return num
+  }
+  return null
+}
+
 /** 从视图 props 里尽力找出所在轮次：不同事件阶段字段位置不同。 */
 export function turnOf(props: AnyProps): string {
   const block = (props.block ?? {}) as Record<string, unknown>
@@ -109,7 +119,7 @@ function ToolCardBody(props: AnyProps) {
   const action = orderAction(props)
   if (action === '') return null
   const args = readArgs(props)
-  if (phase === 'result') recordTailCard(turnOf(props), resultText)
+  if (phase === 'result') recordTailCard(seqOf(props), resultText)
   return <CardBody text={resultText} action={action} phase={phase} titleHint={typeof args.title === 'string' ? args.title : ''} />
 }
 

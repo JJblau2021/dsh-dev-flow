@@ -9,15 +9,16 @@ import { readTailCard } from './tool-store'
 
 type TailProps = Record<string, unknown>
 
-function turnKey(props: TailProps): string {
-  for (const value of [props.turn, (props as { data?: { turn?: unknown } }).data?.turn]) {
-    if (typeof value === 'string' || typeof value === 'number') return String(value)
+function seqKey(props: TailProps): number | null {
+  for (const value of [props.seq, (props as { data?: { seq?: unknown } }).data?.seq]) {
+    const num = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : Number.NaN
+    if (Number.isFinite(num)) return num
   }
-  return ''
+  return null
 }
 
 export function TurnTailCard(props: TailProps) {
-  const text = readTailCard(turnKey(props))
+  const text = readTailCard(seqKey(props))
   if (text === '') return null
   // 动作只影响图标与标题兜底；末尾卡片展示的是既有结果，按标题首行判断种类。
   const action = text.includes('验收') ? 'accept_pass' : 'status'
