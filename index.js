@@ -12,7 +12,7 @@ import { bindChildSession, findUsageTarget, inferActiveTask, normalizeUsage, rec
 import { verificationNotes } from './kernel/verify.mjs';
 
 export const name = 'dev-flow';
-export const inject = ['skills', 'tools', 'workingDirectory'];
+export const inject = ['skills'];
 
 const PROVIDER_NAME = 'dsh-dev-flow';
 const SKILL_NAME = 'dev-flow';
@@ -76,9 +76,12 @@ export function apply(ctx) {
     },
   };
   ctx.skills.registerProvider(() => provider);
-  if (typeof ctx.tools?.register === 'function') ctx.tools.register(createDevFlowTool({
+  // 工具服务不是每个环境都有（比如只有 UI 的部署），而且声明成 inject 会让整个插件
+  // 在缺少该服务的环境里直接不启动、连 /dev-flow 通道都注册不上，所以这里按需取。
+  const toolService = typeof ctx.get === 'function' ? ctx.get('tools') : ctx.tools;
+  if (typeof toolService?.register === 'function') toolService.register(createDevFlowTool({
     resolveWorkspace: async (exec) => {
-      const directories = ctx.get('workingDirectory');
+      const directories = typeof ctx.get === 'function' ? ctx.get('workingDirectory') : ctx.workingDirectory;
       if (directories === undefined || typeof directories.ensure !== 'function') {
         throw new Error('dev-flow: 当前环境没有工作目录服务');
       }

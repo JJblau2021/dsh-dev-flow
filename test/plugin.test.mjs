@@ -9,7 +9,7 @@ import { apply, inject, leadGate, name, resolveWorkspace } from '../index.js';
 
 test('registers the dev-flow skill with the installed CLI path', async () => {
   assert.equal(name, 'dev-flow');
-  assert.deepEqual(inject, ['skills', 'tools', 'workingDirectory']);
+  assert.deepEqual(inject, ['skills']);
   const providers = [];
   const tools = [];
   apply({
@@ -18,11 +18,14 @@ test('registers the dev-flow skill with the installed CLI path', async () => {
         providers.push(create());
       },
     },
-    tools: {
-      register(definition) {
-        tools.push(definition);
-        return () => {};
-      },
+    get(name) {
+      if (name !== 'tools') return undefined;
+      return {
+        register(definition) {
+          tools.push(definition);
+          return () => {};
+        },
+      };
     },
   });
   assert.equal(tools.length, 1);
