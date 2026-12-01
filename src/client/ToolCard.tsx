@@ -60,9 +60,13 @@ export function ToolCard(props: AnyProps) {
   const action = typeof args.action === 'string' ? args.action : ''
   const phase = typeof props.phase === 'string' ? props.phase : ''
   const result = readResult(props)
+  const lines = result.split('\n').map((line) => line.trim()).filter((line) => line.length > 0)
+  const headline = lines[0] ?? ''
+  const detail = lines[1] ?? ''
   const title = typeof args.title === 'string' && args.title.length > 0
     ? args.title
-    : result.replace(/^[^：:]*[：:]\s*/u, '').split(/\s·\s/u)[0] ?? ''
+    : headline.replace(/^[^：:]*[：:]\s*/u, '').split(/\s·\s/u)[0] ?? ''
+  const chips = detail.split('·').map((chip) => chip.trim()).filter((chip) => chip.length > 0)
   const repos = Array.isArray(args.repos) ? args.repos.filter((item) => typeof item === 'string') : []
   const id = typeof args.id === 'string' ? args.id : ''
   const running = phase === 'preparing' || phase === 'start'
@@ -80,8 +84,11 @@ export function ToolCard(props: AnyProps) {
           {title.length > 0 ? <span className={css.title}>{title}</span> : null}
         </span>
         <span className={css.meta}>
-          {repos.length > 0 ? <span className={css.mono}>{repos.join(' ')}</span> : null}
-          {id.length > 0 ? <span className={css.mono}>{id}</span> : null}
+          {chips.length === 0 && repos.length > 0 ? <span className={css.mono}>{repos.join(' ')}</span> : null}
+          {chips.length === 0 && id.length > 0 ? <span className={css.mono}>{id}</span> : null}
+          {chips.map((chip, index) => (
+            <span key={index} className={css.chip}>{chip}</span>
+          ))}
           {running ? <span className={css.running}>进行中</span> : null}
         </span>
       </span>

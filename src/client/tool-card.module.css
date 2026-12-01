@@ -80,3 +80,10 @@
 .running {
   color: var(--dsw-alias-state-business-primary);
 }
+
+.chip {
+  flex: none;
+  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+}

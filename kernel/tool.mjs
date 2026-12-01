@@ -41,6 +41,39 @@ function rowOf(data, id) {
   return (data.schedules ?? []).find((item) => item.id === id)
 }
 
+/** 卡片用的第二行：分支 / 槽位 / 基线 / 用量，缺项自动跳过。 */
+function detailLine(row) {
+  if (row === undefined) return ''
+  const slots = Object.entries(row.slots ?? {})
+  const branch = slots.map(([, slot]) => slot.branch).filter(Boolean)[0] ?? row.branch ?? ''
+  const slotNumber = slots.map(([, slot]) => slot.number).filter(Boolean).join('/')
+  const base = row.base ?? row.baseGroup ?? ''
+  const usage = row.usage?.totalTokens !== undefined
+    ? formatTokens(row.usage.totalTokens)
+    : row.usage?.inputTokens !== undefined
+      ? `${formatTokens(row.usage.inputTokens)} 入 / ${formatTokens(row.usage.outputTokens ?? 0)} 出`
+      : ''
+  return [
+    branch === '' ? '' : `分支 ${branch}`,
+    slotNumber === '' ? '' : `槽位 ${slotNumber}`,
+    base === '' ? '' : `基线 ${base}`,
+    usage === '' ? '' : `用量 ${usage}`,
+  ].filter((part) => part !== '').join('·')
+}
+
+function formatTokens(value) {
+  const count = Number(value)
+  if (!Number.isFinite(count) || count <= 0) return ''
+  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`
+  if (count >= 1000) return `${(count / 1000).toFixed(1)}k`
+  return String(Math.round(count))
+}
+
+function withDetail(line, row) {
+  const detail = detailLine(row)
+  return detail === '' ? line : `${line}\n${detail}`
+}
+
 function statusLine(row) {
   if (row === undefined) return '没有找到对应的记录'
   const parts = [row.title ?? row.id, row.status]
@@ -98,7 +131,7 @@ export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFo
       }
       const data = after()
       const row = rowOf(data, created.id)
-      return { kind: 'task', text: `已创建任务：${statusLine(row)}`, meta: { kind: 'task', row } }
+      return { kind: 'task', text: withDetail(`已创建任务：${statusLine(row)}`, row), meta: { kind: 'task', row } }
     }
 
     if (action === 'accept_start') {
@@ -108,21 +141,21 @@ export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFo
         settings,
       })
       const row = rowOf(after(), batch.id)
-      return { kind: 'batch', text: `已发起验收：${statusLine(row)}`, meta: { kind: 'batch', row } }
+      return { kind: 'batch', text: withDetail(`已发起验收：${statusLine(row)}`, row), meta: { kind: 'batch', row } }
     }
 
     if (action === 'accept_pass' || action === 'accept_fail') {
       const result = action === 'accept_pass' ? 'accepted' : 'rejected'
       finishAcceptance(workspace, id, result, settings)
       const row = rowOf(after(), id)
-      return { kind: 'batch', text: `验收${result === 'accepted' ? '通过' : '不通过'}：${statusLine(row)}`, meta: { kind: 'batch', row } }
+      return { kind: 'batch', text: withDetail(`验收${result === 'accepted' ? '通过' : '不通过'}：${statusLine(row)}`, row), meta: { kind: 'batch', row } }
     }
 
     if (action === 'judge') {
       const result = args.result === 'rejected' ? 'rejected' : 'accepted'
       finishTaskAcceptance(workspace, id, String(args.task ?? ''), result, settings)
       const row = rowOf(after(), id)
-      return { kind: 'batch', text: `已记录判定：${statusLine(row)}`, meta: { kind: 'batch', row } }
+      return { kind: 'batch', text: withDetail(`已记录判定：${statusLine(row)}`, row), meta: { kind: 'batch', row } }
     }
 
     if (action === 'task_update') {
@@ -138,7 +171,7 @@ export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFo
       if (call === undefined) throw new Error(`未知的任务状态：${next}`)
       call(workspace, id)
       const row = rowOf(after(), id)
-      return { kind: 'task', text: `已更新任务：${statusLine(row)}`, meta: { kind: 'task', row } }
+      return { kind: 'task', text: withDetail(`已更新任务：${statusLine(row)}`, row), meta: { kind: 'task', row } }
     }
 
     throw new Error(`未知动作：${action}，可用：${ACTIONS.join(' / ')}`)

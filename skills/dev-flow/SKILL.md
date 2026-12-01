@@ -43,9 +43,11 @@ node {{DEV_FLOW_CLI}} accept-task --workspace <根> --id <批次 id> --task <任
 
 不要推送；需要清理已经结束的任务时用 `task-delete`，不要手动删分支。
 
-## 会话里的任务卡（优先用工具）
+## 会话里的任务卡（必须用工具）
 
-创建开发任务、发起验收、记录验收结论、更新任务状态，优先调用 `dev_flow` 工具，而不是拼 `{DEV_FLOW_CLI}` 命令：工具会在会话里留下一条任务卡，用户不用切到面板就能看到标题、状态、分支、槽位和用量。
+**只要需要在会话里向用户展示任务信息，就必须调用 `dev_flow` 工具，由它渲染成任务卡**——包括查看某条任务的状态、汇报本轮派发了哪些任务、验收汇总、创建任务、发起验收、记录判定、状态流转。MUST NOT 用 Markdown 表格、列表或 CLI 原文代替卡片；CLI 只在批量脚本和工具没覆盖的动作（`base-add`、`task-delete`、`schedule-start`）里用。
+
+查单条任务 / 全局状态用 `dev_flow { action: 'status', id?: '<任务>' }`：带 `id` 时只回那一条，卡片里就是它的标题、状态、分支、槽位、基线与用量。
 
 - `dev_flow { action: 'create_task', id, title, repos, dependsOn?, schedule? }` —— 建任务并立刻尝试派发（不满足依赖会停在等待）。
 - `dev_flow { action: 'accept_start', id, tasks }` —— 发起验收批次。
