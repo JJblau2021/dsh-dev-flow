@@ -152,6 +152,10 @@ export function apply(ctx: ClientContext) {
     const unregisters = [DEV_FLOW_TOOL, ''].map((key) => ctx.slots.register({
       name: 'tool.call.toolview',
       key,
+      // 卡片里的文件行要和详情面板一样能点开 diff，所以把同一个 opener 传进去。
+      inject: () => ({
+        openDiff: (taskId: string, title: string, index: number) => ctx.sidebarRight.openResource(diffAddress({ taskId, title }), { params: { index } }),
+      }),
     }, ToolCard))
     return () => { for (const unregister of unregisters) unregister() }
   }), 'dev-flow: tool card')

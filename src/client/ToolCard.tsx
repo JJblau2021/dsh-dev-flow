@@ -120,7 +120,8 @@ function ToolCardBody(props: AnyProps) {
   if (action === '') return null
   const args = readArgs(props)
   if (phase === 'result') recordTailCard(seqOf(props), resultText)
-  return <CardBody text={resultText} action={action} phase={phase} titleHint={typeof args.title === 'string' ? args.title : ''} />
+  const openDiff = (props as { openDiff?: (taskId: string, title: string, index: number) => void }).openDiff
+  return <CardBody text={resultText} action={action} phase={phase} titleHint={typeof args.title === 'string' ? args.title : ''} openDiff={openDiff} />
 }
 
 function orderAction(props: AnyProps): string {
@@ -137,12 +138,16 @@ function orderAction(props: AnyProps): string {
 }
 
 /** 卡片本体：工具视图与回复末尾的 `turnTail` 共用同一份排版。 */
-export function CardBody({ text, action, phase = '', titleHint = '' }: { text: string, action: string, phase?: string, titleHint?: string }) {
+export function CardBody({ text, action, phase = '', titleHint = '', openDiff }: { text: string, action: string, phase?: string, titleHint?: string, openDiff?: (taskId: string, title: string, index: number) => void }) {
   const running = phase === 'preparing' || phase === 'start'
   const isAccept = action.startsWith('accept') || action === 'judge'
   const KindIcon = isAccept ? IconAcceptTask : IconDevTask
 
-  const lines = text.split('\n').map((line) => line.trim()).filter((line) => line.length > 0)
+  const raw = text.split('\n').map((line) => line.trim()).filter((line) => line.length > 0)
+  const marker = raw.map((line) => /^<!--dev-flow (\S+) ?(.*?)-->$/u.exec(line)).find((hit) => hit !== null) ?? null
+  const taskId = marker?.[1] ?? ''
+  const taskTitle = marker?.[2] ?? ''
+  const lines = raw.filter((line) => !line.startsWith('<!--dev-flow '))
   const headline = lines[0] ?? ''
   const parts = headline.replace(/^[^：:]*[：:]\s*/u, '').split(/\s·\s/u)
   const title = titleHint.length > 0 ? titleHint : (parts[0] ?? '')
@@ -203,12 +208,20 @@ export function CardBody({ text, action, phase = '', titleHint = '' }: { text: s
                 return <div className={css.sectionLabel} key={`section-${index}`}>{child.title}</div>
               }
               if (child.kind === 'file') {
+                const fileIndex = children.slice(0, index).filter((item) => item.kind === 'file').length
+                const canOpen = openDiff !== undefined && taskId !== ''
                 return (
-                  <div className={css.fileRow} key={`file-${index}`}>
+                  <button
+                    type="button"
+                    className={css.fileRow}
+                    key={`file-${index}`}
+                    disabled={!canOpen}
+                    onClick={canOpen ? () => openDiff(taskId, taskTitle, fileIndex) : undefined}
+                  >
                     <span className={css.filePath}>{child.title}</span>
                     <span className={css.fileAdd}>+{child.added}</span>
                     <span className={css.fileDel}>−{child.deleted}</span>
-                  </div>
+                  </button>
                 )
               }
               return (

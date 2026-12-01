@@ -134,6 +134,8 @@ function withDetail(line, row, workspace) {
   const children = contained.map((task) => `› ${task.title ?? task.id} · ${task.status ?? ''}`.trimEnd())
   const files = fileSection(workspace, row)
   const tail = [...children, ...files]
+  // 机器可读的尾巴：客户端据此打开 diff 页（人看不见，UI 会把它剥掉）。
+  if (row?.id !== undefined && row.kind !== 'accept') tail.push(`<!--dev-flow ${row.id} ${String(row.title ?? '').replace(/-->/g, '')}-->`)
   if (tail.length === 0) return head
   return `${head}\n${tail.join('\n')}`
 }
