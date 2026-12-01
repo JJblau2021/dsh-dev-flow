@@ -3543,15 +3543,15 @@ function Slots({ data, t }) {
                 trail: task ? /* @__PURE__ */ React.createElement(Status, { tone: toneOf(task.status), label: statusText(t, task.status) }) : /* @__PURE__ */ React.createElement("span", { className: ui_default.suffix }, slot.number)
               }
             );
-          }), acceptRow(repo, tasks, t), repo.devSlots.length === 0 && repo.acceptSlot === null ? /* @__PURE__ */ React.createElement(Empty, { text: t("slots.emptyRepo") }) : null)
+          }), acceptRows(repo, tasks, t), repo.devSlots.length === 0 && !(repo.acceptSlots ?? []).length ? /* @__PURE__ */ React.createElement(Empty, { text: t("slots.emptyRepo") }) : null)
         };
       })
     }
   ));
 }
-function acceptRow(repo, tasks, t) {
-  const slot = repo.acceptSlot;
-  if (slot === null) {
+function acceptRows(repo, tasks, t) {
+  const slots = repo.acceptSlots ?? [];
+  if (slots.length === 0) {
     return /* @__PURE__ */ React.createElement(
       Item,
       {
@@ -3563,18 +3563,20 @@ function acceptRow(repo, tasks, t) {
       }
     );
   }
-  const batch = slot.batchId ? tasks.get(slot.batchId) : void 0;
-  return /* @__PURE__ */ React.createElement(
-    Item,
-    {
-      key: "accept",
-      icon: /* @__PURE__ */ React.createElement(IconAcceptTask, null),
-      title: batch ? batch.title : t("slots.acceptFree"),
-      titleAttr: batch ? batch.title : void 0,
-      suffix: `:${slot.port ?? "\u2014"}`,
-      trail: batch ? /* @__PURE__ */ React.createElement(Status, { tone: toneOf(batch.status), label: statusText(t, batch.status) }) : /* @__PURE__ */ React.createElement(Status, { tone: "idle", label: t("status.idle") })
-    }
-  );
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, slots.map((slot) => {
+    const batch = slot.batchId ? tasks.get(slot.batchId) : void 0;
+    return /* @__PURE__ */ React.createElement(
+      Item,
+      {
+        key: `accept:${slot.number}`,
+        icon: /* @__PURE__ */ React.createElement(IconAcceptTask, null),
+        title: batch ? batch.title : t("slots.acceptFree"),
+        titleAttr: batch ? batch.title : void 0,
+        suffix: `${slot.number}\u3000:${slot.port ?? "\u2014"}`,
+        trail: batch ? /* @__PURE__ */ React.createElement(Status, { tone: toneOf(batch.status), label: statusText(t, batch.status) }) : /* @__PURE__ */ React.createElement(Status, { tone: "idle", label: t("status.idle") })
+      }
+    );
+  }));
 }
 
 // src/client/panel/Bases.tsx

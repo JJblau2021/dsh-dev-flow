@@ -195,7 +195,7 @@ test('an old state file gains baselines on load', () => {
   const view = snapshot(root, 'session-a');
   assert.equal(view.tasks.find((task) => task.id === 'login').base, 'main');
   const after = JSON.parse(readFileSync(statePath(root), 'utf8'));
-  assert.equal(after.version, 3);
+  assert.equal(after.version, 4);
   assert.equal(after.tasks.login.slots.kit.target, 'main');
   assert.equal(after.tasks.login.slots.kit.baseGroup, '01');
   assert.equal(after.baseGroups['01'].label, 'main');

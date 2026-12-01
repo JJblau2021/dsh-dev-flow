@@ -81,7 +81,7 @@ test('the session switch is per session and acceptance keeps dev slot numbers', 
   assert.deepEqual(kitStats.devTasks, { developing: 0, pending: 1, total: 1 });
   const finished = handle(root, 'session-a', 'accept-finish', { id: 'batch-1', result: 'accepted' });
   assert.equal(finished.tasks.find((task) => task.id === 'login').status, 'merged');
-  assert.equal(finished.repos.every((repo) => repo.acceptSlot.batchId == null), true);
+  assert.equal(finished.repos.every((repo) => (repo.acceptSlots ?? []).every((slot) => slot.batchId == null)), true);
   rmSync(root, { recursive: true, force: true });
 });
 

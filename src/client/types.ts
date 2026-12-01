@@ -144,7 +144,9 @@ export interface RepoRow {
   branch?: string
   defaultBranch?: string
   devSlots: DevSlot[]
-  acceptSlot: AcceptSlot | null
+  /** 验收槽位（每个仓库最多若干个，按编号）；旧字段 acceptSlot 仅兼容旧快照。 */
+  acceptSlots?: AcceptSlot[]
+  acceptSlot?: AcceptSlot | null
 }
 
 export interface AgentRow {

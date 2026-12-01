@@ -25,7 +25,7 @@ export function flushStateWrites() {
 
 export function emptyState() {
   return {
-    version: 3,
+    version: 4,
     tasks: {},
     devSlots: {},
     acceptSlots: {},
@@ -59,8 +59,9 @@ function migrate(state) {
   let changed = false;
   if ((state.version ?? 1) < 2) changed = migrateBranches(state) || changed;
   if ((state.version ?? 1) < 3) changed = migrateGroups(state) || changed;
-  if (state.version !== 3) {
-    state.version = 3;
+  if ((state.version ?? 1) < 4) changed = migrateAcceptSlots(state) || changed;
+  if (state.version !== 4) {
+    state.version = 4;
     changed = true;
   }
   return changed;
@@ -91,6 +92,26 @@ function migrateBranches(state) {
 }
 
 /** v2 → v3：平铺的 bases 按分支收成编号基线组，任务和调度补 baseGroup。 */
+/** 验收槽位从「每仓库一个」收成「每仓库按编号一组」，和开发槽位同构。 */
+function migrateAcceptSlots(state) {
+  let changed = false
+  const next = {}
+  for (const [repo, record] of Object.entries(state.acceptSlots ?? {})) {
+    if (record === null || typeof record !== 'object') continue
+    // 已经是编号表就原样保留。
+    const numbers = Object.keys(record).filter((key) => /^\d{2}$/u.test(key))
+    if (numbers.length > 0 && numbers.length === Object.keys(record).length) {
+      next[repo] = record
+      continue
+    }
+    const number = typeof record.number === 'string' && /^\d{2}$/u.test(record.number) ? record.number : '01'
+    next[repo] = { [number]: { ...record, number } }
+    changed = true
+  }
+  state.acceptSlots = next
+  return changed
+}
+
 function migrateGroups(state) {
   let changed = false;
   if (state.baseGroups === undefined || state.baseGroups === null || Array.isArray(state.baseGroups)) {

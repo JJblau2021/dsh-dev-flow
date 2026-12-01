@@ -45,8 +45,8 @@ export function Slots({ data, t }: { data: Snapshot, t: Translate }) {
                     />
                   )
                 })}
-                {acceptRow(repo, tasks, t)}
-                {repo.devSlots.length === 0 && repo.acceptSlot === null
+                {acceptRows(repo, tasks, t)}
+                {repo.devSlots.length === 0 && !(repo.acceptSlots ?? []).length
                   ? <Empty text={t('slots.emptyRepo')} />
                   : null}
               </>
@@ -58,9 +58,9 @@ export function Slots({ data, t }: { data: Snapshot, t: Translate }) {
   )
 }
 
-function acceptRow(repo: NonNullable<Snapshot['repos']>[number], tasks: Map<string, TaskRow>, t: Translate) {
-  const slot = repo.acceptSlot
-  if (slot === null) {
+function acceptRows(repo: NonNullable<Snapshot['repos']>[number], tasks: Map<string, TaskRow>, t: Translate) {
+  const slots = repo.acceptSlots ?? []
+  if (slots.length === 0) {
     return (
       <Item
         key="accept"
@@ -71,17 +71,23 @@ function acceptRow(repo: NonNullable<Snapshot['repos']>[number], tasks: Map<stri
       />
     )
   }
-  const batch = slot.batchId ? tasks.get(slot.batchId) : undefined
   return (
-    <Item
-      key="accept"
-      icon={<IconAcceptTask />}
-      title={batch ? batch.title : t('slots.acceptFree')}
-      titleAttr={batch ? batch.title : undefined}
-      suffix={`:${slot.port ?? '—'}`}
-      trail={batch
-        ? <Status tone={toneOf(batch.status)} label={statusText(t, batch.status)} />
-        : <Status tone="idle" label={t('status.idle')} />}
-    />
+    <>
+      {slots.map((slot) => {
+        const batch = slot.batchId ? tasks.get(slot.batchId) : undefined
+        return (
+          <Item
+            key={`accept:${slot.number}`}
+            icon={<IconAcceptTask />}
+            title={batch ? batch.title : t('slots.acceptFree')}
+            titleAttr={batch ? batch.title : undefined}
+            suffix={`${slot.number}　:${slot.port ?? '—'}`}
+            trail={batch
+              ? <Status tone={toneOf(batch.status)} label={statusText(t, batch.status)} />
+              : <Status tone="idle" label={t('status.idle')} />}
+          />
+        )
+      })}
+    </>
   )
 }

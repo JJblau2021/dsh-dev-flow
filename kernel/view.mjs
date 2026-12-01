@@ -16,6 +16,18 @@ const DELETABLE = new Set(['merged', 'abandoned', 'failed', 'rejected', 'pending
  * @param {string} workspace
  * @param {string} sessionId
  */
+/** 任务涉及的每个仓库都还有空闲验收槽位时，才能发起验收。 */
+const ACCEPT_SLOTS_PER_REPO = 2
+function repoHasFreeAcceptSlot(state, task) {
+  const names = (task.repos ?? []).map((repo) => repo.name)
+  return names.every((name) => {
+    const records = state.acceptSlots[name] ?? {}
+    const numbers = Object.keys(records).map((key) => Number(key)).filter((value) => value >= 1)
+    const idle = numbers.filter((value) => records[String(value).padStart(2, '0')]?.batchId == null)
+    return idle.length > 0 || numbers.length < ACCEPT_SLOTS_PER_REPO
+  })
+}
+
 export function snapshot(workspace, sessionId, settingsOverride) {
   const settings = resolveSettings(settingsOverride);
   const initialized = hasState(workspace);
@@ -53,7 +65,7 @@ export function snapshot(workspace, sessionId, settingsOverride) {
     repos = discoverRepos(workspace, settings).map((item) => ({ name: item, path: item, dirty: false, defaultBranch: '' }));
   }
   const devRecords = Object.values(state.devSlots).flatMap((slots) => Object.values(slots));
-  const acceptRecords = Object.values(state.acceptSlots);
+  const acceptRecords = Object.values(state.acceptSlots).flatMap((records) => Object.values(records ?? {}));
   const accepting = Object.values(state.batches).filter((batch) => batch.status === 'accepting');
   const pending = Object.values(state.tasks).filter((task) => task.status === 'pending-acceptance');
   const allTasks = Object.values(state.tasks);
@@ -118,7 +130,7 @@ export function snapshot(workspace, sessionId, settingsOverride) {
         pausedAt: task.pausedAt ?? null,
         stoppedAt: task.stoppedAt ?? null,
         dependsOn: (task.dependsOn ?? []).map((depId) => dependencyView(state, task, depId)),
-        selectable: task.status === 'pending-acceptance' && task.batchId == null,
+        selectable: task.status === 'pending-acceptance' && task.batchId == null && repoHasFreeAcceptSlot(state, task),
         deletable: deletableTask(state, task),
       })),
       ...Object.values(state.batches).map((batch) => ({
@@ -149,14 +161,14 @@ export function snapshot(workspace, sessionId, settingsOverride) {
         branch: slot.taskId ? state.tasks[slot.taskId]?.slots?.[repo.name]?.branch ?? null : null,
         base: slot.taskId ? state.tasks[slot.taskId]?.slots?.[repo.name]?.target ?? state.tasks[slot.taskId]?.base ?? null : null,
       })),
-      acceptSlot: state.acceptSlots[repo.name]
-        ? {
-          number: state.acceptSlots[repo.name].number ?? '01',
-          path: state.acceptSlots[repo.name].path,
-          port: state.acceptSlots[repo.name].port,
-          batchId: state.acceptSlots[repo.name].batchId,
-        }
-        : null,
+      acceptSlots: Object.values(state.acceptSlots[repo.name] ?? {})
+        .map((slot) => ({
+          number: slot.number ?? '01',
+          path: slot.path,
+          port: slot.port,
+          batchId: slot.batchId ?? null,
+        }))
+        .sort((a, b) => String(a.number).localeCompare(String(b.number))),
     })),
     agents: state.agents ?? [],
     schedules: Object.values(state.schedules ?? {}).map((schedule) => scheduleView(state, schedule)),

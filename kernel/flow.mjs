@@ -311,8 +311,7 @@ export function deleteAcceptances(workspace, ids) {
         const repoPath = catalog.get(name);
         if (repoPath !== undefined) gitResult(repoPath, ['branch', '-D', slot.branch]);
       }
-      const record = state.acceptSlots[name];
-      if (record && record.batchId === id) record.batchId = null;
+      releaseAcceptSlot(state, name, slot.number, id);
     }
     for (const taskId of batch.taskIds ?? []) {
       const task = state.tasks[taskId];
@@ -476,11 +475,10 @@ export function startAcceptance(workspace, request) {
     }
   }
   for (const name of repoNames) {
-    if (state.acceptSlots[name]?.batchId) throw new FlowError(`${name} 的验收槽位正在占用`, 'busy');
+    if (!hasFreeAcceptSlot(state, name)) throw new FlowError(`${name} 的验收槽位都在占用（最多 ${ACCEPT_SLOTS} 个）`, 'busy');
   }
   const catalog = new Map(discoverRepos(workspace).map((repo) => [repoName(workspace, repo), repo]));
   const created = [];
-  const registered = repoNames.filter((name) => state.acceptSlots[name] !== undefined);
   try {
     const repos = {};
     const branch = branchName(settings.acceptBranch, request.id);
@@ -493,11 +491,11 @@ export function startAcceptance(workspace, request) {
       if (located === undefined) throw new FlowError(`${name} 的基线组里没有 ${target}`, 'base-missing');
       ensureBaseMember(workspace, settings, state, located.group, repo, target);
       const start = resolveBaseCommit(repo, target);
-      const slot = claimAcceptSlot(workspace, state, settings, repo, branch, start);
+      const slot = claimAcceptSlot(workspace, state, settings, repo, branch, start, request.id);
+      created.push(slot);
       const ordered = tasks.filter((task) => task.repos.some((item) => item.name === name));
       mergeAcceptance(repo, slot, ordered, name);
-      repos[name] = { path: slot.path, branch: slot.branch, port: slot.port, base: target };
-      created.push(slot);
+      repos[name] = { path: slot.path, branch: slot.branch, port: slot.port, number: slot.number, base: target };
     }
     const now = new Date().toISOString();
     state.batches[request.id] = {
@@ -509,29 +507,12 @@ export function startAcceptance(workspace, request) {
       createdAt: now,
     };
     for (const task of tasks) task.batchId = request.id;
-    for (const name of repoNames) {
-      if (state.acceptSlots[name]) state.acceptSlots[name].batchId = request.id;
-    }
     saveState(workspace, state);
     return state.batches[request.id];
   } catch (error) {
     rollbackAccept(state, created);
-    releaseReservations(state, repoNames, registered);
     saveState(workspace, state);
     throw error;
-  }
-}
-
-/** 创建失败时，把这次占位但还没登记成批次的槽位放开。 */
-function releaseReservations(state, repoNames, registered) {
-  for (const name of repoNames) {
-    const record = state.acceptSlots[name];
-    if (record === undefined) continue;
-    if (!registered.includes(name)) {
-      delete state.acceptSlots[name];
-      continue;
-    }
-    if (record.batchId === 'reserving') record.batchId = null;
   }
 }
 
@@ -594,9 +575,8 @@ function closeBatchIfReady(state, batch, now) {
   batch.agentStatus = 'idle';
   noteAgent(state, 'accept', batch.id, 'idle');
   batch.status = tasks.length === 0 ? 'rejected' : batchDone(state, batch) ? 'accepted' : 'pending-merge';
-  for (const name of Object.keys(batch.repos)) {
-    const slot = state.acceptSlots[name];
-    if (slot) slot.batchId = null;
+  for (const [name, repo] of Object.entries(batch.repos ?? {})) {
+    releaseAcceptSlot(state, name, repo.number, batch.id);
   }
 }
 
@@ -621,10 +601,12 @@ export function settleStaleAcceptSlots(workspace) {
     for (const name of Object.keys(batch.repos ?? {})) busy.add(name);
   }
   let changed = false;
-  for (const [name, slot] of Object.entries(state.acceptSlots ?? {})) {
-    if (slot.batchId !== 'reserving' || busy.has(name)) continue;
-    slot.batchId = null;
-    changed = true;
+  for (const [name, records] of Object.entries(state.acceptSlots ?? {})) {
+    for (const slot of Object.values(records ?? {})) {
+      if (slot.batchId !== 'reserving' || busy.has(name)) continue;
+      slot.batchId = null;
+      changed = true;
+    }
   }
   if (changed) saveState(workspace, state);
   return state;
@@ -1463,20 +1445,49 @@ function claimDevSlot(workspace, state, settings, repo, taskId, target) {
   return { number, path: slotPath, branch, target, repoName: repo.name, repoPath: repo.path, fresh };
 }
 
-function claimAcceptSlot(workspace, state, settings, repo, branch, start) {
-  const existing = state.acceptSlots[repo.name];
-  const fromPath = existing?.path ? path.basename(existing.path) : '';
-  const number = existing?.number ?? (/^\d{2}$/u.test(fromPath) ? fromPath : pad(1));
+/** 每个仓库最多同时存在的验收槽位数（与开发槽位一样按编号排队）。 */
+const ACCEPT_SLOTS = 2
+
+/** 这个仓库还有没有空闲的验收槽位。 */
+function hasFreeAcceptSlot(state, repoName) {
+  const records = state.acceptSlots[repoName] ?? {}
+  const numbers = Object.keys(records).map((key) => Number(key)).filter((value) => value >= 1)
+  const idle = numbers.filter((value) => records[pad(value)]?.batchId == null)
+  return idle.length > 0 || numbers.length < ACCEPT_SLOTS
+}
+
+/** 按编号释放一个验收槽位；编号对不上时退化为释放该批次占用的那一个。 */
+function releaseAcceptSlot(state, repoName, number, batchId) {
+  const records = state.acceptSlots[repoName] ?? {}
+  if (number !== undefined && records[number]) {
+    if (records[number].batchId === batchId) records[number].batchId = null
+    return
+  }
+  for (const slot of Object.values(records)) {
+    if (slot.batchId === batchId) slot.batchId = null
+  }
+}
+
+function claimAcceptSlot(workspace, state, settings, repo, branch, start, batchId) {
+  const records = state.acceptSlots[repo.name] ?? {};
+  state.acceptSlots[repo.name] = records;
+  const numbers = Object.keys(records).map((key) => Number(key)).filter((value) => value >= 1);
+  const idle = numbers.filter((value) => records[pad(value)]?.batchId == null).sort((a, b) => a - b);
+  if (idle.length === 0 && numbers.length >= ACCEPT_SLOTS) {
+    throw new FlowError(`${repo.name} 的验收槽位都在占用（最多 ${ACCEPT_SLOTS} 个）`, 'busy');
+  }
+  const number = pad(idle[0] ?? Math.max(0, ...numbers) + 1);
+  const existing = records[number];
   const slotPath = existing?.path ?? path.resolve(workspace, settings.acceptDir, number, slotDirectory('check', repo.name, number));
   assertOutside(repo.path, slotPath);
   const port = existing?.port ?? nextPort(state, settings.portBase);
   const fresh = existing === undefined;
   checkoutSlot(repo.path, slotPath, branch, start, !fresh && existsSync(path.join(slotPath, '.git')));
-  state.acceptSlots[repo.name] = {
+  records[number] = {
     number,
     path: slotPath,
     port,
-    batchId: 'reserving',
+    batchId,
     history: existing?.history ?? [],
   };
   return { number, path: slotPath, port, branch, repo: repo.name, repoPath: repo.path, fresh };
@@ -1576,11 +1587,13 @@ function rollbackDev(state, id, created) {
 
 function rollbackAccept(state, created) {
   for (const slot of created.reverse()) {
+    const records = state.acceptSlots[slot.repo];
     if (slot.fresh) {
-      delete state.acceptSlots[slot.repo];
+      if (records) delete records[slot.number];
+      if (records && Object.keys(records).length === 0) delete state.acceptSlots[slot.repo];
       gitResult(slot.repoPath, ['worktree', 'remove', '--force', slot.path]);
-    } else if (state.acceptSlots[slot.repo]) {
-      state.acceptSlots[slot.repo].batchId = null;
+    } else if (records?.[slot.number]) {
+      records[slot.number].batchId = null;
       gitResult(slot.path, ['checkout', '-f', '--detach']);
     }
     gitResult(slot.repoPath, ['branch', '-D', slot.branch]);
@@ -1588,7 +1601,12 @@ function rollbackAccept(state, created) {
 }
 
 function nextPort(state, base) {
-  const used = new Set(Object.values(state.acceptSlots).map((slot) => slot.port));
+  const used = new Set();
+  for (const records of Object.values(state.acceptSlots ?? {})) {
+    for (const slot of Object.values(records ?? {})) {
+      if (typeof slot?.port === 'number') used.add(slot.port);
+    }
+  }
   let port = base;
   while (used.has(port)) port += 1;
   return port;

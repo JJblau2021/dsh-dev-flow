@@ -223,35 +223,51 @@ test('a new task merges a finished dependency and rolls back when two dependenci
   rmSync(root, { recursive: true, force: true });
 });
 
-test('acceptance uses one slot and port per repo and rejects a second batch', () => {
+test('acceptance keeps two slots per repo, each with its own port, and rejects the third batch', () => {
   const root = workspace();
-  for (const [id, repo, file] of [['login', 'kit', 'kit.txt'], ['copy', 'glose', 'glose.txt']]) {
+  const pending = (id, repo, file) => {
     createDevTask(root, { id, title: id, repos: [repo] });
     const slot = loadState(root).tasks[id].slots[repo].path;
     writeFileSync(path.join(slot, file), `${id}\n`);
     git(slot, ['add', file]);
     git(slot, ['commit', '-m', id]);
     completeDevTask(root, id);
-  }
+  };
+  pending('login', 'kit', 'kit.txt');
+  pending('copy', 'glose', 'glose.txt');
+  pending('login2', 'kit', 'kit2.txt');
+
   const batch = startAcceptance(root, { id: 'batch-1', taskIds: ['login', 'copy'] });
   assert.equal(batch.repos.kit.port, 4100);
   assert.equal(batch.repos.glose.port, 4101);
   assert.equal(branch(batch.repos.kit.path), 'df-check/batch-1');
   assert.equal(batch.repos.kit.path.endsWith(`${path.sep}01${path.sep}kit-check-01`), true);
   assert.equal(loadState(root).devSlots.kit['01'].path.endsWith(`${path.sep}01${path.sep}kit-task-01`), true);
-  assert.throws(() => startAcceptance(root, { id: 'batch-2', taskIds: ['login'] }), (error) => error.code === 'busy');
+
+  // 同一个仓库的第二个验收批次排到 02 号槽位，端口也另取一个。
+  const second = startAcceptance(root, { id: 'batch-2', taskIds: ['login2'] });
+  assert.equal(second.repos.kit.path.endsWith(`${path.sep}02${path.sep}kit-check-02`), true);
+  assert.notEqual(second.repos.kit.port, 4100);
+  assert.equal(loadState(root).acceptSlots.kit['01'].batchId, 'batch-1');
+  assert.equal(loadState(root).acceptSlots.kit['02'].batchId, 'batch-2');
+
+  // 两个槽位都占满时，第三个批次直接被拒。
+  assert.throws(() => startAcceptance(root, { id: 'batch-3', taskIds: ['copy'] }), (error) => error.code === 'busy');
+
   finishAcceptance(root, 'batch-1', 'rejected');
-  assert.equal(loadState(root).tasks.login.status, 'pending-acceptance');
-  assert.equal(loadState(root).acceptSlots.kit.batchId, null);
-  assert.equal(loadState(root).acceptSlots.kit.port, 4100);
-  const again = startAcceptance(root, { id: 'batch-3', taskIds: ['login', 'copy'] });
+  assert.equal(loadState(root).acceptSlots.kit['01'].batchId, null);
+  assert.equal(loadState(root).acceptSlots.kit['01'].port, 4100);
+  assert.equal(loadState(root).acceptSlots.kit['02'].batchId, 'batch-2');
+  finishAcceptance(root, 'batch-2', 'rejected');
+
+  const again = startAcceptance(root, { id: 'batch-4', taskIds: ['login', 'copy'] });
   writeFileSync(path.join(root, 'kit', '.gitignore'), 'nested\n');
   git(path.join(root, 'kit'), ['add', '.gitignore']);
   git(path.join(root, 'kit'), ['commit', '-m', 'ignore nested']);
-  finishAcceptance(root, 'batch-3', 'accepted');
+  finishAcceptance(root, 'batch-4', 'accepted');
   assert.equal(loadState(root).tasks.login.status, 'merged');
-  assert.equal(loadState(root).batches['batch-3'].status, 'accepted');
-  assert.equal(loadState(root).tasks.login.batchId, 'batch-3');
+  assert.equal(loadState(root).batches['batch-4'].status, 'accepted');
+  assert.equal(loadState(root).tasks.login.batchId, 'batch-4');
   assert.equal(again.repos.kit.port, 4100);
   rmSync(root, { recursive: true, force: true });
 });
@@ -288,11 +304,11 @@ test('an acceptance batch passes only after every development task passes', () =
   finishTaskAcceptance(root, 'batch-1', 'login', 'accepted');
   assert.equal(loadState(root).batches['batch-1'].status, 'accepting');
   assert.equal(loadState(root).tasks.login.acceptance, 'accepted');
-  assert.notEqual(loadState(root).acceptSlots.kit.batchId, null);
+  assert.notEqual(loadState(root).acceptSlots.kit['01'].batchId, null);
   finishTaskAcceptance(root, 'batch-1', 'copy', 'accepted');
   assert.equal(loadState(root).batches['batch-1'].status, 'accepted');
   assert.equal(loadState(root).tasks.copy.status, 'merged');
-  assert.equal(loadState(root).acceptSlots.kit.batchId, null);
+  assert.equal(loadState(root).acceptSlots.kit['01'].batchId, null);
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -337,7 +353,7 @@ test('a failed acceptance creation frees the accept slot', () => {
   );
   const state = loadState(root);
   assert.equal(state.batches['batch-clash'], undefined);
-  assert.equal(state.acceptSlots.kit?.batchId ?? null, null);
+  assert.equal(state.acceptSlots.kit?.['01']?.batchId ?? null, null);
   assert.equal(state.tasks.left.status, 'pending-acceptance');
   assert.equal(state.tasks.right.status, 'pending-acceptance');
   rmSync(root, { recursive: true, force: true });
@@ -357,7 +373,7 @@ test('deleting an acceptance task removes its acceptance branch', () => {
   assert.equal(execFileSync('git', ['rev-parse', '--verify', 'df-check/batch-cut'], { cwd: kit, encoding: 'utf8' }).trim().length > 0, true);
   deleteAcceptances(root, ['batch-cut']);
   assert.equal(loadState(root).batches['batch-cut'], undefined);
-  assert.equal(loadState(root).acceptSlots.kit.batchId, null);
+  assert.equal(loadState(root).acceptSlots.kit['01'].batchId, null);
   assert.equal(loadState(root).tasks.login.status, 'pending-acceptance');
   assert.throws(() => execFileSync('git', ['rev-parse', '--verify', 'df-check/batch-cut'], { cwd: kit, stdio: 'ignore' }));
   rmSync(root, { recursive: true, force: true });
