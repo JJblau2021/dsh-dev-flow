@@ -15,10 +15,12 @@ import {
   pauseDevTask,
   planDispatch,
   resumeDevTask,
+  sessionEnabled,
   startAcceptance,
   stopDevTask,
 } from './flow.mjs'
 import { loadPluginSettings } from './plugin-settings.mjs'
+import { FlowError } from './settings.mjs'
 import { loadState } from './state.mjs'
 import { snapshot } from './view.mjs'
 
@@ -96,6 +98,12 @@ export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFo
     const id = args.id === undefined ? undefined : String(args.id)
 
     const after = () => snapshot(workspace, sessionId, settings)
+    // 开关关闭时不允许通过工具创建/修改任何东西：之前只挡了派发，任务和槽位照样建出来，
+    // 看起来就像「关了开关还是被派发」。
+    if (action !== 'status' && !sessionEnabled(workspace, sessionId)) {
+      throw new FlowError('当前会话没有打开工作流开关，不能创建或修改任务', 'disabled')
+    }
+
 
     if (action === 'status') {
       const data = after()

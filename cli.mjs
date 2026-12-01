@@ -21,6 +21,7 @@ import {
   finishTaskAcceptance,
   startSchedule,
   stopDevTask,
+  sessionEnabled
 } from './kernel/flow.mjs';
 import { snapshot } from './kernel/view.mjs';
 import { loadPluginSettings } from './kernel/plugin-settings.mjs';
@@ -104,7 +105,15 @@ const commands = {
   dispatch: () => planDispatch(workspace, values.session, { kind: values.kind, id: values.id, settings }),
 };
 
+// 开关关闭时不接受任何会改状态的命令；只读命令（status / scan / base-list）与
+// 开关本身（session-set）除外。之前只挡了 dispatch，任务与槽位照样会被建出来。
+const READ_ONLY = new Set(['status', 'scan', 'base-list', 'session-set', 'dispatch']);
+
 try {
+  if (!READ_ONLY.has(command ?? '') && typeof values.session === 'string' && values.session !== ''
+      && !sessionEnabled(workspace, values.session)) {
+    throw new Error('当前会话没有打开工作流开关，不能创建或修改任务');
+  }
   const run = commands[command];
   if (run === undefined) throw new Error(`未知命令 ${command ?? ''}`);
   process.stdout.write(`${JSON.stringify(run(), null, 2)}\n`);
