@@ -3853,8 +3853,8 @@ var LAMP = {
   idle: tool_card_default.lampIdle
 };
 function readArgs(props) {
-  const block2 = props.block ?? {};
-  for (const candidate of [block2.args, props.args, block2.argsRaw]) {
+  const block = props.block ?? {};
+  for (const candidate of [block.args, props.args, block.argsRaw]) {
     try {
       const value = typeof candidate === "function" ? candidate() : candidate;
       if (value !== null && typeof value === "object") return value;
@@ -3872,8 +3872,8 @@ function textOf2(value) {
   return typeof text === "string" ? text : "";
 }
 function readResult(props) {
-  const block2 = props.block ?? {};
-  for (const candidate of [block2.content, block2.result, props.result, block2.output]) {
+  const block = props.block ?? {};
+  for (const candidate of [block.content, block.result, props.result, block.output]) {
     const text = textOf2(candidate);
     if (text.length > 0) return text;
   }
@@ -3887,7 +3887,7 @@ function State({ status }) {
 function ToolCard(props) {
   const args = readArgs(props);
   const action = typeof args.action === "string" ? args.action : (() => {
-    const raw = block.call?.argsRaw;
+    const raw = props.block?.call?.argsRaw;
     if (typeof raw !== "string") return "";
     try {
       const parsed = JSON.parse(raw);

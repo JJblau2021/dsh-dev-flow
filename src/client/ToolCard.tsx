@@ -87,7 +87,7 @@ export function ToolCard(props: AnyProps) {
   const action = typeof args.action === 'string'
     ? args.action
     : (() => {
-        const raw = (block.call as { argsRaw?: unknown } | undefined)?.argsRaw
+        const raw = ((props.block as { call?: { argsRaw?: unknown } } | undefined)?.call)?.argsRaw
         if (typeof raw !== 'string') return ''
         try { const parsed = JSON.parse(raw) as { action?: unknown }; return typeof parsed.action === 'string' ? parsed.action : '' } catch { return '' }
       })()
