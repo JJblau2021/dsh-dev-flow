@@ -130,6 +130,7 @@ function ToolCardBody(props: AnyProps) {
     console.info('[dev-flow] card recorded', { sessionId, seq, keys: Object.keys(props).slice(0, 12) })
   }
   const extra = props as {
+    openTask?: (taskId: string) => void
     openDiff?: (taskId: string, title: string, index: number) => void
     call?: (endpoint: string, payload?: Record<string, unknown>) => Promise<unknown>
     ui?: Record<string, unknown>
@@ -142,9 +143,11 @@ function ToolCardBody(props: AnyProps) {
       phase={phase}
       titleHint={typeof args.title === 'string' ? args.title : ''}
       openDiff={extra.openDiff}
+      openTask={extra.openTask}
       call={extra.call}
       ui={extra.ui}
       t={extra.t}
+      sessionId={String((props as { sessionId?: unknown }).sessionId ?? '')}
     />
   )
 }
@@ -166,11 +169,12 @@ function orderAction(props: AnyProps): string {
 /** 同一张卡里的文件行共用一次 `task-diff` 请求。 */
 const diffCache = new Map<string, Promise<TaskDiff | null>>()
 
-function loadDiff(call: ((endpoint: string, payload?: Record<string, unknown>) => Promise<unknown>) | undefined, taskId: string): Promise<TaskDiff | null> {
+function loadDiff(call: ((endpoint: string, payload?: Record<string, unknown>) => Promise<unknown>) | undefined, taskId: string, sessionId = ''): Promise<TaskDiff | null> {
   if (call === undefined || taskId === '') return Promise.resolve(null)
   const hit = diffCache.get(taskId)
   if (hit !== undefined) return hit
-  const pending = call('task-diff', { taskId })
+  // 带上 sessionId，服务端才能定位到该会话的工作区（否则 workspace 为空、拿不到 diff）。
+  const pending = call('task-diff', { taskId, ...(sessionId === '' ? {} : { sessionId }) })
     .then((value) => (value ?? null) as TaskDiff | null)
     .catch(() => null)
   diffCache.set(taskId, pending)
@@ -261,7 +265,7 @@ function TaskBubble({ task, t }: { task: TaskRow, t?: (key: string) => string })
 }
 
 function CardFileRow({
-  path, added, deleted, taskId, title, index, onOpen, call, ui, t,
+  path, added, deleted, taskId, title, index, onOpen, call, ui, t, sessionId,
 }: {
   path: string
   added: string
@@ -273,6 +277,7 @@ function CardFileRow({
   call?: (endpoint: string, payload?: Record<string, unknown>) => Promise<unknown>
   ui?: Record<string, unknown>
   t?: (key: string) => string
+  sessionId?: string
 }) {
   const ref = React.useRef<HTMLButtonElement>(null)
   const [file, setFile] = React.useState<TaskDiffFile | null>(null)
@@ -286,7 +291,7 @@ function CardFileRow({
       onClick={canOpen ? () => onOpen(taskId, title, index) : undefined}
       onPointerEnter={() => {
         if (file !== null || taskId === '') return
-        void loadDiff(call, taskId).then((diff) => {
+        void loadDiff(call, taskId, sessionId).then((diff) => {
           const hit = diff?.files?.find((item) => item.path === path) ?? null
           if (hit !== null) setFile(hit)
         })
@@ -311,7 +316,7 @@ function CardFileRow({
 }
 
 /** 卡片本体：工具视图与回复末尾的 `turnTail` 共用同一份排版。 */
-export function CardBody({ text, action, phase = '', titleHint = '', openDiff, openTask, call, ui, t }: {
+export function CardBody({ text, action, phase = '', titleHint = '', openDiff, openTask, call, ui, t, sessionId = '' }: {
   text: string
   action: string
   phase?: string
@@ -425,6 +430,7 @@ export function CardBody({ text, action, phase = '', titleHint = '', openDiff, o
                     call={call}
                     ui={ui}
                     t={t}
+                    sessionId={sessionId}
                   />
                 )
               }

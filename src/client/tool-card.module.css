@@ -257,7 +257,11 @@ button.titleAction {
   border: 0;
   margin: 0;
   background: transparent;
-  font: inherit;
+  /* 与详情面板的 .detailHeadTitle 完全一致：13/20、500；点击样式只额外加下划线。 */
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
   color: inherit;
   text-align: left;
   min-width: 0;
