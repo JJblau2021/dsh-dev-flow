@@ -328,12 +328,10 @@ export function CardBody({ text, action, phase = '', titleHint = '', openDiff, o
   t?: (key: string) => string
 }) {
   const running = phase === 'preparing' || phase === 'start'
-  const isAccept = action.startsWith('accept') || action === 'judge'
-  const KindIcon = isAccept ? IconAcceptTask : IconDevTask
 
   const raw = text.split('\n').map((line) => line.trim()).filter((line) => line.length > 0)
   const markerLine = raw.find((line) => line.startsWith('<!--dev-flow '))
-  let marker: { id?: string, title?: string, children?: { id?: string, title?: string }[] } = {}
+  let marker: { id?: string, title?: string, kind?: string, children?: { id?: string, title?: string }[] } = {}
   if (markerLine !== undefined) {
     try {
       marker = JSON.parse(markerLine.replace(/^<!--dev-flow /u, '').replace(/-->$/u, '')) as typeof marker
@@ -341,6 +339,13 @@ export function CardBody({ text, action, phase = '', titleHint = '', openDiff, o
       marker = {}
     }
   }
+  // 图标按「这条结果代表什么」选：批次的标记里 kind=accept；
+  // 兜底再按动作与标题前缀判断，避免旧数据把验收批次画成开发任务。
+  const isAcceptTask = marker.kind === 'accept'
+    || action.startsWith('accept')
+    || action === 'judge'
+    || (typeof marker.title === 'string' && marker.title.startsWith('批次'))
+  const KindIcon = isAcceptTask ? IconAcceptTask : IconDevTask
   const taskId = typeof marker.id === 'string' ? marker.id : ''
   const taskTitle = typeof marker.title === 'string' ? marker.title : ''
   const childIds = Array.isArray(marker.children) ? marker.children : []

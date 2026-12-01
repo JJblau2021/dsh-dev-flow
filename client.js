@@ -4110,8 +4110,6 @@ function CardFileRow({
 }
 function CardBody({ text, action, phase = "", titleHint = "", openDiff, openTask, call, ui, t, sessionId = "" }) {
   const running = phase === "preparing" || phase === "start";
-  const isAccept = action.startsWith("accept") || action === "judge";
-  const KindIcon = isAccept ? IconAcceptTask : IconDevTask;
   const raw = text.split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
   const markerLine = raw.find((line) => line.startsWith("<!--dev-flow "));
   let marker = {};
@@ -4122,6 +4120,8 @@ function CardBody({ text, action, phase = "", titleHint = "", openDiff, openTask
       marker = {};
     }
   }
+  const isAcceptTask = marker.kind === "accept" || action.startsWith("accept") || action === "judge" || typeof marker.title === "string" && marker.title.startsWith("\u6279\u6B21");
+  const KindIcon = isAcceptTask ? IconAcceptTask : IconDevTask;
   const taskId = typeof marker.id === "string" ? marker.id : "";
   const taskTitle = typeof marker.title === "string" ? marker.title : "";
   const childIds = Array.isArray(marker.children) ? marker.children : [];
