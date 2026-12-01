@@ -94,8 +94,6 @@ export function ToolCard(props: AnyProps) {
 }
 
 function ToolCardBody(props: AnyProps) {
-  // eslint-disable-next-line no-console
-  console.info('[dev-flow] card body rendered, toolName=', JSON.stringify((props as { toolName?: unknown }).toolName), 'phase=', String((props as { phase?: unknown }).phase))
   const args = readArgs(props)
   const action = typeof args.action === 'string'
     ? args.action
@@ -107,6 +105,9 @@ function ToolCardBody(props: AnyProps) {
   const phase = typeof props.phase === 'string' ? props.phase : ''
   const running = phase === 'preparing' || phase === 'start'
   // 图标要和面板一致：开发任务用 file-code、验收批次用 search-code。
+  // 空 key 座位的兜底：不是 dev_flow 的调用一律交回通用行，避免抢别人的卡片。
+  if (action === '') return null
+
   const isAccept = action.startsWith('accept') || action === 'judge'
   const KindIcon = isAccept ? IconAcceptTask : IconDevTask
 
@@ -114,7 +115,7 @@ function ToolCardBody(props: AnyProps) {
   const headline = lines[0] ?? ''
   const parts = headline.replace(/^[^：:]*[：:]\s*/u, '').split(/\s·\s/u)
   const title = typeof args.title === 'string' && args.title.length > 0 ? args.title : (parts[0] ?? '')
-  const status = parts.length > 1 ? parts[parts.length - 1] : ''
+  const status = (parts.length > 1 ? parts[parts.length - 1] : '').trim()
 
   const fields = (lines[1] ?? '')
     .split('·')

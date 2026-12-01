@@ -3,6 +3,7 @@ import { DiffTab } from './diff-tab'
 import { en, NAMESPACE, zh } from './locale'
 import { ensureSheet } from './sheet'
 import { SettingsForm, Title, WorkflowSwitch } from './pages'
+import { DEV_FLOW_TOOL } from './tool-shared'
 import { Panel } from './panel/Panel'
 import { ToolCard } from './ToolCard'
 import type { Call, ClientContext, Translate } from './types'
@@ -143,27 +144,16 @@ export function apply(ctx: ClientContext) {
     inject: (sessionId: unknown) => ({ ...(typeof sessionId === 'string' ? { sessionId } : {}), call, ui }),
   }, WorkflowSwitch)), 'dev-flow: switch')
 
-  // 卡片视图：注册前先把结果打进控制台，注册失败也要留下痕迹（槽位只按 wire name 命中，
-  // 一旦 key 写错或注册被拒，界面会静默退回通用行，很难看出来）。
-  ctx.effect(() => {
-    const dispose = ctx.slots.inject('tool.call.toolview', () => {
-      // 结果阶段的节点用 `call.name` 派发；自定义工具在部分事件里这个名字是空的，
-      // 于是同一个视图同时占住 `dev_flow` 与空 key 两个座位（空 key 不会误伤内置工具）。
-      const unregisters = ['dev_flow', ''].map((key) => {
-        const unregister = ctx.slots.register({ name: 'tool.call.toolview', key }, ToolCard)
-        // eslint-disable-next-line no-console
-        console.info(`[dev-flow] tool.call.toolview registered key="${key}" (v0.1.3)`)
-        return unregister
-      })
-      return () => { for (const unregister of unregisters) unregister() }
-    })
-    return () => {
-      try { dispose() } finally {
-        // eslint-disable-next-line no-console
-        console.info('[dev-flow] tool.call.toolview disposed')
-      }
-    }
-  }, 'dev-flow: tool card')
+  // 卡片视图：自定义工具在部分事件里拿不到名字（`call.name` 为空），而视图是按
+  // wire name 查座的，于是同一个组件同时占住 `dev_flow` 与空 key 两个座位；
+  // 空座位是否被别的工具命中由组件自己判定（不是 dev_flow 就返回 null）。
+  ctx.effect(() => ctx.slots.inject('tool.call.toolview', () => {
+    const unregisters = [DEV_FLOW_TOOL, ''].map((key) => ctx.slots.register({
+      name: 'tool.call.toolview',
+      key,
+    }, ToolCard))
+    return () => { for (const unregister of unregisters) unregister() }
+  }), 'dev-flow: tool card')
 
   ctx.effect(() => ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
     name: 'plugins.bundle.config',
