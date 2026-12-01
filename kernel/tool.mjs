@@ -127,15 +127,44 @@ function fileSection(workspace, row) {
   return lines
 }
 
-function withDetail(line, row, workspace) {
+/**
+ * 这个结果行内部还挂着哪些任务：批次用 taskIds（覆盖的开发任务），
+ * 开发任务用 dependsOn（它依赖的前置任务）。快照里存的是 id，这里换成行。
+ */
+function containedTasks(row, data) {
+  if (Array.isArray(row?.contained)) return row.contained
+  const tasks = Array.isArray(data?.tasks) ? data.tasks : []
+  const byId = new Map(tasks.map((task) => [String(task.id), task]))
+  const ids = [
+    ...(Array.isArray(row?.taskIds) ? row.taskIds : []),
+    ...(Array.isArray(row?.dependsOn) ? row.dependsOn : []),
+  ].map(String)
+  const seen = new Set()
+  const out = []
+  for (const id of ids) {
+    if (seen.has(id)) continue
+    seen.add(id)
+    const task = byId.get(id)
+    if (task !== undefined) out.push(task)
+  }
+  return out
+}
+
+function withDetail(line, row, workspace, data) {
   const detail = detailLine(row)
   const head = detail === '' ? line : `${line}\n${detail}`
-  const contained = Array.isArray(row?.contained) ? row.contained : []
+  const contained = containedTasks(row, data)
   const children = contained.map((task) => `› ${task.title ?? task.id} · ${task.status ?? ''}`.trimEnd())
   const files = fileSection(workspace, row)
   const tail = [...children, ...files]
   // 机器可读的尾巴：客户端据此打开 diff 页（人看不见，UI 会把它剥掉）。
-  if (row?.id !== undefined && row.kind !== 'accept') tail.push(`<!--dev-flow ${row.id} ${String(row.title ?? '').replace(/-->/g, '')}-->`)
+  if (row?.id !== undefined) {
+    const children = contained
+      .map((task) => ({ id: String(task?.id ?? ''), title: String(task?.title ?? ''), status: String(task?.status ?? '') }))
+      .filter((task) => task.id !== '')
+    const payload = { id: String(row.id), title: String(row.title ?? ''), kind: String(row.kind ?? ''), children }
+    tail.push(`<!--dev-flow ${JSON.stringify(payload)}-->`)
+  }
   if (tail.length === 0) return head
   return `${head}\n${tail.join('\n')}`
 }
@@ -177,7 +206,7 @@ export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFo
           kind: row === undefined ? 'snapshot' : 'task',
           text: row === undefined
             ? `没有找到 ${id}`
-            : withDetail(statusLine(row), row, workspace),
+            : withDetail(statusLine(row), row, workspace, data),
           meta: { kind: 'task', row: row ?? null },
         }
       }
@@ -213,7 +242,7 @@ export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFo
       }
       const data = after()
       const row = rowOf(data, created.id)
-      return { kind: 'task', text: withDetail(`已创建任务：${statusLine(row)}`, row, workspace), meta: { kind: 'task', row } }
+      return { kind: 'task', text: withDetail(`已创建任务：${statusLine(row)}`, row, workspace, data), meta: { kind: 'task', row } }
     }
 
     if (action === 'accept_start') {
@@ -223,21 +252,21 @@ export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFo
         settings,
       })
       const row = rowOf(after(), batch.id)
-      return { kind: 'batch', text: withDetail(`已发起验收：${statusLine(row)}`, row, workspace), meta: { kind: 'batch', row } }
+      return { kind: 'batch', text: withDetail(`已发起验收：${statusLine(row)}`, row, workspace, after()), meta: { kind: 'batch', row } }
     }
 
     if (action === 'accept_pass' || action === 'accept_fail') {
       const result = action === 'accept_pass' ? 'accepted' : 'rejected'
       finishAcceptance(workspace, id, result, settings)
       const row = rowOf(after(), id)
-      return { kind: 'batch', text: withDetail(`验收${result === 'accepted' ? '通过' : '不通过'}：${statusLine(row)}`, row, workspace), meta: { kind: 'batch', row } }
+      return { kind: 'batch', text: withDetail(`验收${result === 'accepted' ? '通过' : '不通过'}：${statusLine(row)}`, row, workspace, after()), meta: { kind: 'batch', row } }
     }
 
     if (action === 'judge') {
       const result = args.result === 'rejected' ? 'rejected' : 'accepted'
       finishTaskAcceptance(workspace, id, String(args.task ?? ''), result, settings)
       const row = rowOf(after(), id)
-      return { kind: 'batch', text: withDetail(`已记录判定：${statusLine(row)}`, row, workspace), meta: { kind: 'batch', row } }
+      return { kind: 'batch', text: withDetail(`已记录判定：${statusLine(row)}`, row, workspace, after()), meta: { kind: 'batch', row } }
     }
 
     if (action === 'task_update') {
@@ -253,7 +282,7 @@ export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFo
       if (call === undefined) throw new Error(`未知的任务状态：${next}`)
       call(workspace, id)
       const row = rowOf(after(), id)
-      return { kind: 'task', text: withDetail(`已更新任务：${statusLine(row)}`, row, workspace), meta: { kind: 'task', row } }
+      return { kind: 'task', text: withDetail(`已更新任务：${statusLine(row)}`, row, workspace, after()), meta: { kind: 'task', row } }
     }
 
     throw new Error(`未知动作：${action}，可用：${ACTIONS.join(' / ')}`)
