@@ -24,14 +24,13 @@ export function TurnTailCard(props: TailProps) {
     const turn = (props as { turn?: { data?: { get?: (kind: string) => unknown, keys?: () => Iterable<string> } } }).turn
     stored = turn?.data?.get?.(TURN_CARD_KIND)
     const data = (turn as { data?: unknown })?.data
-    console.info('[dev-flow] tail render', {
-      props: Object.keys(props).slice(0, 16),
-      turnKeys: turn === undefined ? null : Object.keys(turn as object).slice(0, 12),
-      dataType: data === null ? 'null' : typeof data,
-      dataIsMap: data instanceof Map,
-      dataKeys: data instanceof Map ? [...data.keys()].slice(0, 8) : null,
-      stored,
-    })
+    console.info('[dev-flow] tail shape', JSON.stringify({
+      props: Object.keys(props),
+      turn: turn === undefined ? null : Object.keys(turn as object),
+      data: data === null ? 'null' : (data instanceof Map ? 'map' : typeof data),
+      dataKeys: data instanceof Map ? [...data.keys()] : (typeof data === 'object' && data !== null ? Object.keys(data) : null),
+      sample: data instanceof Map ? [...data.values()].slice(0, 1) : data,
+    }))
   } catch (error) {
     console.info('[dev-flow] tail render failed', String(error))
     return null

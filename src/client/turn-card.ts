@@ -35,7 +35,15 @@ export const turnCardDefinition = {
   match: (event: { type?: string, data?: Record<string, unknown> }) => {
     if (event?.type === 'tool/result') {
       const probe = event.data ?? {}
-      console.info('[dev-flow] tail match keys', Object.keys(probe).slice(0, 16), typeof probe.call, typeof probe.name)
+      const message = typeof probe.message === 'object' && probe.message !== null ? probe.message as Record<string, unknown> : {}
+      const meta = typeof probe.meta === 'object' && probe.meta !== null ? probe.meta as Record<string, unknown> : {}
+      console.info('[dev-flow] tail match shape', JSON.stringify({
+        data: Object.keys(probe),
+        message: Object.keys(message),
+        meta: Object.keys(meta),
+        messageName: message.name ?? message.toolName ?? null,
+        metaName: meta.name ?? meta.toolName ?? null,
+      }))
     }
     if (event?.type !== 'tool/result') return null
     const data = event.data ?? {}

@@ -4216,7 +4216,15 @@ var turnCardDefinition = {
   match: (event) => {
     if (event?.type === "tool/result") {
       const probe = event.data ?? {};
-      console.info("[dev-flow] tail match keys", Object.keys(probe).slice(0, 16), typeof probe.call, typeof probe.name);
+      const message = typeof probe.message === "object" && probe.message !== null ? probe.message : {};
+      const meta = typeof probe.meta === "object" && probe.meta !== null ? probe.meta : {};
+      console.info("[dev-flow] tail match shape", JSON.stringify({
+        data: Object.keys(probe),
+        message: Object.keys(message),
+        meta: Object.keys(meta),
+        messageName: message.name ?? message.toolName ?? null,
+        metaName: meta.name ?? meta.toolName ?? null
+      }));
     }
     if (event?.type !== "tool/result") return null;
     const data = event.data ?? {};
@@ -4240,14 +4248,13 @@ function TurnTailCard(props) {
     const turn = props.turn;
     stored = turn?.data?.get?.(TURN_CARD_KIND);
     const data = turn?.data;
-    console.info("[dev-flow] tail render", {
-      props: Object.keys(props).slice(0, 16),
-      turnKeys: turn === void 0 ? null : Object.keys(turn).slice(0, 12),
-      dataType: data === null ? "null" : typeof data,
-      dataIsMap: data instanceof Map,
-      dataKeys: data instanceof Map ? [...data.keys()].slice(0, 8) : null,
-      stored
-    });
+    console.info("[dev-flow] tail shape", JSON.stringify({
+      props: Object.keys(props),
+      turn: turn === void 0 ? null : Object.keys(turn),
+      data: data === null ? "null" : data instanceof Map ? "map" : typeof data,
+      dataKeys: data instanceof Map ? [...data.keys()] : typeof data === "object" && data !== null ? Object.keys(data) : null,
+      sample: data instanceof Map ? [...data.values()].slice(0, 1) : data
+    }));
   } catch (error) {
     console.info("[dev-flow] tail render failed", String(error));
     return null;
