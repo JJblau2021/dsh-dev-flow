@@ -146,7 +146,12 @@ export function CardBody({ text, action, phase = '', titleHint = '' }: { text: s
   const headline = lines[0] ?? ''
   const parts = headline.replace(/^[^：:]*[：:]\s*/u, '').split(/\s·\s/u)
   const title = titleHint.length > 0 ? titleHint : (parts[0] ?? '')
-  const status = (parts.length > 1 ? parts[parts.length - 1] : '').trim()
+  // 首行可能是「标题 · 状态」或「标题 · 状态 · 补充说明」，按已知状态词挑出状态，
+  // 其余片段当说明行（例如「槽位已释放，分支保留」），不要让它顶掉状态。
+  const rest = parts.slice(1).map((item) => item.trim()).filter((item) => item !== '')
+  const known = rest.find((item) => STATUS_LABEL[item] !== undefined)
+  const status = known ?? rest[rest.length - 1] ?? ''
+  const note = rest.filter((item) => item !== status).join(' · ')
 
   const fields = (lines[1] ?? '')
     .split('·')
@@ -159,8 +164,14 @@ export function CardBody({ text, action, phase = '', titleHint = '' }: { text: s
 
   const children = lines.slice(2).map((line) => {
     const body = line.replace(/^›\s*/u, '')
+    const section = /^改动 (\d+) 个文件$/u.exec(body)
+    if (section !== null) return { kind: 'section' as const, title: `改动 ${section[1]} 个文件`, status: '' }
+    const file = /^(.*\S)\s\+(\d+)\s−(\d+)$/u.exec(body)
+    if (file !== null) {
+      return { kind: 'file' as const, title: file[1] ?? '', status: '', added: file[2] ?? '0', deleted: file[3] ?? '0' }
+    }
     const items = body.split(/\s·\s/u)
-    return { title: items[0] ?? '', status: items.length > 1 ? items[items.length - 1] : '' }
+    return { kind: 'task' as const, title: items[0] ?? '', status: items.length > 1 ? items[items.length - 1] : '' }
   })
 
   return (
@@ -171,6 +182,7 @@ export function CardBody({ text, action, phase = '', titleHint = '' }: { text: s
         {running ? <span className={css.running}>进行中</span> : null}
         <State status={status} />
       </div>
+      {note === '' ? null : <div className={css.note}>{note}</div>}
       {fields.length > 0
         ? (
           <div className={css.kvGrid}>
@@ -186,13 +198,27 @@ export function CardBody({ text, action, phase = '', titleHint = '' }: { text: s
       {children.length > 0
         ? (
           <div className={css.children}>
-            {children.map((child, index) => (
-              <div className={css.child} key={`${child.title}-${index}`}>
-                <span className={css.childIcon} aria-hidden="true"><IconDevTask /></span>
-                <span className={css.childTitle}>{child.title}</span>
-                <State status={child.status} />
-              </div>
-            ))}
+            {children.map((child, index) => {
+              if (child.kind === 'section') {
+                return <div className={css.sectionLabel} key={`section-${index}`}>{child.title}</div>
+              }
+              if (child.kind === 'file') {
+                return (
+                  <div className={css.fileRow} key={`file-${index}`}>
+                    <span className={css.filePath}>{child.title}</span>
+                    <span className={css.fileAdd}>+{child.added}</span>
+                    <span className={css.fileDel}>−{child.deleted}</span>
+                  </div>
+                )
+              }
+              return (
+                <div className={css.child} key={`${child.title}-${index}`}>
+                  <span className={css.childIcon} aria-hidden="true"><IconDevTask /></span>
+                  <span className={css.childTitle}>{child.title}</span>
+                  <State status={child.status} />
+                </div>
+              )
+            })}
           </div>
         )
         : null}

@@ -20,6 +20,7 @@ import {
   stopDevTask,
 } from './flow.mjs'
 import { loadPluginSettings } from './plugin-settings.mjs'
+import { diffTask } from './diff.mjs';
 import { FlowError } from './settings.mjs'
 import { loadState } from './state.mjs'
 import { snapshot } from './view.mjs'
@@ -95,15 +96,40 @@ function formatTokens(value) {
   return String(Math.round(count))
 }
 
-function withDetail(line, row) {
+const CARD_FILES = 5
+
+/** 卡片里的「改动文件」段：与详情面板同一个来源（`diffTask`）。 */
+function fileSection(workspace, row) {
+  if (workspace === undefined || row === undefined) return []
+  if (row.kind === 'accept') return []
+  let files = []
+  try {
+    files = diffTask(workspace, row.id)?.files ?? []
+  } catch {
+    return []
+  }
+  if (!Array.isArray(files) || files.length === 0) return []
+  const lines = [`› 改动 ${files.length} 个文件`]
+  for (const file of files.slice(0, CARD_FILES)) {
+    const path = String(file.path ?? '')
+    if (path === '') continue
+    const added = Number(file.added ?? 0)
+    const deleted = Number(file.deleted ?? 0)
+    lines.push(`› ${path} +${Number.isFinite(added) ? added : 0} −${Number.isFinite(deleted) ? deleted : 0}`)
+  }
+  if (files.length > CARD_FILES) lines.push(`› 还有 ${files.length - CARD_FILES} 个文件`)
+  return lines
+}
+
+function withDetail(line, row, workspace) {
   const detail = detailLine(row)
   const head = detail === '' ? line : `${line}\n${detail}`
   const contained = Array.isArray(row?.contained) ? row.contained : []
-  if (contained.length === 0) return head
-  const children = contained
-    .map((task) => `› ${task.title ?? task.id} · ${task.status ?? ''}`.trimEnd())
-    .join('\n')
-  return `${head}\n${children}`
+  const children = contained.map((task) => `› ${task.title ?? task.id} · ${task.status ?? ''}`.trimEnd())
+  const files = fileSection(workspace, row)
+  const tail = [...children, ...files]
+  if (tail.length === 0) return head
+  return `${head}\n${tail.join('\n')}`
 }
 
 function statusLine(row) {
@@ -143,7 +169,7 @@ export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFo
           kind: row === undefined ? 'snapshot' : 'task',
           text: row === undefined
             ? `没有找到 ${id}`
-            : withDetail(statusLine(row), row),
+            : withDetail(statusLine(row), row, workspace),
           meta: { kind: 'task', row: row ?? null },
         }
       }
@@ -179,7 +205,7 @@ export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFo
       }
       const data = after()
       const row = rowOf(data, created.id)
-      return { kind: 'task', text: withDetail(`已创建任务：${statusLine(row)}`, row), meta: { kind: 'task', row } }
+      return { kind: 'task', text: withDetail(`已创建任务：${statusLine(row)}`, row, workspace), meta: { kind: 'task', row } }
     }
 
     if (action === 'accept_start') {
@@ -189,21 +215,21 @@ export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFo
         settings,
       })
       const row = rowOf(after(), batch.id)
-      return { kind: 'batch', text: withDetail(`已发起验收：${statusLine(row)}`, row), meta: { kind: 'batch', row } }
+      return { kind: 'batch', text: withDetail(`已发起验收：${statusLine(row)}`, row, workspace), meta: { kind: 'batch', row } }
     }
 
     if (action === 'accept_pass' || action === 'accept_fail') {
       const result = action === 'accept_pass' ? 'accepted' : 'rejected'
       finishAcceptance(workspace, id, result, settings)
       const row = rowOf(after(), id)
-      return { kind: 'batch', text: withDetail(`验收${result === 'accepted' ? '通过' : '不通过'}：${statusLine(row)}`, row), meta: { kind: 'batch', row } }
+      return { kind: 'batch', text: withDetail(`验收${result === 'accepted' ? '通过' : '不通过'}：${statusLine(row)}`, row, workspace), meta: { kind: 'batch', row } }
     }
 
     if (action === 'judge') {
       const result = args.result === 'rejected' ? 'rejected' : 'accepted'
       finishTaskAcceptance(workspace, id, String(args.task ?? ''), result, settings)
       const row = rowOf(after(), id)
-      return { kind: 'batch', text: withDetail(`已记录判定：${statusLine(row)}`, row), meta: { kind: 'batch', row } }
+      return { kind: 'batch', text: withDetail(`已记录判定：${statusLine(row)}`, row, workspace), meta: { kind: 'batch', row } }
     }
 
     if (action === 'task_update') {
@@ -219,7 +245,7 @@ export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFo
       if (call === undefined) throw new Error(`未知的任务状态：${next}`)
       call(workspace, id)
       const row = rowOf(after(), id)
-      return { kind: 'task', text: withDetail(`已更新任务：${statusLine(row)}`, row), meta: { kind: 'task', row } }
+      return { kind: 'task', text: withDetail(`已更新任务：${statusLine(row)}`, row, workspace), meta: { kind: 'task', row } }
     }
 
     throw new Error(`未知动作：${action}，可用：${ACTIONS.join(' / ')}`)

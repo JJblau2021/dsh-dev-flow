@@ -159,3 +159,50 @@
   .lampRun,
   .lampPulse { animation: none; }
 }
+
+/* 「改动 N 个文件」段落：与详情面板同一组数值（12px 二级墨色 + 等宽路径 + 红绿行数）。 */
+.sectionLabel {
+  padding: 8px 0 2px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.fileRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  min-width: 0;
+}
+
+.filePath {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--dsw-alias-font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.fileAdd {
+  flex: none;
+  font-size: 11px;
+  color: var(--dsw-alias-state-success-primary, #15803d);
+}
+
+.fileDel {
+  flex: none;
+  font-size: 11px;
+  color: var(--dsw-alias-state-error-primary, #d1242f);
+}
+
+/* 首行尾部的补充说明（如「槽位已释放，分支保留」），单独一行、不挤状态。 */
+.note {
+  padding: 0 0 4px 26px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
