@@ -369,7 +369,18 @@ export function CardBody({ text, action, phase = '', titleHint = '', openDiff, o
     <div className={css.card} data-phase={phase}>
       <div className={css.head}>
         <span className={css.icon} aria-hidden="true"><KindIcon /></span>
-        <span className={css.title}>{title}</span>
+        {openTask === undefined || taskId === ''
+          ? <span className={css.title}>{title}</span>
+          : (
+            <button
+              type="button"
+              className={`${css.title} ${css.titleAction}`}
+              onClick={() => openTask(taskId)}
+              title={title}
+            >
+              {title}
+            </button>
+          )}
         {running ? <span className={css.running}>进行中</span> : null}
         <State status={status} />
       </div>
