@@ -4,6 +4,7 @@ import { en, NAMESPACE, zh } from './locale'
 import { ensureSheet } from './sheet'
 import { SettingsForm, Title, WorkflowSwitch } from './pages'
 import { Panel } from './panel/Panel'
+import { ToolCard } from './ToolCard'
 import type { Call, ClientContext, Translate } from './types'
 import { loadUi, type UiKit } from './ui'
 
@@ -141,6 +142,11 @@ export function apply(ctx: ClientContext) {
     locale: NAMESPACE,
     inject: (sessionId: unknown) => ({ ...(typeof sessionId === 'string' ? { sessionId } : {}), call, ui }),
   }, WorkflowSwitch)), 'dev-flow: switch')
+
+  ctx.effect(() => ctx.slots.inject('tool.call.toolview', () => ctx.slots.register({
+    name: 'tool.call.toolview',
+    key: 'dev_flow',
+  }, ToolCard)), 'dev-flow: tool card')
 
   ctx.effect(() => ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
     name: 'plugins.bundle.config',

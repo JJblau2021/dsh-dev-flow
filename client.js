@@ -3820,6 +3820,66 @@ function ProjectItem({ project, tasks, t }) {
   );
 }
 
+// src/client/ToolCard.tsx
+var React3 = __toESM(require("react"), 1);
+
+// src/client/tool-card.module.css
+register("/* \u4F1A\u8BDD\u91CC\u7684 dev_flow \u4EFB\u52A1\u5361\uFF1A\u6CBF\u7528\u9762\u677F\u7684\u6392\u7248\uFF0C\u4E0D\u5F15\u5165\u65B0\u7684\u989C\u8272\u3002 */\n\n.df-card-51f70e {\n  display: flex;\n  gap: 8px;\n  align-items: flex-start;\n  margin: 4px 0;\n  padding: 8px 10px;\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-layer-1);\n}\n\n.df-icon-51f70e {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 20px;\n  height: 20px;\n  flex: none;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-icon-51f70e svg {\n  width: 16px;\n  height: 16px;\n}\n\n.df-body-51f70e {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n  flex: 1;\n}\n\n.df-head-51f70e {\n  display: flex;\n  gap: 8px;\n  align-items: baseline;\n  min-width: 0;\n}\n\n.df-action-51f70e {\n  flex: none;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-title-51f70e {\n  font-size: 13px;\n  line-height: 20px;\n  font-weight: 400;\n  color: var(--dsw-alias-label-primary);\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.df-meta-51f70e {\n  display: flex;\n  gap: 10px;\n  align-items: center;\n  min-height: 16px;\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-mono-51f70e {\n  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 11px;\n  color: var(--dsw-alias-label-tertiary);\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.df-running-51f70e {\n  color: var(--dsw-alias-state-business-primary);\n}\n");
+var tool_card_default = { "card": "df-card-51f70e", "icon": "df-icon-51f70e", "body": "df-body-51f70e", "head": "df-head-51f70e", "action": "df-action-51f70e", "title": "df-title-51f70e", "meta": "df-meta-51f70e", "mono": "df-mono-51f70e", "running": "df-running-51f70e" };
+
+// src/client/ToolCard.tsx
+function readArgs(props) {
+  const block = props.block ?? {};
+  const candidates = [block.args, props.args, block.argsRaw];
+  for (const candidate of candidates) {
+    try {
+      const value = typeof candidate === "function" ? candidate() : candidate;
+      if (value !== null && typeof value === "object") return value;
+    } catch {
+    }
+  }
+  return {};
+}
+function textOf2(value) {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map(textOf2).join("");
+  if (value !== null && typeof value === "object") {
+    const record = value;
+    if (typeof record.text === "string") return record.text;
+    if (Array.isArray(record.content)) return record.content.map(textOf2).join("");
+    if (Array.isArray(record.blocks)) return record.blocks.map(textOf2).join("");
+  }
+  return "";
+}
+function readResult(props) {
+  const block = props.block ?? {};
+  for (const candidate of [block.result, block.call, props.result, block.output]) {
+    const text = textOf2(candidate);
+    if (text.length > 0) return text;
+  }
+  return "";
+}
+var ACTION_LABEL = {
+  status: "\u72B6\u6001",
+  create_task: "\u65B0\u5EFA\u4EFB\u52A1",
+  accept_start: "\u53D1\u8D77\u9A8C\u6536",
+  accept_pass: "\u9A8C\u6536\u901A\u8FC7",
+  accept_fail: "\u9A8C\u6536\u4E0D\u901A\u8FC7",
+  judge: "\u8BB0\u5F55\u5224\u5B9A",
+  task_update: "\u66F4\u65B0\u4EFB\u52A1"
+};
+function ToolCard(props) {
+  const args = readArgs(props);
+  const action = typeof args.action === "string" ? args.action : "";
+  const phase = typeof props.phase === "string" ? props.phase : "";
+  const result = readResult(props);
+  const title = typeof args.title === "string" && args.title.length > 0 ? args.title : result.replace(/^[^：:]*[：:]\s*/u, "").split(/\s·\s/u)[0] ?? "";
+  const repos = Array.isArray(args.repos) ? args.repos.filter((item) => typeof item === "string") : [];
+  const id = typeof args.id === "string" ? args.id : "";
+  const running = phase === "preparing" || phase === "start";
+  return /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.card, "data-phase": phase }, /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.icon, "aria-hidden": "true" }, /* @__PURE__ */ React3.createElement("svg", { viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: "1", strokeLinecap: "round", strokeLinejoin: "round" }, /* @__PURE__ */ React3.createElement("path", { d: "M5.1 3.4h4.1l3.1 3.1v6.1a1.2 1.2 0 0 1-1.2 1.2H5.1a1.2 1.2 0 0 1-1.2-1.2V4.6a1.2 1.2 0 0 1 1.2-1.2Z" }))), /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.body }, /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.head }, /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.action }, ACTION_LABEL[action] ?? "\u5F00\u53D1\u4EFB\u52A1"), title.length > 0 ? /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.title }, title) : null), /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.meta }, repos.length > 0 ? /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.mono }, repos.join(" ")) : null, id.length > 0 ? /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.mono }, id) : null, running ? /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.running }, "\u8FDB\u884C\u4E2D") : null)));
+}
+
 // src/client/plugin.tsx
 var TYPE_ID = "@jjblau2021/dsh-dev-flow";
 var CHANNEL = "/dev-flow";
@@ -3941,6 +4001,10 @@ function apply(ctx) {
     locale: NAMESPACE,
     inject: (sessionId) => ({ ...typeof sessionId === "string" ? { sessionId } : {}, call, ui })
   }, WorkflowSwitch)), "dev-flow: switch");
+  ctx.effect(() => ctx.slots.inject("tool.call.toolview", () => ctx.slots.register({
+    name: "tool.call.toolview",
+    key: "dev_flow"
+  }, ToolCard)), "dev-flow: tool card");
   ctx.effect(() => ctx.slots.inject("plugins.bundle.config", () => ctx.slots.register({
     name: "plugins.bundle.config",
     key: PACKAGE_NAME,
