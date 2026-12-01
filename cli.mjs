@@ -18,6 +18,7 @@ import {
   scan,
   setSessionEnabled,
   startAcceptance,
+  finishTaskAcceptance,
   startSchedule,
   stopDevTask,
 } from './kernel/flow.mjs';
@@ -34,6 +35,8 @@ const { values } = parseArgs({
     repos: { type: 'string' },
     depends: { type: 'string' },
     tasks: { type: 'string' },
+    task: { type: 'string' },
+    result: { type: 'string' },
     session: { type: 'string' },
     enabled: { type: 'string' },
     kind: { type: 'string' },
@@ -87,6 +90,12 @@ const commands = {
   'accept-start': () => startAcceptance(workspace, { id: values.id, taskIds: list(values.tasks), settings }),
   'accept-pass': () => finishAcceptance(workspace, values.id, 'accepted', settings),
   'accept-fail': () => finishAcceptance(workspace, values.id, 'rejected', settings),
+  'accept-task': () => {
+    if (values.result !== 'accepted' && values.result !== 'rejected') {
+      throw new Error('--result 只能是 accepted 或 rejected');
+    }
+    return finishTaskAcceptance(workspace, values.id, values.task, values.result, settings);
+  },
   'base-list': () => snapshot(workspace, values.session ?? '', settings).baseGroups,
   'base-add': () => addBase(workspace, values.repo, values.branch, values.group, settings),
   'base-edit': () => editBase(workspace, values.group, values.repo, values.branch, values.label, settings),

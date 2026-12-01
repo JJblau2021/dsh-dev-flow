@@ -27,9 +27,21 @@ description: 工作流开关打开时，主会话在任何改代码、修复、�
 ```bash
 node {{DEV_FLOW_CLI}} accept-start --workspace <根> --id <批次 id> --tasks <任务>,<任务>
 node {{DEV_FLOW_CLI}} dispatch --workspace <根> --session <会话> --kind accept --id <批次 id>
+node {{DEV_FLOW_CLI}} accept-pass --workspace <根> --id <批次 id>          # 用户确认通过后
+node {{DEV_FLOW_CLI}} accept-fail --workspace <根> --id <批次 id>          # 用户确认不通过后
+node {{DEV_FLOW_CLI}} accept-task --workspace <根> --id <批次 id> --task <任务> --result accepted
 ```
 
-通过或不通过按单个开发任务记录。**主代理不得自行执行验收通过（`accept-pass`）或自行结束验收批次；验收通过必须等用户在面板上操作。** 不要推送；需要清理已经结束的任务时用 `task-delete`，不要手动删分支。
+通过或不通过按单个开发任务记录。验收子代理回报后，**主代理不得替用户做决定**：先在会话里向用户汇报结果，再询问是否通过。
+
+汇报里至少要写：批次 id、覆盖的开发任务、每条任务的结论（通过 / 不通过 / 没结论）、失败原因或没覆盖到的点、验收槽位与端口。然后明确问一句「这批验收是否通过？」。
+
+- 用户明确说通过 → 执行 `accept-pass`。
+- 用户明确说不通过 → 执行 `accept-fail`。
+- 用户只想部分通过 → 用 `accept-task` 逐条记录（`--result accepted` 或 `rejected`），全部判定后批次会自动收口。
+- 用户没回答、或回答含糊（「看起来行」「你再看看」）→ 不要执行任何完成命令，继续问清楚。
+
+不要推送；需要清理已经结束的任务时用 `task-delete`，不要手动删分支。
 
 ## 常用命令
 
