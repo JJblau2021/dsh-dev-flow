@@ -80,6 +80,11 @@ function absoluteFileAddress(path) {
   const encoded = absolute.split("/").map((segment) => encodeURIComponent(segment).replace(/%3A/giu, ":")).join("/");
   return `dsh-resource://file/absolute/${unc ? "/" : ""}${encoded}`;
 }
+function sessionFileAddress(sessionId, path) {
+  const normalized = path.replace(/\\/gu, "/").replace(/^(?:\.\/)+/u, "").replace(/^\/+/, "");
+  const encoded = normalized.split("/").map((segment) => encodeURIComponent(segment).replace(/%3A/giu, ":")).join("/");
+  return `dsh-resource://file/session/${encodeURIComponent(sessionId)}/${encoded}`;
+}
 function diffLabelsOf(t) {
   const fallback = {
     "diff.loading": "\u52A0\u8F7D\u4E2D",
@@ -513,7 +518,9 @@ function DiffTab({
         return;
       }
       const absolute = `${base.replace(/\/+$/u, "")}/${file.path}`;
-      const opened = openFileAt(absolute);
+      const root = typeof snapshot?.workspace === "string" ? snapshot.workspace.replace(/\/+$/u, "") : "";
+      const relative = root !== "" && absolute.startsWith(`${root}/`) ? absolute.slice(root.length + 1) : void 0;
+      const opened = openFileAt(absolute, relative);
       if (opened === false && openPath !== void 0) {
         void openPath(absolute, "open").then((ok) => {
           if (!ok) console.info("[dev-flow] \u6587\u4EF6\u65E2\u8FDB\u4E0D\u4E86\u4FA7\u8FB9\u680F\uFF0C\u4E5F\u6253\u4E0D\u5F00\u9ED8\u8BA4\u5E94\u7528", absolute);
@@ -4342,23 +4349,29 @@ function apply(ctx) {
         }
       },
       // 「在侧边栏打开整个文件」：优先用本 tab 的动作，拿不到时退回插件的 sidebar 服务。
-      // 返回 true 表示已在侧边栏打开。宿主的文件 tab 只认会话工作区内的地址，
-      // 槽位目录在别处时会抛「no registered tab type claims …」，调用方据此降级。
-      openFile: (path) => {
-        const address = absoluteFileAddress(path);
-        try {
-          ctx.sidebarRight.openResource(address);
-          return true;
-        } catch (error) {
-          console.info("[dev-flow] sidebar \u6253\u4E0D\u5F00\uFF0C\u6539\u7528\u52A8\u4F5C\u53E5\u67C4", address, error);
+      // 返回 true 表示已在侧边栏打开。宿主文件 tab 认的是会话作用域地址，
+      // 先试它；不认再退回绝对地址与动作句柄。
+      openFile: (path, relative) => {
+        const attempts = [];
+        if (typeof sessionId === "string" && typeof relative === "string" && relative !== "") {
+          attempts.push(sessionFileAddress(sessionId, relative));
+        }
+        attempts.push(absoluteFileAddress(path));
+        for (const address of attempts) {
+          try {
+            ctx.sidebarRight.openResource(address);
+            return true;
+          } catch (error) {
+            console.info("[dev-flow] sidebar \u4E0D\u63A5\u53D7\u8BE5\u5730\u5740", address, error);
+          }
         }
         try {
           if (typeof handle?.actions?.openResource === "function") {
-            handle.actions.openResource(address);
+            handle.actions.openResource(absoluteFileAddress(path));
             return true;
           }
         } catch (error) {
-          console.info("[dev-flow] \u52A8\u4F5C\u53E5\u67C4\u4E5F\u6253\u4E0D\u5F00", address, error);
+          console.info("[dev-flow] \u52A8\u4F5C\u53E5\u67C4\u4E5F\u6253\u4E0D\u5F00", path, error);
         }
         return false;
       }

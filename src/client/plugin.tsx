@@ -1,4 +1,4 @@
-import { absoluteFileAddress, DIFF_KIND, DIFF_PATTERN, DIFF_TYPE_ID, diffAddress, diffTitle } from './diff'
+import { absoluteFileAddress, DIFF_KIND, DIFF_PATTERN, DIFF_TYPE_ID, diffAddress, diffTitle, sessionFileAddress } from './diff'
 import { DiffTab } from './diff-tab'
 import { en, NAMESPACE, zh } from './locale'
 import { ensureSheet } from './sheet'
@@ -122,23 +122,29 @@ export function apply(ctx: ClientContext) {
         }
       },
       // 「在侧边栏打开整个文件」：优先用本 tab 的动作，拿不到时退回插件的 sidebar 服务。
-      // 返回 true 表示已在侧边栏打开。宿主的文件 tab 只认会话工作区内的地址，
-      // 槽位目录在别处时会抛「no registered tab type claims …」，调用方据此降级。
-      openFile: (path: string) => {
-        const address = absoluteFileAddress(path)
-        try {
-          ctx.sidebarRight.openResource(address)
-          return true
-        } catch (error) {
-          console.info('[dev-flow] sidebar 打不开，改用动作句柄', address, error)
+      // 返回 true 表示已在侧边栏打开。宿主文件 tab 认的是会话作用域地址，
+      // 先试它；不认再退回绝对地址与动作句柄。
+      openFile: (path: string, relative?: string) => {
+        const attempts: string[] = []
+        if (typeof sessionId === 'string' && typeof relative === 'string' && relative !== '') {
+          attempts.push(sessionFileAddress(sessionId, relative))
+        }
+        attempts.push(absoluteFileAddress(path))
+        for (const address of attempts) {
+          try {
+            ctx.sidebarRight.openResource(address)
+            return true
+          } catch (error) {
+            console.info('[dev-flow] sidebar 不接受该地址', address, error)
+          }
         }
         try {
           if (typeof handle?.actions?.openResource === 'function') {
-            handle.actions.openResource(address)
+            handle.actions.openResource(absoluteFileAddress(path))
             return true
           }
         } catch (error) {
-          console.info('[dev-flow] 动作句柄也打不开', address, error)
+          console.info('[dev-flow] 动作句柄也打不开', path, error)
         }
         return false
       },
