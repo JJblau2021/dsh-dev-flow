@@ -1,7 +1,8 @@
 # conversation-task-card Specification
 
 ## Purpose
-TBD - created by archiving change refactor-plugin-ui. Update Purpose after archive.
+
+约束工作流插件在会话里展示任务卡的方式：什么时候出现、长什么样、能做什么，以及它与工作流面板的同源关系。
 ## Requirements
 ### Requirement: 会话里的任务卡
 
@@ -10,6 +11,8 @@ TBD - created by archiving change refactor-plugin-ui. Update Purpose after archi
 **呈现位置**
 
 - 卡片 MUST 出现在该轮对话的内容区（工具调用区或回复末尾），与本轮绑定：换一轮、换会话都 MUST NOT 看到上一轮的卡片。
+- 归属 MUST 以「会话 + 轮次」为键判断，轮次取自工具事件自带的轮次号；MUST NOT 用事件序号（seq）与轮次的起止比较，也 MUST NOT 用「最近 N 分钟内的一条」这类时间兜底。
+- 某一轮没有发生 `dev_flow` 调用时，该轮 MUST NOT 出现任何任务卡（包括上一轮的卡）。
 - 同一轮里多次调用 `dev_flow`，MUST 只展示最后一条结果，不堆叠多张。
 - 卡片 MUST 由工具结果驱动，MUST NOT 依赖宿主不向客户端传递的字段（如 `presentationMeta`）。
 
@@ -27,6 +30,12 @@ TBD - created by archiving change refactor-plugin-ui. Update Purpose after archi
 - 悬停子任务行 MUST 出详情气泡（标题、分支、槽位、基线、用量），点它 MUST 跳转到该任务的详情子面板。
 - 悬停文件行 MUST 出该文件的 diff 预览，点它 MUST 打开 diff 页并定位到该文件。
 - 缺少任务标识（旧数据）时这些入口 MUST 退化为只读，MUST NOT 出现「点了没反应」的可点样式。
+
+#### Scenario: 没有任务操作的轮次
+
+- **WHEN** 某一轮只执行了读文件、跑命令等普通工具，没有调用 `dev_flow`
+- **THEN** 该轮不出现任务卡
+- **AND** 同一会话里更早轮次的任务卡不会被挪到这一轮
 
 #### Scenario: 查询一条已合入任务
 
