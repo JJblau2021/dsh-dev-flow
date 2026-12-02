@@ -321,6 +321,9 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   const pendingTotal = useRef<number | undefined>(undefined)
   // 恢复存档期间不改写存档，也不做过渡：打开面板时直接按记录值落位。
   const restoring = useRef(false)
+  // 每块「展开时」的高度。折叠块只占标题行，但它原本占的高度仍然属于它；
+  // 存盘要存展开高度，否则「标题行 + 其它块」会小于可用高度，重开就多出空白。
+  const remembered = useRef<Record<string, number>>({})
   useEffect(() => {
     if (restored.current === groupKey) return
     restored.current = groupKey
@@ -337,6 +340,10 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     }
     setOrder(nextOrder)
     setCollapsed(panes.map((pane) => saved.collapsed[pane.key] ?? pane.collapsed === true))
+    for (const pane of panes) {
+      const value = saved.sizes[pane.key]
+      if (typeof value === 'number' && value > 0) remembered.current[pane.key] = value
+    }
     pendingSizes.current = saved.sizes
     pendingTotal.current = saved.total
     restoring.current = true
@@ -354,19 +361,22 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     }
     // 记录**每一块**的像素高度：折叠块记标题行高，展开块记实际高度。
     // 高度从 DOM 读，避免 state 还没提交时记到旧值。
-    const heights = panes.map((_, index) => {
+    const heights = panes.map((pane, index) => {
       const node = panels.current[index]
       const measured = node === undefined || node === null ? 0 : node.getBoundingClientRect().height
-      return collapsedRef.current[index] === true ? HEAD : measured
+      if (collapsedRef.current[index] === true) return remembered.current[pane.key] ?? HEAD
+      if (measured > 0) remembered.current[pane.key] = measured
+      return measured
     })
     let total = 0
     panes.forEach((pane, index) => {
       const shut = collapsedRef.current[index] === true
       layout.collapsed[pane.key] = shut
-      // 现场量 DOM：heights 状态只反映上一次量高，收起/展开后可能还是旧值。
+      // 展开块现场量 DOM（state 可能滞后），折叠块用记住的展开高度。
       const node = panels.current[index]
       const measured = node === undefined || node === null ? 0 : node.getBoundingClientRect().height
-      const height = Math.round(measured > 0 ? measured : heights[index] ?? 0)
+      const live = shut ? heights[index] : (measured > 0 ? measured : heights[index] ?? 0)
+      const height = Math.round(live > 0 ? live : 0)
       if (height > 0) {
         layout.sizes[pane.key] = height
         total += height
@@ -437,6 +447,9 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
         if (restoring.current !== true && tailSaved !== undefined && avail.current - used > 0.5) {
           next[tailSaved] += avail.current - used
         }
+        panes.forEach((pane, index) => {
+          if (collapsed[index] !== true && next[index] > HEAD) remembered.current[pane.key] = next[index]
+        })
         setSizes(next)
         return
       }
@@ -494,6 +507,9 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
    */
   const toggle = (index: number) => {
     restoring.current = false
+    if (collapsed[index] !== true && sizes[index] > HEAD) {
+      remembered.current[panes[index].key] = sizes[index]
+    }
     const closing = collapsed[index] !== true
     setSizes((prev) => {
       if (prev.length !== panes.length) return prev

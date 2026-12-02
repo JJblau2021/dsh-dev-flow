@@ -2162,6 +2162,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
   const pendingSizes = (0, import_react2.useRef)(null);
   const pendingTotal = (0, import_react2.useRef)(void 0);
   const restoring = (0, import_react2.useRef)(false);
+  const remembered = (0, import_react2.useRef)({});
   (0, import_react2.useEffect)(() => {
     if (restored.current === groupKey) return;
     restored.current = groupKey;
@@ -2178,6 +2179,10 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     }
     setOrder(nextOrder);
     setCollapsed(panes.map((pane) => saved.collapsed[pane.key] ?? pane.collapsed === true));
+    for (const pane of panes) {
+      const value = saved.sizes[pane.key];
+      if (typeof value === "number" && value > 0) remembered.current[pane.key] = value;
+    }
     pendingSizes.current = saved.sizes;
     pendingTotal.current = saved.total;
     restoring.current = true;
@@ -2191,10 +2196,12 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
       sizes: {},
       collapsed: {}
     };
-    const heights = panes.map((_, index) => {
+    const heights = panes.map((pane, index) => {
       const node = panels.current[index];
       const measured = node === void 0 || node === null ? 0 : node.getBoundingClientRect().height;
-      return collapsedRef.current[index] === true ? HEAD : measured;
+      if (collapsedRef.current[index] === true) return remembered.current[pane.key] ?? HEAD;
+      if (measured > 0) remembered.current[pane.key] = measured;
+      return measured;
     });
     let total = 0;
     panes.forEach((pane, index) => {
@@ -2202,7 +2209,8 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
       layout.collapsed[pane.key] = shut;
       const node = panels.current[index];
       const measured = node === void 0 || node === null ? 0 : node.getBoundingClientRect().height;
-      const height = Math.round(measured > 0 ? measured : heights[index] ?? 0);
+      const live = shut ? heights[index] : measured > 0 ? measured : heights[index] ?? 0;
+      const height = Math.round(live > 0 ? live : 0);
       if (height > 0) {
         layout.sizes[pane.key] = height;
         total += height;
@@ -2266,6 +2274,9 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
         if (restoring.current !== true && tailSaved !== void 0 && avail.current - used > 0.5) {
           next2[tailSaved] += avail.current - used;
         }
+        panes.forEach((pane, index) => {
+          if (collapsed[index] !== true && next2[index] > HEAD) remembered.current[pane.key] = next2[index];
+        });
         setSizes(next2);
         return;
       }
@@ -2316,6 +2327,9 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
   const floorOf = (index) => HEAD + (collapsed[index] ? 0 : MIN_BODY);
   const toggle = (index) => {
     restoring.current = false;
+    if (collapsed[index] !== true && sizes[index] > HEAD) {
+      remembered.current[panes[index].key] = sizes[index];
+    }
     const closing = collapsed[index] !== true;
     setSizes((prev) => {
       if (prev.length !== panes.length) return prev;
