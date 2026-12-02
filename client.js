@@ -2180,7 +2180,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     setOrder(nextOrder);
     setCollapsed(panes.map((pane) => saved.collapsed[pane.key] ?? pane.collapsed === true));
     for (const pane of panes) {
-      const value = saved.sizes[pane.key];
+      const value = saved.expanded?.[pane.key] ?? saved.sizes[pane.key];
       if (typeof value === "number" && value > 0) remembered.current[pane.key] = value;
     }
     pendingSizes.current = saved.sizes;
@@ -2194,7 +2194,8 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     const layout = {
       order: orderRef.current.map((index) => panes[index].key),
       sizes: {},
-      collapsed: {}
+      collapsed: {},
+      expanded: { ...remembered.current }
     };
     const heights = panes.map((pane, index) => {
       const node = panels.current[index];

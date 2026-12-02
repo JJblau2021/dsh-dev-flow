@@ -15,6 +15,8 @@ export interface PaneLayout {
   version?: number
   /** 每个分区的折叠状态。 */
   collapsed: Record<string, boolean>
+  /** 折叠前的展开高度：只用于「再次展开」时还原，不参与布局求和。 */
+  expanded?: Record<string, number>
 }
 
 const PREFIX = 'dev-flow:panels:'

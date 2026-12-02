@@ -341,7 +341,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     setOrder(nextOrder)
     setCollapsed(panes.map((pane) => saved.collapsed[pane.key] ?? pane.collapsed === true))
     for (const pane of panes) {
-      const value = saved.sizes[pane.key]
+      const value = saved.expanded?.[pane.key] ?? saved.sizes[pane.key]
       if (typeof value === 'number' && value > 0) remembered.current[pane.key] = value
     }
     pendingSizes.current = saved.sizes
@@ -358,6 +358,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
       order: orderRef.current.map((index) => panes[index].key),
       sizes: {} as Record<string, number>,
       collapsed: {} as Record<string, boolean>,
+      expanded: { ...remembered.current } as Record<string, number>,
     }
     // 记录**每一块**的像素高度：折叠块记标题行高，展开块记实际高度。
     // 高度从 DOM 读，避免 state 还没提交时记到旧值。
