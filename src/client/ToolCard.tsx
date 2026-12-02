@@ -121,16 +121,6 @@ export function sessionOf(props: AnyProps): string {
 }
 
 /** 槽位视图抛错会让整条 entry 静默回退成通用行，所以这里自己兜一层。 */
-let warned = false
-
-/** 只在第一次缺字段时提示，避免每轮刷屏；带上实际拿到的值便于定位。 */
-function warnMissingRecord(sessionId: string, turn: string) {
-  if (warned) return
-  warned = true
-  // eslint-disable-next-line no-console
-  console.warn('[dev-flow] card not recorded: missing key', { sessionId, turn })
-}
-
 export function ToolCard(props: AnyProps) {
   try {
     return <ToolCardBody {...props} />
@@ -151,8 +141,7 @@ function ToolCardBody(props: AnyProps) {
     // 按「会话 + 轮次」登记：末尾卡片用同一个轮次号取回，跨轮不会串。
     const sessionId = sessionOf(props)
     const turn = turnOf(props)
-    if (sessionId === '' || turn === '') warnMissingRecord(sessionId, turn)
-    else recordCard(sessionId, turn, resultText)
+    if (sessionId !== '' && turn !== '') recordCard(sessionId, turn, resultText)
   }
   const extra = props as {
     openTask?: (taskId: string) => void

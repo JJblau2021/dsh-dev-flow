@@ -3979,12 +3979,6 @@ function sessionOf(props) {
   const call = block.call ?? {};
   return firstText(props.sessionId, block.sessionId, location.sessionId, call.sessionId);
 }
-var warned = false;
-function warnMissingRecord(sessionId, turn) {
-  if (warned) return;
-  warned = true;
-  console.warn("[dev-flow] card not recorded: missing key", { sessionId, turn });
-}
 function ToolCard(props) {
   try {
     return /* @__PURE__ */ React3.createElement(ToolCardBody, { ...props });
@@ -4002,8 +3996,7 @@ function ToolCardBody(props) {
   if (phase === "result") {
     const sessionId = sessionOf(props);
     const turn = turnOf(props);
-    if (sessionId === "" || turn === "") warnMissingRecord(sessionId, turn);
-    else recordCard(sessionId, turn, resultText);
+    if (sessionId !== "" && turn !== "") recordCard(sessionId, turn, resultText);
   }
   const extra = props;
   return /* @__PURE__ */ React3.createElement(
@@ -4240,63 +4233,31 @@ function CardBody({ text, action, phase = "", titleHint = "", openDiff, openTask
 }
 
 // src/client/TurnTailCard.tsx
-var NAME_KEYS = ["name", "toolName", "wireName", "tool"];
-function asText(value) {
-  if (typeof value === "string") return value;
-  if (Array.isArray(value)) return value.map(asText).join("");
-  if (value !== null && typeof value === "object") {
-    const record = value;
-    if (typeof record.text === "string") return record.text;
-    return asText(record.content);
-  }
-  return "";
-}
-function resultTextOf(node) {
-  for (const key of ["result", "output", "content", "message"]) {
-    const text = asText(node[key]);
-    if (text !== "") return text;
-  }
-  return "";
-}
-function devFlowText(turn, depth = 0) {
-  if (depth > 6 || turn === null || typeof turn !== "object") return "";
-  if (Array.isArray(turn)) {
-    for (let index = turn.length - 1; index >= 0; index -= 1) {
-      const hit = devFlowText(turn[index], depth + 1);
+var MARK = "<!--dev-flow";
+function findMarked(value, depth = 0) {
+  if (depth > 8) return "";
+  if (typeof value === "string") return value.includes(MARK) ? value : "";
+  if (value === null || typeof value !== "object") return "";
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const hit = findMarked(item, depth + 1);
       if (hit !== "") return hit;
     }
     return "";
   }
-  const node = turn;
-  const named = NAME_KEYS.some((key) => node[key] === "dev_flow");
-  if (named) {
-    const text = resultTextOf(node);
-    if (text.includes("<!--dev-flow")) return text;
-  }
-  for (const value of Object.values(node)) {
-    if (value === null || typeof value !== "object") continue;
-    const hit = devFlowText(value, depth + 1);
+  for (const item of Object.values(value)) {
+    const hit = findMarked(item, depth + 1);
     if (hit !== "") return hit;
   }
   return "";
-}
-var warned2 = false;
-function warnEmptyTurn(turn) {
-  if (warned2) return;
-  warned2 = true;
-  const shape = turn !== null && typeof turn === "object" ? Object.keys(turn) : typeof turn;
-  console.warn("[dev-flow] turn card: no dev_flow result found on turn", shape);
 }
 function TurnTailCard(props) {
   const sessionId = sessionOf(props);
   const turn = props.turn ?? {};
   const turnId = typeof turn.turn === "number" || typeof turn.turn === "string" ? String(turn.turn) : turnOf(props);
-  const direct = devFlowText(props.turn);
+  const direct = findMarked(props.turn);
   const text = direct !== "" ? direct : cardInTurn(sessionId, turnId);
-  if (text === "") {
-    if (direct === "") warnEmptyTurn(props.turn);
-    return null;
-  }
+  if (text === "") return null;
   const action = text.includes("\u9A8C\u6536") ? "accept_pass" : "status";
   const pass = props;
   return /* @__PURE__ */ React4.createElement(
