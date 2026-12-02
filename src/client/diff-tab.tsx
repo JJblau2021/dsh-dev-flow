@@ -247,15 +247,23 @@ export function DiffTab({
     return () => { alive = false }
   }, [sessionId, taskId, file?.repo, call])
   const openFile = () => {
-    if (file === undefined || sessionId === undefined || taskId === undefined || openFileAt === undefined) return
+    if (file === undefined || sessionId === undefined || openFileAt === undefined) return
     call('snapshot', { sessionId }).then((value) => {
-      const task = (value as Snapshot | undefined)?.tasks?.find((row) => row.id === taskId)
+      const snapshot = value as Snapshot | undefined
+      const task = taskId === undefined ? undefined : snapshot?.tasks?.find((row) => row.id === taskId)
       const slot = task?.slots?.[file.repo]?.path
-      if (typeof slot !== 'string' || slot === '') return
-      const absolute = `${slot}/${file.path}`
+      const base = typeof slot === 'string' && slot !== ''
+        ? slot
+        // 拿不到槽位目录时退回工作区根，至少能在侧边栏打开同一个文件。
+        : typeof snapshot?.workspace === 'string' ? snapshot.workspace : ''
+      if (base === '') {
+        console.info('[dev-flow] 打不开文件：缺少工作区路径', file.repo, file.path)
+        return
+      }
+      const absolute = `${base.replace(/\/+$/u, '')}/${file.path}`
       // 用绝对作用域：宿主 document 预览按绝对路径解析，session 作用域在 mock 槽位下会解析失败。
       openFileAt(absolute)
-    }).catch(() => undefined)
+    }).catch((error) => console.info('[dev-flow] 打不开文件：读取快照失败', error))
   }
   const pathOf = (entry: TaskDiffFile) => `${entry.repo}/${entry.path}`
   const counts = (entry: TaskDiffFile) => entry.binary

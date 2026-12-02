@@ -502,14 +502,19 @@ function DiffTab({
     };
   }, [sessionId, taskId, file?.repo, call]);
   const openFile = () => {
-    if (file === void 0 || sessionId === void 0 || taskId === void 0 || openFileAt === void 0) return;
+    if (file === void 0 || sessionId === void 0 || openFileAt === void 0) return;
     call("snapshot", { sessionId }).then((value) => {
-      const task = value?.tasks?.find((row) => row.id === taskId);
+      const snapshot = value;
+      const task = taskId === void 0 ? void 0 : snapshot?.tasks?.find((row) => row.id === taskId);
       const slot = task?.slots?.[file.repo]?.path;
-      if (typeof slot !== "string" || slot === "") return;
-      const absolute = `${slot}/${file.path}`;
+      const base = typeof slot === "string" && slot !== "" ? slot : typeof snapshot?.workspace === "string" ? snapshot.workspace : "";
+      if (base === "") {
+        console.info("[dev-flow] \u6253\u4E0D\u5F00\u6587\u4EF6\uFF1A\u7F3A\u5C11\u5DE5\u4F5C\u533A\u8DEF\u5F84", file.repo, file.path);
+        return;
+      }
+      const absolute = `${base.replace(/\/+$/u, "")}/${file.path}`;
       openFileAt(absolute);
-    }).catch(() => void 0);
+    }).catch((error) => console.info("[dev-flow] \u6253\u4E0D\u5F00\u6587\u4EF6\uFF1A\u8BFB\u53D6\u5FEB\u7167\u5931\u8D25", error));
   };
   const pathOf = (entry) => `${entry.repo}/${entry.path}`;
   const counts = (entry) => entry.binary ? /* @__PURE__ */ React.createElement("span", { className: "df-review-label" }, t("diff.binary")) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", { className: "df-diff-add" }, `+${entry.added}`), /* @__PURE__ */ React.createElement("span", { className: "df-diff-del" }, `-${entry.deleted}`));
@@ -4334,8 +4339,14 @@ function apply(ctx) {
       // 「在侧边栏打开整个文件」：优先用本 tab 的动作，拿不到时退回插件的 sidebar 服务。
       openFile: (path) => {
         const address = absoluteFileAddress(path);
+        try {
+          ctx.sidebarRight.openResource(address);
+          return;
+        } catch (error) {
+          console.info("[dev-flow] openResource \u5931\u8D25\uFF0C\u6539\u7528\u52A8\u4F5C\u53E5\u67C4", address, error);
+        }
         if (typeof handle?.actions?.openResource === "function") handle.actions.openResource(address);
-        else ctx.sidebarRight.openResource(address);
+        else console.info("[dev-flow] \u6CA1\u6709\u53EF\u7528\u7684\u6253\u5F00\u65B9\u5F0F", address);
       }
     });
     return ctx.slots.register({ ...base, inject: inject2 }, DiffTab);
