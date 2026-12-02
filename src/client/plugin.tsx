@@ -122,31 +122,33 @@ export function apply(ctx: ClientContext) {
         }
       },
       // 「在侧边栏打开整个文件」：优先用本 tab 的动作，拿不到时退回插件的 sidebar 服务。
-      // 返回 true 表示已在侧边栏打开。宿主文件 tab 认的是会话作用域地址，
-      // 先试它；不认再退回绝对地址与动作句柄。
-      openFile: (path: string, relative?: string) => {
+      // 返回 { ok, reason }：ok 表示已在侧边栏打开，reason 是最后一条拒绝原因。
+      openFile: (path: string, relative?: string): { ok: boolean, reason: string } => {
         const attempts: string[] = []
         if (typeof sessionId === 'string' && typeof relative === 'string' && relative !== '') {
           attempts.push(sessionFileAddress(sessionId, relative))
         }
         attempts.push(absoluteFileAddress(path))
+        let reason = ''
         for (const address of attempts) {
           try {
             ctx.sidebarRight.openResource(address)
-            return true
+            return { ok: true, reason: '' }
           } catch (error) {
+            reason = error instanceof Error ? error.message : String(error)
             console.info('[dev-flow] sidebar 不接受该地址', address, error)
           }
         }
         try {
           if (typeof handle?.actions?.openResource === 'function') {
             handle.actions.openResource(absoluteFileAddress(path))
-            return true
+            return { ok: true, reason: '' }
           }
         } catch (error) {
+          reason = error instanceof Error ? error.message : String(error)
           console.info('[dev-flow] 动作句柄也打不开', path, error)
         }
-        return false
+        return { ok: false, reason }
       },
     })
     // 不声明 children：宿主对 children 的 owner 校验失败会让整块 tab 失效。

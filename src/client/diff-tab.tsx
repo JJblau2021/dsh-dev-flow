@@ -1,6 +1,8 @@
 /** 一条任务的 diff 页：文件选择器 + 一次改动的全部文件，对齐 DSH 自带的 changes-review 页。 */
 import type React from 'react'
 
+import { notify, Toaster } from './panel/parts'
+
 const { useEffect, useState } = React
 import { diffLabelsOf, diffStateOf, navigatedIndex, parseDiffAddress, sessionFileAddress } from './diff'
 import { ActionButton, type UiKit } from './ui'
@@ -169,7 +171,7 @@ export function DiffTab({
   ui: UiKit
   useTabInfo?: () => TabInfo
   /** 由宿主侧边栏服务实现：把 `dsh-resource://file/…` 地址作为文件资源打开。 */
-  openFile?: (address: string, relative?: string) => boolean
+  openFile?: (address: string, relative?: string) => { ok: boolean, reason: string }
   /** 系统里能打开这个文件的应用（内核 sessionController 提供）；桌面端才有。 */
   openApps?: (path: string) => Promise<OpenApp[]>
   /** 用指定应用打开，或只让访达显示文件。 */
@@ -266,12 +268,21 @@ export function DiffTab({
       // 这时退回「用默认应用打开」，至少让这颗键有反馈。
       const root = typeof snapshot?.workspace === 'string' ? snapshot.workspace.replace(/\/+$/u, '') : ''
       const relative = root !== '' && absolute.startsWith(`${root}/`) ? absolute.slice(root.length + 1) : undefined
-      const opened = openFileAt(absolute, relative)
-      if (opened === false && openPath !== undefined) {
-        void openPath(absolute, 'open').then((ok) => {
-          if (!ok) console.info('[dev-flow] 文件既进不了侧边栏，也打不开默认应用', absolute)
-        })
+      const result = openFileAt(absolute, relative)
+      if (result.ok) return
+      console.info('[dev-flow] 侧边栏打不开，改用默认应用', absolute, result.reason)
+      const fail = (extra: string) => notify(`${t('review.openFileFailed')}\n${result.reason || extra}`)
+      if (openPath === undefined) {
+        fail('没有可用的默认应用')
+        return
       }
+      void openPath(absolute, 'open').then((ok) => {
+        if (ok) return
+        fail('默认应用也没能打开')
+      }).catch((error: unknown) => {
+        console.info('[dev-flow] 默认应用打开失败', absolute, error)
+        fail(error instanceof Error ? error.message : String(error))
+      })
     }).catch((error) => console.info('[dev-flow] 打不开文件：读取快照失败', error))
   }
   const pathOf = (entry: TaskDiffFile) => `${entry.repo}/${entry.path}`
@@ -337,6 +348,7 @@ export function DiffTab({
     )
   return (
     <div className="df-review">
+      <Toaster />
       <div className="df-review-head">
         {files === null || files.length === 0 ? <span className="df-review-file">{target?.title ?? ''}</span> : selector}
         {file === undefined ? null : <span className="df-review-counts">{counts(file)}</span>}

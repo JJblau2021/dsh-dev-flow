@@ -136,6 +136,968 @@ function diffStateOf(file) {
   };
 }
 
+// src/client/panel/parts.tsx
+var React2 = __toESM(require("react"), 1);
+var import_react = require("react");
+
+// src/client/panel/store.ts
+var PREFIX = "dev-flow:panels:";
+var VERSION = 2;
+function storage() {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return null;
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+function readPaneLayout(group) {
+  const store2 = storage();
+  if (!store2) return null;
+  try {
+    const raw = store2.getItem(PREFIX + group);
+    if (!raw) return null;
+    const value = JSON.parse(raw);
+    if (!value || !Array.isArray(value.order) || value.version !== VERSION) {
+      store2.removeItem(PREFIX + group);
+      return null;
+    }
+    return {
+      order: value.order.filter((key) => typeof key === "string"),
+      sizes: value.sizes ?? {},
+      ...typeof value.total === "number" && value.total > 0 ? { total: value.total } : {},
+      version: VERSION,
+      collapsed: value.collapsed ?? {}
+    };
+  } catch {
+    return null;
+  }
+}
+function writePaneLayout(group, layout) {
+  const store2 = storage();
+  if (!store2) return;
+  try {
+    store2.setItem(PREFIX + group, JSON.stringify({ ...layout, version: VERSION }));
+  } catch {
+  }
+}
+
+// df:dev-flow:css-registry
+var chunks = [];
+function register(text) {
+  chunks.push(text);
+}
+function all() {
+  return chunks.join("\n");
+}
+
+// src/client/panel/ui.module.css
+register("/* \u9762\u677F UI \u57FA\u7840\u4EF6\uFF1A\u9875\u5934\u3001\u5B50\u9762\u677F\u3001\u5217\u8868\u9879\u3001\u72B6\u6001\u3001\u952E\u503C\u4E0E\u8868\u5355\u3002\n   \u989C\u8272\u3001\u5706\u89D2\u3001\u5B57\u53F7\u5168\u90E8\u53D6 DSH \u8BED\u4E49\u53D8\u91CF\uFF0C\u4E0D\u5199\u5B57\u9762\u8272\u503C\u3002 */\n\n.df-pane-307ce1 {\n  position: absolute;\n  inset: 0;\n  display: flex;\n  flex-direction: column;\n  height: 100%;\n  min-height: 0;\n  color: var(--dsw-alias-label-primary);\n  font-size: 13px;\n  line-height: 20px;\n}\n\n/* \u2500\u2500 \u9875\u5934\uFF1A\u6587\u672C tab + \u65F6\u95F4 + \u5237\u65B0 \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n.df-head-307ce1 {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  flex: none;\n  height: 38px;\n  padding: 0 8px 0 16px;\n  border-bottom: 0.5px solid var(--dsw-alias-border-l3);\n}\n\n.df-tab-307ce1,\n.df-tabOn-307ce1 {\n  appearance: none;\n  border: 0;\n  flex: none;\n  padding: 0 10px;\n  height: 26px;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font-family: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  cursor: pointer;\n  white-space: nowrap;\n  transition: color 0.1s ease, background 0.1s ease;\n}\n\n/* \u7B2C\u4E00\u4E2A tab \u7684\u5185\u8FB9\u8DDD\u62B5\u6D88\u6389\uFF0C\u8BA9\u6587\u5B57\u4E0E\u9875\u5934\u5DE6\u5185\u8FB9\u8DDD\uFF0816px\uFF09\u4E25\u683C\u5BF9\u9F50 */\n.df-tab-307ce1:first-of-type,\n.df-tabOn-307ce1:first-of-type {\n  margin-left: -10px;\n}\n\n.df-tab-307ce1:hover {\n  color: var(--dsw-alias-label-primary);\n}\n\n.df-tab-307ce1:focus-visible,\n.df-tabOn-307ce1:focus-visible {\n  outline: 1px solid var(--dsw-alias-border-l2);\n  outline-offset: 1px;\n}\n\n.df-tabOn-307ce1 {\n  color: var(--dsw-alias-label-primary);\n  font-weight: 500;\n}\n\n@media (hover: hover) {\n  .df-tab-307ce1:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n    color: var(--dsw-alias-label-primary);\n  }\n}\n\n.df-stamp-307ce1 {\n  margin-left: auto;\n  padding: 0 8px 0 12px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 12px;\n  line-height: 16px;\n  font-variant-numeric: tabular-nums;\n}\n\n.df-iconButton-307ce1 {\n  appearance: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 26px;\n  height: 26px;\n  border: 0;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  cursor: pointer;\n}\n\n.df-iconButton-307ce1:disabled {\n  color: var(--dsw-alias-label-tertiary);\n  cursor: not-allowed;\n}\n\n@media (hover: hover) {\n  .df-iconButton-307ce1:not(:disabled):hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n    color: var(--dsw-alias-label-primary);\n  }\n}\n\n@media (hover: hover) {\n  .df-iconButton-307ce1:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n    color: var(--dsw-alias-label-primary);\n  }\n}\n\n/* \u2500\u2500 \u5B50\u9762\u677F \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n.df-group-307ce1 {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 auto;\n  min-height: 0;\n  overflow: hidden;\n}\n\n.df-panel-307ce1 {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  flex: 0 0 auto;\n  min-height: 0;\n  overflow: hidden;\n  border-top: 0.5px solid var(--dsw-alias-border-l3);\n  /* \u6298\u53E0/\u5C55\u5F00\u65F6\u9AD8\u5EA6\u5E73\u6ED1\u8FC7\u6E21\uFF1B\u62D6\u62FD\u671F\u95F4\u5173\u6389\uFF0C\u907F\u514D\u8DDF\u4E0D\u4E0A\u6307\u9488\u3002 */\n  transition: flex-basis 180ms cubic-bezier(0.2, 0.7, 0.3, 1);\n}\n\n.df-groupResizing-307ce1 .df-panel-307ce1,\n.df-groupMoving-307ce1 .df-panel-307ce1 {\n  transition: none;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .df-panel-307ce1 {\n    transition: none;\n  }\n}\n\n/* \u4E0A\u8FB9\u6846\u5C31\u662F\u62D6\u62FD\u624B\u67C4\uFF1A\u70ED\u533A\u76D6\u5728\u8FB9\u6846\u4E0A\u4E0B\u5404 5px\u3002\n   \u6CE8\u610F .df-panel-307ce1 \u662F overflow:hidden\uFF0C\u865A\u7EBF\u5FC5\u987B\u843D\u5728\u9762\u677F\u5185\u90E8\u90A3\u534A\u533A\uFF08grip \u5185 top>=5\uFF09\uFF0C\n   \u5426\u5219\u4F1A\u88AB\u88C1\u6389\u2014\u2014\u4E4B\u524D\u300C\u60AC\u505C\u6CA1\u9AD8\u4EAE\u300D\u5C31\u662F\u8FD9\u4E2A\u539F\u56E0\u3002 */\n.df-grip-307ce1 {\n  position: absolute;\n  left: 0;\n  right: 0;\n  top: -5px;\n  height: 11px;\n  z-index: 2;\n  cursor: row-resize;\n  background: transparent;\n  touch-action: none;\n}\n\n/* \u901A\u680F\u7EC6\u7EBF\uFF08\u843D\u70B9\u5373\u5206\u5272\u7EBF\u4F4D\u7F6E\uFF09 */\n.df-grip-307ce1::after {\n  content: '';\n  position: absolute;\n  left: 0;\n  right: 0;\n  top: 5px;\n  height: 1px;\n  background: transparent;\n  transition: background-color 120ms ease;\n}\n\n/* \u5C45\u4E2D\u6293\u624B\uFF1A\u5BBD 28\u3001\u9AD8 3 \u7684\u5706\u89D2\u77ED\u6A2A\uFF0C\u544A\u8BC9\u7528\u6237\u8FD9\u91CC\u80FD\u62D6 */\n.df-grip-307ce1::before {\n  content: '';\n  position: absolute;\n  left: 50%;\n  top: 4px;\n  width: 28px;\n  height: 3px;\n  margin-left: -14px;\n  border-radius: 2px;\n  background: transparent;\n  transition: background-color 120ms ease;\n}\n\n@media (hover: hover) {\n  .df-grip-307ce1:hover::after {\n    height: 2px;\n    background: var(--dsw-alias-label-secondary);\n  }\n  .df-grip-307ce1:hover::before {\n    background: var(--dsw-alias-label-secondary);\n  }\n}\n.df-grip-307ce1:focus-visible::after,\n.df-grip-307ce1:focus-visible::before {\n  background: var(--dsw-alias-label-secondary);\n}\n.df-gripActive-307ce1::after {\n  height: 2px;\n  background: var(--dsw-alias-label-primary);\n}\n.df-gripActive-307ce1::before {\n  background: var(--dsw-alias-label-primary);\n}\n/* \u62D6\u52A8\u5206\u9694\u6761\u65F6\u6574\u7EC4\u4E0D\u5403\u6307\u9488\u3001\u6587\u672C\u4E0D\u9009\u4E2D\uFF0C\u5149\u6807\u4FDD\u6301\u4E0A\u4E0B\u7BAD\u5934\u3002 */\n.df-groupResizing-307ce1 {\n  cursor: row-resize;\n  user-select: none;\n}\n.df-groupResizing-307ce1 * {\n  cursor: row-resize !important;\n  user-select: none !important;\n}\n/* \u62D6\u52A8\u6807\u9898\u6362\u5E8F\uFF1A\u88AB\u62D6\u7684\u5757\u534A\u900F\u660E\uFF0C\u843D\u70B9\u753B\u4E00\u6761 2px \u7684\u7EBF\u3002 */\n.df-panelMoving-307ce1 {\n  opacity: 0.55;\n}\n/* \u300C\u5DF2\u62FF\u8D77\u300D\uFF1A\u6807\u9898\u6761\u6362\u6210\u6D45\u8272\u586B\u5145 + \u865A\u7EBF\u63CF\u8FB9\uFF0C\u660E\u786E\u8FD9\u4E00\u5757\u6B63\u5728\u88AB\u62D6\u3002 */\n.df-panelMoving-307ce1 > .df-panelHead-307ce1 {\n  cursor: grabbing;\n  background: var(--dsw-alias-interactive-bg-hover);\n  box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l2);\n  border-radius: 6px;\n}\n.df-dragGhost-307ce1 {\n  position: fixed;\n  gap: 6px;\n  max-width: 240px;\n  z-index: 20;\n  display: inline-flex;\n  align-items: center;\n  height: 24px;\n  padding: 0 10px;\n  border-radius: 6px;\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  background: var(--dsw-alias-bg-layer-1);\n  color: var(--dsw-alias-label-primary);\n  font-size: 13px;\n  line-height: 20px;\n  white-space: nowrap;\n  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);\n  pointer-events: none;\n}\n/* VS Code \u5F0F\u63D2\u5165\u7EBF\uFF1A2px \u4E3B\u8272\u7EBF + \u4E24\u7AEF\u5C0F\u5706\u5934\u3002 */\n.df-dropLine-307ce1 {\n  position: fixed;\n  height: 2px;\n  z-index: 999;\n  border-radius: 1px;\n  background: var(--dsw-alias-label-primary);\n  box-shadow: 0 0 0 1px var(--dsw-alias-bg-base);\n  pointer-events: none;\n}\n.df-dropLine-307ce1::before,\n.df-dropLine-307ce1::after {\n  content: '';\n  position: absolute;\n  top: -1px;\n  width: 4px;\n  height: 4px;\n  border-radius: 50%;\n  background: inherit;\n}\n.df-dropLine-307ce1::before { left: -2px; }\n.df-dropLine-307ce1::after { right: -2px; }\n\n.df-group-307ce1>.df-panel-307ce1:first-child {\n  border-top: 0;\n}\n\n.df-panelHead-307ce1 {\n  appearance: none;\n  outline: none;\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex: none;\n  width: auto;\n  margin: 0 8px;\n  /* \u6807\u9898\u884C\u8981\u653E\u5F97\u4E0B 26px \u7684\u56FE\u6807\u952E\uFF1A26 + \u4E0A\u4E0B\u5404 2px */\n  height: 30px;\n  /* \u53F3\u4FA7\u8865\u4E0A\u5185\u5BB9\u533A\u4E3A\u6EDA\u52A8\u6761\u9884\u7559\u7684\u5BBD\u5EA6\uFF0C\u6807\u9898\u529F\u80FD\u533A\u4E0E\u5217\u8868\u884C\u53F3\u7F18\u5BF9\u9F50 */\n  padding: 0 calc(8px + var(--df-gutter, 0px)) 0 8px;\n  border: 0;\n  border-radius: 0;\n  cursor: grab;\n  background: transparent;\n  color: var(--dsw-alias-label-tertiary);\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n  transition: color 120ms ease;\n}\n\n/* \u53EA\u9760\u58A8\u8272\u4E0E\u7BAD\u5934\u53D8\u6DF1\u8868\u793A\u53EF\u70B9\uFF1A\u6574\u884C\u94FA\u5E95\u8272\u4F1A\u50CF\u201C\u88AB\u9009\u4E2D\u201D\uFF0C\u592A\u91CD */\n@media (hover: hover) {\n  .df-panelHead-307ce1:hover {\n    color: var(--dsw-alias-label-secondary);\n  }\n\n  .df-panelHead-307ce1:hover .df-headStatus-307ce1 {\n    color: var(--dsw-alias-label-secondary);\n  }\n\n  .df-panelHead-307ce1:hover .df-panelChev-307ce1 {\n  transition: transform 150ms ease;\n    color: var(--dsw-alias-label-secondary);\n  }\n}\n\n.df-panelHead-307ce1:active {\n  color: var(--dsw-alias-label-primary);\n}\n\n/* \u6807\u9898\u4E0A\u4E0D\u753B\u4EFB\u4F55\u76D2\u5B50\uFF1A\u65E0\u5E95\u8272\u3001\u65E0\u63CF\u8FB9\u3001\u65E0\u5706\u89D2 */\n.df-panelHead-307ce1::before,\n.df-panelHead-307ce1::after {\n  content: none;\n}\n\n/* \u70B9\u51FB\u540E\u4E0D\u8981\u7559\u4E0B\u4E00\u4E2A\u65B9\u6846\uFF1A\u9F20\u6807\u70B9\u51FB\u7ED9 background \u53CD\u9988\uFF0C\u952E\u76D8\u805A\u7126\u624D\u663E\u793A\u6D45\u5E95\u3002\n   \u5BBF\u4E3B\u9875\u9762\u7ED9 button \u7684 :focus-visible \u63CF\u8FB9\u4F18\u5148\u7EA7\u66F4\u9AD8\uFF0C\u8FD9\u91CC\u663E\u5F0F\u538B\u6389\u3002 */\n.df-panelHead-307ce1:focus,\n.df-panelHead-307ce1:focus-visible,\n.df-panelHead-307ce1:focus-within {\n  outline: none !important;\n  box-shadow: none !important;\n}\n\n.df-panelHead-307ce1:focus-visible {\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-panelTitle-307ce1 {\n  font-size: 13px;\n  font-weight: 400;\n  white-space: nowrap;\n}\n\n.df-panelCount-307ce1 {\n  color: inherit;\n  font-size: 12px;\n  font-variant-numeric: tabular-nums;\n}\n\n.df-panelTail-307ce1 {\n  margin-left: auto;\n  display: inline-flex;\n  align-items: center;\n  /* \u4E0E\u884C\u5185 .df-trailActions-307ce1 \u7684\u95F4\u8DDD\u4E00\u81F4\uFF0C\u4E24\u9897\u56FE\u6807\u952E\u624D\u4F1A\u843D\u5728\u540C\u4E00\u5217 */\n  gap: 2px;\n  min-width: 0;\n  /* \u4E0E .df-trailActions-307ce1 \u540C\u4E00\u4EFD\u8865\u507F\uFF1A26px \u76D2\u91CC 16px \u5B57\u5F62\u5185\u7F29 5px + \u56FE\u6807\u81EA\u8EAB\u7EA6 2px \u7559\u767D\uFF0C\n     \u4E0D\u8865\u7684\u8BDD\u6807\u9898\u4E0A\u7684\u56FE\u6807\u4F1A\u6BD4\u5217\u8868\u884C\u53F3\u79FB 7px */\n  margin-right: -7px;\n}\n\n/* \u5206\u533A\u6536\u8D77\u65F6\uFF0C\u6807\u9898\u53F3\u4FA7\u7684\u529F\u80FD\u533A\u6574\u5757\u4E0D\u5C55\u793A */\n.df-panelCollapsed-307ce1 .df-panelTail-307ce1 {\n  display: none;\n}\n\n/* \u529F\u80FD\u533A\u91CC\u7684\u77ED\u63D0\u793A\uFF08\u5DF2\u9009 N / \u5931\u8D25\u539F\u56E0\uFF09 */\n.df-tailText-307ce1 {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  margin-right: 4px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-headStatus-307ce1 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 11px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-panelChev-307ce1 {\n  display: inline-flex;\n  /* \u653E\u5230\u6807\u9898\u5DE6\u4FA7\uFF1A\u5DE6\u4FA7\u7559\u767D\u62B5\u6D88 chevron \u58A8\u8FF9\u5728 24 viewBox \u91CC\u7684\u5185\u7F29 */\n  margin-left: -3px;\n  margin-right: 2px;\n  color: var(--dsw-alias-label-tertiary);\n  transform: rotate(0deg);\n  transition: transform 120ms ease;\n}\n\n.df-panelOpen-307ce1 .df-headStatus-307ce1 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 11px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-panelOpen-307ce1 .df-panelChev-307ce1 {\n  transform: rotate(90deg);\n}\n\n.df-panelBody-307ce1 {\n  flex: 1;\n  min-height: 0;\n  overflow: auto;\n  /* \u65E0\u8BBA\u6709\u6CA1\u6709\u6EDA\u52A8\u6761\uFF0C\u53F3\u4FA7\u90FD\u9884\u7559\u540C\u6837\u5BBD\u5EA6\uFF1A\u5185\u5BB9\u53F3\u7F18\u4E0D\u4F1A\u56E0\u4E3A\u6EDA\u52A8\u6761\u51FA\u73B0/\u6D88\u5931\u800C\u8DF3\u52A8 */\n  scrollbar-gutter: stable;\n  padding-bottom: 4px;\n}\n\n/* \u6298\u53E0\u65F6 body \u4ECD\u5728\u6D41\u91CC\uFF0C\u7531\u5206\u533A\u9AD8\u5EA6\u88C1\u5207\uFF0C\u8FD9\u6837\u6536\u8D77/\u5C55\u5F00\u65F6\u5185\u5BB9\u662F\u8DDF\u7740\u9AD8\u5EA6\u4E00\u8D77\u88AB\u88C1\u5F00\u7684 */\n.df-panelCollapsed-307ce1 .df-panelBody-307ce1 {\n  overflow: hidden;\n}\n\n.df-panelOpen-307ce1 {\n  flex-grow: 1;\n}\n\n.df-sash-307ce1 {\n  flex: none;\n  height: 9px;\n  cursor: row-resize;\n  position: relative;\n}\n\n.df-sash-307ce1::after {\n  content: '';\n  position: absolute;\n  left: 0;\n  right: 0;\n  top: 3px;\n  height: 1px;\n  background: transparent;\n}\n\n@media (hover: hover) {\n  .df-sash-307ce1:hover::after {\n    background: var(--dsw-alias-border-l2);\n  }\n}\n\n.df-sashActive-307ce1::after {\n  background: var(--dsw-alias-border-l2);\n}\n\n/* \u2500\u2500 \u5217\u8868\u9879 \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n.df-item-307ce1 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  height: 38px;\n  padding: 0 16px;\n  border-radius: var(--dsw-radius-sm, 6px);\n  color: var(--dsw-alias-label-primary);\n}\n\n/* \u53EF\u70B9\u7684\u884C\u4E00\u5B9A\u6709\u53CD\u9988\uFF1A\u6307\u9488 + \u60AC\u505C\u5E95\u8272\uFF0C\u5426\u5219\u7528\u6237\u4E0D\u77E5\u9053\u80FD\u70B9\u3002 */\n.df-item-307ce1[role='button'] {\n  cursor: pointer;\n}\n\n.df-item-307ce1[role='button']:focus-visible {\n  outline: 2px solid var(--dsw-alias-border-l2);\n  outline-offset: -2px;\n}\n\n@media (hover: hover) {\n  .df-item-307ce1[role='button']:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n\n.df-itemSub-307ce1 {\n  height: 30px;\n  padding-left: 44px;\n  font-size: 12px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n@media (hover: hover) {\n  .df-item-307ce1:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n\n.df-itemOn-307ce1 {\n  background: var(--dsw-alias-interactive-bg-hover);\n}\n\n.df-icon-307ce1 {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 20px;\n  height: 20px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-name-307ce1 {\n  flex: 1;\n  min-width: 0;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n/* \u6807\u9898 + \u5206\u652F\u4F5C\u4E3A\u4E00\u6574\u6BB5\u6587\u5B57\u53C2\u4E0E\u7701\u7565\u4E0E\u6EDA\u52A8 */\n.df-nameRun-307ce1 {\n  display: inline;\n  transform: translateX(0);\n}\n\n/* \u60AC\u505C\u6EDA\u52A8\uFF1A\u53BB\u6389\u7701\u7565\u53F7\uFF0C\u4E24\u4FA7\u6E10\u53D8\u6DE1\u51FA\uFF0C\u6574\u6BB5\u5300\u901F\u5E73\u79FB */\n.df-name-307ce1[data-scroll='on'] {\n  text-overflow: clip;\n  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%);\n  mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%);\n}\n\n.df-name-307ce1[data-scroll='on'] .df-nameRun-307ce1 {\n  display: inline-block;\n  transform: translateX(var(--scroll-shift, 0));\n  transition: transform var(--scroll-duration, 2.4s) linear;\n}\n\n/* \u6EDA\u5230\u5E95\uFF1A\u53EA\u5269\u5DE6\u7F18\u6DE1\u51FA\uFF0C\u53F3\u7F18\u906E\u7F69\u64A4\u6389 */\n.df-name-307ce1[data-scroll='done'] {\n  text-overflow: clip;\n  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 10px);\n  mask-image: linear-gradient(90deg, transparent 0, #000 10px);\n}\n\n.df-name-307ce1[data-scroll='done'] .df-nameRun-307ce1 {\n  display: inline-block;\n  transform: translateX(var(--scroll-shift, 0));\n}\n\n.df-name-307ce1[data-scroll='off'] .df-nameRun-307ce1 {\n  transition: transform 180ms ease;\n}\n\n.df-nameText-307ce1 {\n  flex: 0 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.df-itemHint-307ce1 {\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-suffix-307ce1 {\n  margin-left: 8px;\n  color: var(--dsw-alias-label-tertiary);\n  font-family: var(--dsw-font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 11px;\n  line-height: 16px;\n}\n\n.df-trail-307ce1 {\n  display: flex;\n  align-items: center;\n  gap: 14px;\n  flex: none;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  white-space: nowrap;\n}\n\n.df-pair-307ce1 {\n  display: inline-flex;\n  align-items: baseline;\n  gap: 5px;\n}\n\n.df-pairLabel-307ce1 {\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 11px;\n}\n\n.df-pairValue-307ce1 {\n  color: var(--dsw-alias-label-primary);\n  font-size: 13px;\n  font-weight: 500;\n  font-variant-numeric: tabular-nums;\n}\n\n/* \u2500\u2500 \u72B6\u6001\uFF1A\u706F + \u8BCD \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n.df-status-307ce1 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  white-space: nowrap;\n}\n\n.df-lamp-307ce1 {\n  position: relative;\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  flex: none;\n  background: var(--dsw-alias-label-tertiary);\n}\n\n.df-lampOk-307ce1 { background: var(--dsw-alias-state-success-primary); }\n.df-lampWarn-307ce1 { background: var(--dsw-alias-state-warn-primary); }\n.df-lampErr-307ce1 { background: var(--dsw-alias-state-error-primary); }\n.df-lampIdle-307ce1 { background: var(--dsw-alias-label-tertiary); }\n\n/* \u547C\u5438\u706F\uFF1A\u8FDB\u884C\u4E2D\uFF08\u84DD\uFF09\u4E0E\u9A8C\u6536\u4E2D\uFF08\u7425\u73C0\uFF09\u5171\u7528\u540C\u4E00\u5957\u52A8\u6548\uFF0C\u53EA\u6362 --lamp \u989C\u8272\u3002 */\n.df-lampRun-307ce1,\n.df-lampPulse-307ce1 {\n  width: 7px;\n  height: 7px;\n  background: var(--lamp);\n  animation: breathe 1.9s ease-in-out infinite;\n}\n\n.df-lampRun-307ce1::after,\n.df-lampPulse-307ce1::after {\n  content: '';\n  position: absolute;\n  inset: -2px;\n  border-radius: 50%;\n  background: var(--lamp);\n  opacity: 0.22;\n}\n\n.df-lampRun-307ce1 {\n  --lamp: var(--dsw-alias-state-business-primary);\n}\n\n.df-lampPulse-307ce1 {\n  --lamp: var(--dsw-alias-state-warn-primary);\n}\n\n@keyframes breathe {\n  0%, 100% { opacity: 1; }\n  50% { opacity: 0.45; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .df-lampRun-307ce1,\n  .df-lampPulse-307ce1 { animation: none; }\n}\n\n/* \u2500\u2500 \u6307\u6807\u4E0E\u8BF4\u660E \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n.df-metrics-307ce1 {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 14px 10px;\n  padding: 14px 16px 14px;\n}\n\n.df-metric-307ce1 {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n\n.df-metricValue-307ce1 {\n  font-size: 22px;\n  line-height: 28px;\n  font-weight: 500;\n  font-variant-numeric: tabular-nums;\n}\n\n.df-metricLabel-307ce1 {\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 12px;\n}\n\n.df-note-307ce1 {\n  padding: 0 16px 8px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 11px;\n  line-height: 16px;\n}\n\n.df-pane-307ce1,\n.df-pane-307ce1 * {\n  box-sizing: border-box;\n}\n\n.df-empty-307ce1 {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  min-height: 96px;\n  padding: 24px 16px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 12px;\n  line-height: 18px;\n  text-align: center;\n}\n\n.df-emptyIcon-307ce1 {\n  display: inline-flex;\n  color: var(--dsw-alias-label-tertiary);\n  opacity: 0.9;\n}\n\n.df-noteIndent-307ce1 {\n  padding: 2px 16px 6px 44px;\n  line-height: 18px;\n}\n\n.df-disclosure-307ce1 {\n  appearance: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 20px;\n  height: 20px;\n  margin: -2px;\n  padding: 0;\n  border: 0;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: transparent;\n  color: var(--dsw-alias-label-tertiary);\n  cursor: pointer;\n}\n\n@media (hover: hover) {\n  .df-disclosure-307ce1:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n    color: var(--dsw-alias-label-secondary);\n  }\n}\n\n.df-disclosure-307ce1:focus-visible {\n  outline: 1px solid var(--dsw-alias-border-l3);\n  outline-offset: 1px;\n}\n\n.df-disclosureOpen-307ce1,\n.df-disclosureClosed-307ce1 {\n  display: inline-flex;\n  transition: transform 120ms ease;\n}\n\n.df-disclosureClosed-307ce1 {\n  transform: rotate(0deg);\n}\n\n.df-disclosureOpen-307ce1 {\n  transform: rotate(90deg);\n}\n\n.df-progress-307ce1 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  font-variant-numeric: tabular-nums;\n}\n\n/* \u9A8C\u6536\u8FDB\u5EA6\u6761\uFF1A\u672A\u5B8C\u6210\u7528\u7425\u73C0\u3001\u5168\u90E8\u901A\u8FC7\u8F6C\u7EFF\uFF1B\u6761\u5BBD\u56FA\u5B9A\uFF0C\u6570\u5B57\u7D27\u968F\u5176\u540E\u3002 */\n.df-bar-307ce1 {\n  display: inline-block;\n  vertical-align: middle;\n  position: relative;\n  width: 44px;\n  height: 4px;\n  border-radius: 2px;\n  background: var(--dsw-alias-border-l1);\n  overflow: hidden;\n}\n.df-barFill-307ce1 {\n  display: block;\n  height: 100%;\n  border-radius: 2px;\n  background: var(--dsw-alias-state-warn-primary);\n  transition: width 180ms ease-out;\n}\n.df-bar-307ce1[data-done='true'] .df-barFill-307ce1 {\n  background: var(--dsw-alias-state-success-primary);\n}\n@media (prefers-reduced-motion: reduce) {\n  .df-barFill-307ce1 { transition: none; }\n}\n.df-progressText-307ce1 {\n  min-width: 0;\n  text-align: right;\n}\n\n.df-detail-307ce1 {\n  padding: 2px 16px 12px;\n}\n\n.df-detailHead-307ce1 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 4px 0 8px;\n}\n\n/* \u8BE6\u60C5\u6807\u9898\u524D\u7684\u7C7B\u578B\u56FE\u6807\uFF1A\u4E0E\u5217\u8868\u884C\u540C\u6B3E\uFF0C\u5C3A\u5BF8\u5BF9\u9F50 13px \u6587\u5B57 */\n.df-detailHeadIcon-307ce1 {\n  flex: none;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 18px;\n  height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-detailHeadTitle-307ce1 {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 13px;\n  line-height: 20px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n}\n\n.df-kvGrid-307ce1 {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  column-gap: 24px;\n}\n\n.df-kvRow-307ce1 {\n  display: flex;\n  gap: 12px;\n  align-items: baseline;\n  min-height: 26px;\n  padding: 3px 0;\n}\n\n.df-kvLabel-307ce1 {\n  flex: none;\n  width: 56px;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-kvValue-307ce1 {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  overflow-wrap: anywhere;\n}\n\n.df-fileList-307ce1 {\n  margin: 4px -16px 6px;\n}\n\n.df-alert-307ce1 {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  margin: 2px 0 10px;\n  padding: 9px 10px;\n  /* \u5DE6\u4FA7 2px \u72B6\u6001\u8272\u7AD6\u6761 + \u4E00\u5708\u53D1\u4E1D\u63CF\u8FB9\uFF1A\u4E0D\u9760\u5E95\u8272\u4E5F\u80FD\u4E00\u773C\u770B\u89C1 */\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-left: 2px solid currentColor;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.df-alertIcon-307ce1 {\n  flex: none;\n  display: flex;\n  padding-top: 2px;\n}\n\n.df-alertBody-307ce1 {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.df-alertLine-307ce1 {\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n  word-break: break-word;\n}\n\n.df-detailList-307ce1 {\n  display: flex;\n  flex-direction: column;\n  margin: 2px 0 6px;\n}\n\n/* \u8BE6\u60C5\u91CC\u7684\u4EFB\u52A1\u884C\u548C\u5217\u8868\u9875\u5B8C\u5168\u540C\u4E00\u5957\uFF1A\u62B5\u6D88 .df-detail-307ce1 \u7684 16px \u5185\u8FB9\u8DDD\uFF0C\n   \u8BA9 38px \u7684 Item \u4E0E\u5217\u8868\u9875\u7684\u884C\u4E00\u6837\u8D34\u7740\u9762\u677F\u5DE6\u53F3\u8FB9\u754C\u3002 */\n.df-detailList-307ce1 > * {\n  margin: 0 -16px;\n}\n\n.df-fileRow-307ce1 {\n  /* \u590D\u7528\u5217\u8868\u884C\u8BED\u6CD5\uFF1A\u65E0\u8FB9\u6846\u3001\u65E0\u5E95\u8272\uFF0C\u6574\u884C\u53EF\u70B9\uFF0C\u9760 hover \u63D0\u793A\u53EF\u4EA4\u4E92 */\n  display: flex;\n  gap: 10px;\n  align-items: center;\n  width: 100%;\n  min-height: 30px;\n  margin: 0;\n  padding: 0 16px;\n  border: 0;\n  border-radius: 0;\n  background: none;\n  font: inherit;\n  color: inherit;\n  text-align: left;\n}\n\n.df-fileRow-307ce1:focus-visible {\n  outline: 1.5px solid var(--dsw-alias-border-l4);\n  outline-offset: -2px;\n}\n\n@media (hover: hover) {\n  .df-fileRowAction-307ce1:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n\n.df-filePath-307ce1 {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-family: var(--dsw-alias-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 11px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-fileStats-307ce1 {\n  display: inline-flex;\n  align-items: baseline;\n  gap: 6px;\n  flex: none;\n  margin-left: 12px;\n  font-variant-numeric: tabular-nums;\n  font-size: 12px;\n  line-height: 18px;\n}\n\n/* \u4E24\u5217\u56FA\u5B9A\u5BBD\u5EA6\u3001\u53F3\u5BF9\u9F50\uFF1A\u4F4D\u6570\u53D8\u5316\u65F6\u6570\u5B57\u4E0D\u5DE6\u53F3\u8DF3 */\n.df-fileAdd-307ce1 {\n  color: var(--dsw-alias-state-success-primary);\n}\n\n.df-fileDel-307ce1 {\n  color: var(--dsw-alias-state-error-primary);\n}\n\n.df-emptyText-307ce1 {\n  margin: 0;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-state-error-primary);\n  text-align: center;\n  word-break: break-word;\n}\n\n\n/* \u6587\u5B57\u6309\u94AE\uFF1A\u5DE5\u5177\u680F\u4E0E\u8BE6\u60C5\u64CD\u4F5C\u5171\u7528 */\n.df-btn-307ce1 {\n  appearance: none;\n  flex: none;\n  border: 0;\n  height: 26px;\n  padding: 0 10px;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font-family: inherit;\n  font-size: 12px;\n  line-height: 20px;\n  cursor: pointer;\n  white-space: nowrap;\n}\n\n.df-btn-307ce1:disabled {\n  color: var(--dsw-alias-label-tertiary);\n  cursor: not-allowed;\n}\n\n.df-btnPrimary-307ce1 {\n  color: var(--dsw-alias-label-primary);\n  font-weight: 500;\n}\n\n.df-btnDanger-307ce1 {\n  color: var(--dsw-alias-state-error-primary);\n}\n\n@media (hover: hover) {\n  .df-btn-307ce1:not(:disabled):hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n\n/* \u8BE6\u60C5\u5934\u90E8\u7684\u64CD\u4F5C\u6309\u94AE\u7EC4 */\n.df-detailActions-307ce1 {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  flex: none;\n  /* \u4E0E\u5B50\u9762\u677F\u5934\u90E8\u7684\u6298\u53E0\u7BAD\u5934\u540C\u4E00\u58A8\u8FF9\u53F3\u7F18\uFF1A26px \u76D2\u91CC\u5B57\u5F62\u5185\u7F29 5px\uFF0C\n     \u7BAD\u5934\u53C8\u9760 -5px \u5916\u79FB\uFF0C\u8FD9\u91CC\u8865 -7px \u628A\u56FE\u6807\u58A8\u8FF9\u62C9\u56DE\u540C\u4E00\u6761\u7AD6\u7EBF\u3002 */\n  margin-right: -7px;\n}\n\n.df-check-307ce1 {\n  position: relative;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 4px;\n  color: var(--dsw-alias-bg-base);\n}\n\n.df-checkOn-307ce1 {\n  border-color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-label-primary);\n  color: var(--dsw-alias-bg-base);\n}\n\n/* \u8BE6\u60C5\u91CC\u7684\u300C\u884C + \u53F3\u4FA7\u5224\u5B9A\u6309\u94AE\u300D */\n.df-detailRow-307ce1 {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n}\n\n.df-detailRow-307ce1 > :first-child {\n  flex: 1;\n  min-width: 0;\n}\n\n/* \u5206\u533A\u5185\u64CD\u4F5C\u680F\uFF1A\u5B50\u9762\u677F\u5185\u5BB9\u7684\u7B2C\u4E00\u884C\uFF0C\u653E\u6279\u91CF\u64CD\u4F5C */\n\n\n/* \u6587\u5B57\u6309\u94AE\uFF1A\u5DE5\u5177\u680F\u4E0E\u8BE6\u60C5\u64CD\u4F5C\u5171\u7528 */\n.df-btn-307ce1 {\n  appearance: none;\n  flex: none;\n  border: 0;\n  height: 26px;\n  padding: 0 10px;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font-family: inherit;\n  font-size: 12px;\n  line-height: 20px;\n  cursor: pointer;\n  white-space: nowrap;\n}\n\n.df-btn-307ce1:disabled {\n  color: var(--dsw-alias-label-tertiary);\n  cursor: not-allowed;\n}\n\n.df-btnPrimary-307ce1 {\n  color: var(--dsw-alias-label-primary);\n  font-weight: 500;\n}\n\n.df-btnDanger-307ce1 {\n  color: var(--dsw-alias-state-error-primary);\n}\n\n@media (hover: hover) {\n  .df-btn-307ce1:not(:disabled):hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n\n/* \u8BE6\u60C5\u5934\u90E8\u7684\u64CD\u4F5C\u6309\u94AE\u7EC4 */\n\n.df-check-307ce1 {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 4px;\n  color: var(--dsw-alias-bg-base);\n}\n\n.df-checkOn-307ce1 {\n  border-color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-label-primary);\n  color: var(--dsw-alias-bg-base);\n}\n\n/* \u8BE6\u60C5\u91CC\u7684\u300C\u884C + \u53F3\u4FA7\u5224\u5B9A\u6309\u94AE\u300D */\n.df-detailRow-307ce1 {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n}\n\n.df-detailRow-307ce1 > :first-child {\n  flex: 1;\n  min-width: 0;\n}\n\n/* \u9875\u9762\u7EA7\u5DE5\u5177\u680F\uFF1A\u4F4D\u4E8E\u9876\u90E8\u5BFC\u822A\u4E4B\u4E0B\u3001\u5B50\u9762\u677F\u4E4B\u4E0A */\n.df-page-307ce1 {\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 auto;\n  min-height: 0;\n}\n\n.df-toolbar-307ce1 {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  flex: none;\n  height: 36px;\n  padding: 0 8px 0 16px;\n  border-bottom: 0.5px solid var(--dsw-alias-border-l3);\n}\n\n.df-toolbarText-307ce1 {\n  margin-right: auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n/* \u56FE\u6807\u952E\u7684\u72B6\u6001\u53D8\u4F53\uFF1A\u6267\u884C\u952E\u6309\u52A8\u4F5C\u67D3\u8272 */\n.df-iconPrimary-307ce1 {\n  color: var(--dsw-alias-label-primary);\n}\n\n.df-iconDanger-307ce1 {\n  color: var(--dsw-alias-state-error-primary);\n}\n\n/* \u60AC\u505C\u65F6\u4E0D\u8981\u628A\u5371\u9669\u8272\u51B2\u6210\u9ED8\u8BA4\u58A8\u8272\uFF08.df-iconButton-307ce1:hover \u7684\u4F18\u5148\u7EA7\u66F4\u4F4E\uFF0C\u8FD9\u91CC\u538B\u4F4F\uFF09 */\n@media (hover: hover) {\n  .df-iconButton-307ce1.df-iconDanger-307ce1:not(:disabled):hover {\n    color: var(--dsw-alias-state-error-primary);\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n\n  .df-iconButton-307ce1.df-iconPrimary-307ce1:not(:disabled):hover {\n    color: var(--dsw-alias-label-primary);\n  }\n}\n\n/* \u884C\u5C3E\uFF1A\u60AC\u505C\u65F6\u628A\u72B6\u6001\u6362\u6210\u64CD\u4F5C\u952E\uFF0C\u5BBD\u5EA6\u4E0D\u53D8\u907F\u514D\u8DF3\u52A8 */\n.df-trailSwap-307ce1 {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  min-width: 0;\n}\n\n.df-trailStatus-307ce1,\n.df-trailActions-307ce1 {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n}\n\n/* 26px \u76D2\u91CC 16px \u5B57\u5F62\u5185\u7F29 5px\uFF0CLucide \u56FE\u5F62\u5728 24 viewBox \u5185\u8FD8\u6709\u7EA6 2px \u53F3\u7559\u767D\n   \uFF08trash 3..21\u3001badge-check 3..21\uFF09\uFF0C\u5408\u8D77\u6765\u628A\u5B57\u5F62\u58A8\u8FF9\u53F3\u7F18\u62C9\u56DE\u6587\u5B57\u53F3\u7F18 */\n.df-trailActions-307ce1 {\n  margin-right: -7px;\n}\n\n.df-trailActions-307ce1 {\n  display: none;\n}\n\n@media (hover: hover) {\n  /* \u53EA\u6709\u300C\u786E\u5B9E\u6709\u64CD\u4F5C\u53EF\u7528\u300D\u65F6\u624D\u628A\u72B6\u6001\u6362\u6210\u64CD\u4F5C\u952E\uFF1B\u6279\u91CF\u9009\u62E9\u6A21\u5F0F\u4E0B actions \u4E3A\u7A7A\uFF0C\u72B6\u6001\u4FDD\u6301\u53EF\u89C1 */\n  .df-item-307ce1:hover .df-trailSwap-307ce1:has(.df-trailActions-307ce1:not(:empty)) .df-trailStatus-307ce1 {\n    display: none;\n  }\n\n  .df-item-307ce1:hover .df-trailActions-307ce1:not(:empty) {\n    display: flex;\n  }\n}\n\n/* \u53EA\u6709\u952E\u76D8\u805A\u7126\uFF08:focus-visible\uFF09\u624D\u6362\u51FA\u64CD\u4F5C\u952E\uFF1B\u9F20\u6807\u70B9\u9009\u540E\u79FB\u5F00\u4ECD\u7136\u53EA\u770B\u72B6\u6001 */\n.df-item-307ce1:focus-visible .df-trailSwap-307ce1:has(.df-trailActions-307ce1:not(:empty)) .df-trailStatus-307ce1 {\n  display: none;\n}\n\n.df-item-307ce1:focus-visible .df-trailActions-307ce1:not(:empty) {\n  display: flex;\n}\n\n/* \u60AC\u505C\u6C14\u6CE1\uFF1A\u6807\u9898 + \u5206\u652F / \u72B6\u6001 / \u69FD\u4F4D / \u7528\u91CF */\n.df-hoverCard-307ce1 {\n  position: fixed;\n  z-index: 60;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  width: 280px;\n  padding: 10px 12px;\n  border: 0.5px solid rgb(255 255 255 / 8%);\n  border-radius: 8px;\n  /* \u9ED1\u5E95\u6C14\u6CE1\uFF1A\u4E24\u79CD\u4E3B\u9898\u4E0B\u90FD\u662F\u6DF1\u8272\u58A8\u9762 */\n  background: #232326;\n  color: #fff;\n  box-shadow: 0 8px 24px rgb(0 0 0 / 28%);\n  pointer-events: auto;\n}\n\n.df-hoverCard-307ce1 .df-status-307ce1 {\n  color: rgb(255 255 255 / 88%);\n}\n\n/* \u9ED1\u5E95\u4E0A\u7070\u706F\u51E0\u4E4E\u770B\u4E0D\u89C1\uFF0C\u53EA\u63D0\u4EAE idle \u4E00\u6863\uFF0C\u5F69\u8272\u706F\u4FDD\u6301\u539F\u6837 */\n.df-hoverCard-307ce1 .df-lampIdle-307ce1 {\n  background: rgb(255 255 255 / 42%);\n}\n\n.df-hoverCard-307ce1 .df-cardValue-307ce1 {\n  color: rgb(255 255 255 / 88%);\n}\n\n.df-cardTitle-307ce1 {\n  font-size: 13px;\n  line-height: 20px;\n  font-weight: 500;\n  color: #fff;\n  white-space: normal;\n  word-break: break-word;\n}\n\n.df-cardRow-307ce1 {\n  display: flex;\n  align-items: baseline;\n  gap: 10px;\n  font-size: 12px;\n  line-height: 18px;\n}\n\n.df-cardLabel-307ce1 {\n  flex: none;\n  width: 56px;\n  color: rgb(255 255 255 / 58%);\n}\n\n.df-cardValue-307ce1 {\n  min-width: 0;\n  color: var(--dsw-alias-label-secondary);\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n\n\n.df-diffFallback-307ce1 {\n  margin: 0;\n  font-family: var(--dsw-font-mono, ui-monospace, monospace);\n  font-size: 11px;\n  line-height: 16px;\n  white-space: pre-wrap;\n  word-break: break-all;\n}\n\n.df-cardNote-307ce1 {\n  font-size: 12px;\n  line-height: 18px;\n  color: rgb(255 255 255 / 58%);\n}\n\n/* \u53EF\u70B9\u51FB\u7684\u6539\u52A8\u6587\u4EF6\u884C */\n.df-fileRowAction-307ce1 {\n  cursor: pointer;\n}\n\n\n@media (hover: hover) {\n  .df-fileRowAction-307ce1:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n\n.df-fileRowAction-307ce1:focus-visible {\n  outline: 1px solid var(--dsw-alias-brand-primary);\n  outline-offset: -1px;\n}\n\n/* \u6C14\u6CE1\u91CC\u7684\u7D27\u51D1 diff */\n.df-diffLines-307ce1 {\n  margin: 0;\n  font-family: var(--dsw-font-mono, ui-monospace, monospace);\n  font-size: 11px;\n  line-height: 16px;\n  white-space: pre;\n  overflow-x: auto;\n}\n\n.df-diffAdd-307ce1 {\n  color: #5fd68b;\n  background: rgb(95 214 139 / 10%);\n}\n\n.df-diffDel-307ce1 {\n  color: #f25a5a;\n  background: rgb(242 90 90 / 10%);\n}\n\n.df-diffMeta-307ce1 {\n  color: rgb(255 255 255 / 48%);\n}\n\n/* \u6587\u4EF6\u6539\u52A8\u7684\u6D6E\u5C42\uFF1A\u5BBF\u4E3B\u7684\u6D45\u8272 diff \u5361\u7247\uFF0C\u4E0D\u590D\u7528\u9ED1\u5E95\u4EFB\u52A1\u6C14\u6CE1 */\n.df-diffPop-307ce1 {\n  position: fixed;\n  z-index: 60;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 10px;\n  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);\n  overflow: hidden;\n  pointer-events: auto;\n}\n\n.df-diffPreview-307ce1 {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  max-height: 460px;\n  overflow: hidden;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 10px;\n  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);\n}\n\n/* \u5934\u90E8\u7167\u5BBF\u4E3B ChangedFiles \u7684\u9884\u89C8\uFF1A38px\u3001\u5DE6\u4FA7 8px\u3001\u5E95\u90E8\u53D1\u4E1D\u7EBF */\n.df-diffPreviewHead-307ce1 {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  box-sizing: border-box;\n  height: 38px;\n  padding: 0 6px 0 8px;\n  border-bottom: 0.5px solid var(--dsw-alias-border-l3);\n}\n\n/* \u957F\u8DEF\u5F84\u6A2A\u5411\u6EDA\u52A8\uFF0C\u4E0D\u7701\u7565 */\n.df-diffPreviewPath-307ce1 {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: auto hidden;\n  color: var(--dsw-alias-label-tertiary);\n  font-family: var(--dsw-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 12px;\n  line-height: 20px;\n  white-space: nowrap;\n}\n\n.df-diffPreviewBody-307ce1 {\n  display: flex;\n  flex: 1 1 auto;\n  flex-direction: column;\n  min-height: 0;\n  overflow: hidden;\n}\n\n.df-diffPopBody-307ce1 {\n  max-height: 420px;\n  overflow: auto;\n}\n\n.df-diffNote-307ce1 {\n  padding: 10px 12px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n/* \u62D6\u52A8\u6D6E\u5C42\u91CC\u7684\u300C\u6574\u4E2A\u6807\u9898\u300D\uFF1A\u6807\u9898 + \u8BA1\u6570 + \u7BAD\u5934\uFF0C\u4E0E\u771F\u5B9E\u8868\u5934\u540C\u5B57\u53F7\u540C\u95F4\u8DDD\u3002 */\n.df-dragGhostTitle-307ce1 {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n}\n\n.df-dragGhostCount-307ce1 {\n  flex: none;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n  font-variant-numeric: tabular-nums;\n}\n\n/* \u6807\u9898\u5DE6\u4FA7\u7684\u5E03\u5C40\u8BFB\u6570\uFF1A\u5F53\u524D\u5B9E\u6D4B\u9AD8\u5EA6 / \u6301\u4E45\u5316\u8BB0\u5F55\u9AD8\u5EA6\uFF08\u53EA\u7528\u4E8E\u89C2\u5BDF\uFF09 */\n\n\n\n.df-groupInstant-307ce1 .df-panel-307ce1,\n.df-groupInstant-307ce1 .df-panelChev-307ce1 { transition: none !important; }\n\n.df-page-307ce1 { flex: 1; min-height: 0; display: flex; flex-direction: column; }\n.df-page-307ce1[hidden] { display: none; }\n\n\n/* \u9762\u677F\u53F3\u4E0A\u89D2\u7684\u77ED\u63D0\u793A\uFF1A\u4E0D\u5360\u5E03\u5C40\uFF0C\u8FDB\u51FA\u5404\u4E00\u6BB5\u4F4D\u79FB+\u6DE1\u5165\u3002 */\n.df-toasts-307ce1 {\n  position: fixed;\n  top: 16px;\n  right: 16px;\n  z-index: 1300;\n  display: flex;\n  flex-direction: column;\n  align-items: flex-end;\n  gap: 8px;\n  pointer-events: none;\n}\n.df-toast-307ce1 {\n  pointer-events: auto;\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  max-width: min(360px, calc(100vw - 32px));\n  padding: 10px 14px;\n  border-radius: var(--dsw-radius-lg, 10px);\n  background: var(--dsw-alias-toast-bg);\n  color: var(--dsw-alias-toast-label);\n  box-shadow: var(--dsw-shadow-lv3, 0 12px 32px #0003);\n  font-size: 13px;\n  line-height: 20px;\n  animation: toastIn 200ms cubic-bezier(0.2, 0.8, 0.2, 1);\n}\n.df-toast-307ce1[data-closing='true'] { animation: toastOut 180ms ease-in forwards; pointer-events: none; }\n.df-toastIcon-307ce1 { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; flex: none; }\n.df-toastIcon-307ce1 svg { width: 16px; height: 16px; }\n.df-toast-307ce1[data-tone='error'] .df-toastIcon-307ce1 { color: var(--dsw-alias-state-error-primary); }\n.df-toast-307ce1[data-tone='success'] .df-toastIcon-307ce1 { color: var(--dsw-alias-state-success-primary); }\n.df-toastText-307ce1 { min-width: 0; overflow-wrap: anywhere; }\n.df-toastDot-307ce1 { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }\n@keyframes toastIn { from { opacity: 0; transform: translateX(calc(100% + 20px)); } to { opacity: 1; transform: none; } }\n@keyframes toastOut { to { opacity: 0; transform: translateX(calc(100% + 20px)); } }\n@media (prefers-reduced-motion: reduce) {\n  .df-toast-307ce1, .df-toast-307ce1[data-closing='true'] { animation: none; }\n}\n\n/* \u9A8C\u6536\u6279\u6B21\u8BE6\u60C5\u91CC\u7684\u6574\u4F53\u8FDB\u5EA6\uFF1A\u4E00\u6761\u53EF\u62C9\u4F38\u7684\u7EC6\u6761 + \u901A\u8FC7\u6570\u3002 */\n.df-detailProgress-307ce1 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 6px 0 2px;\n}\n.df-detailBar-307ce1 {\n  display: block;\n  flex: 1;\n  max-width: 200px;\n  height: 4px;\n  border-radius: 2px;\n  background: var(--dsw-alias-border-l1);\n  overflow: hidden;\n}\n.df-detailBar-307ce1[data-done='true'] .df-barFill-307ce1 {\n  background: var(--dsw-alias-state-success-primary);\n}\n.df-detailBar-307ce1 .df-barFill-307ce1 {\n  display: block;\n  height: 100%;\n  border-radius: 2px;\n  background: var(--dsw-alias-state-warn-primary);\n  transition: width 180ms ease-out;\n}\n@media (prefers-reduced-motion: reduce) {\n  .df-detailBar-307ce1 .df-barFill-307ce1 { transition: none; }\n}\n\n/* \u6279\u91CF\u6A21\u5F0F\u4E0B\u4E0D\u80FD\u9009\u7684\u884C\uFF1A\u52FE\u9009\u6846\u662F\u7981\u7528\u6001\uFF08\u7070\u6846 + \u659C\u6760\uFF09\uFF0C\u4E0D\u53C2\u4E0E\u9AD8\u4EAE\u3002 */\n.df-check-307ce1[data-disabled='true'] {\n  border-color: var(--dsw-alias-border-l2);\n  background: transparent;\n  cursor: not-allowed;\n}\n.df-check-307ce1[data-disabled='true']::after {\n  content: '';\n  position: absolute;\n  left: 50%;\n  top: 50%;\n  width: 9px;\n  height: 1px;\n  background: var(--dsw-alias-label-tertiary);\n  transform: translate(-50%, -50%) rotate(-45deg);\n}\n\n/* \u4F1A\u8BDD\u5361\u7247\u91CC\u7684\u4EFB\u52A1\u6C14\u6CE1\uFF1A\u6CBF\u7528\u9762\u677F\u9ED1\u5E95\u6C14\u6CE1\u7684\u914D\u8272\uFF0C\u5B9A\u4F4D\u4EA4\u7ED9 HoverCard\u3002 */\n.df-hoverCardBubble-307ce1 {\n  background: #232326;\n  border: 0.5px solid rgb(255 255 255 / 8%);\n  border-radius: 8px;\n  color: #fff;\n}\n\n.df-hoverCardBubble-307ce1 .df-cardTitle-307ce1 { color: #fff; }\n.df-hoverCardBubble-307ce1 .df-cardLabel-307ce1 { color: rgb(255 255 255 / 58%); }\n.df-hoverCardBubble-307ce1 .df-cardValue-307ce1 { color: rgb(255 255 255 / 88%); }\n.df-hoverCardBubble-307ce1 .df-status-307ce1 { color: rgb(255 255 255 / 88%); }\n.df-hoverCardBubble-307ce1 .df-lampIdle-307ce1 { background: rgb(255 255 255 / 42%); }\n\n/* \u5B50\u9762\u677F\u6807\u9898\u4E0A\u7684\u6392\u969C\u8BFB\u6570\uFF1A\u5B58\u6863\u9AD8\u5EA6 / \u5F53\u524D\u5206\u914D\u9AD8\u5EA6\u3002 */\n.df-panelDebug-307ce1 {\n  margin-left: 8px;\n  font-family: var(--dsw-alias-font-mono, ui-monospace, monospace);\n  font-size: 11px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n  white-space: nowrap;\n}\n");
+var ui_default = { "pane": "df-pane-307ce1", "head": "df-head-307ce1", "tab": "df-tab-307ce1", "tabOn": "df-tabOn-307ce1", "stamp": "df-stamp-307ce1", "iconButton": "df-iconButton-307ce1", "group": "df-group-307ce1", "panel": "df-panel-307ce1", "groupResizing": "df-groupResizing-307ce1", "groupMoving": "df-groupMoving-307ce1", "grip": "df-grip-307ce1", "gripActive": "df-gripActive-307ce1", "panelMoving": "df-panelMoving-307ce1", "panelHead": "df-panelHead-307ce1", "dragGhost": "df-dragGhost-307ce1", "dropLine": "df-dropLine-307ce1", "headStatus": "df-headStatus-307ce1", "panelChev": "df-panelChev-307ce1", "panelTitle": "df-panelTitle-307ce1", "panelCount": "df-panelCount-307ce1", "panelTail": "df-panelTail-307ce1", "trailActions": "df-trailActions-307ce1", "panelCollapsed": "df-panelCollapsed-307ce1", "tailText": "df-tailText-307ce1", "panelOpen": "df-panelOpen-307ce1", "panelBody": "df-panelBody-307ce1", "sash": "df-sash-307ce1", "sashActive": "df-sashActive-307ce1", "item": "df-item-307ce1", "itemSub": "df-itemSub-307ce1", "itemOn": "df-itemOn-307ce1", "icon": "df-icon-307ce1", "name": "df-name-307ce1", "nameRun": "df-nameRun-307ce1", "nameText": "df-nameText-307ce1", "itemHint": "df-itemHint-307ce1", "suffix": "df-suffix-307ce1", "trail": "df-trail-307ce1", "pair": "df-pair-307ce1", "pairLabel": "df-pairLabel-307ce1", "pairValue": "df-pairValue-307ce1", "status": "df-status-307ce1", "lamp": "df-lamp-307ce1", "lampOk": "df-lampOk-307ce1", "lampWarn": "df-lampWarn-307ce1", "lampErr": "df-lampErr-307ce1", "lampIdle": "df-lampIdle-307ce1", "lampRun": "df-lampRun-307ce1", "lampPulse": "df-lampPulse-307ce1", "metrics": "df-metrics-307ce1", "metric": "df-metric-307ce1", "metricValue": "df-metricValue-307ce1", "metricLabel": "df-metricLabel-307ce1", "note": "df-note-307ce1", "empty": "df-empty-307ce1", "emptyIcon": "df-emptyIcon-307ce1", "noteIndent": "df-noteIndent-307ce1", "disclosure": "df-disclosure-307ce1", "disclosureOpen": "df-disclosureOpen-307ce1", "disclosureClosed": "df-disclosureClosed-307ce1", "progress": "df-progress-307ce1", "bar": "df-bar-307ce1", "barFill": "df-barFill-307ce1", "progressText": "df-progressText-307ce1", "detail": "df-detail-307ce1", "detailHead": "df-detailHead-307ce1", "detailHeadIcon": "df-detailHeadIcon-307ce1", "detailHeadTitle": "df-detailHeadTitle-307ce1", "kvGrid": "df-kvGrid-307ce1", "kvRow": "df-kvRow-307ce1", "kvLabel": "df-kvLabel-307ce1", "kvValue": "df-kvValue-307ce1", "fileList": "df-fileList-307ce1", "alert": "df-alert-307ce1", "alertIcon": "df-alertIcon-307ce1", "alertBody": "df-alertBody-307ce1", "alertLine": "df-alertLine-307ce1", "detailList": "df-detailList-307ce1", "fileRow": "df-fileRow-307ce1", "fileRowAction": "df-fileRowAction-307ce1", "filePath": "df-filePath-307ce1", "fileStats": "df-fileStats-307ce1", "fileAdd": "df-fileAdd-307ce1", "fileDel": "df-fileDel-307ce1", "emptyText": "df-emptyText-307ce1", "btn": "df-btn-307ce1", "btnPrimary": "df-btnPrimary-307ce1", "btnDanger": "df-btnDanger-307ce1", "detailActions": "df-detailActions-307ce1", "check": "df-check-307ce1", "checkOn": "df-checkOn-307ce1", "detailRow": "df-detailRow-307ce1", "page": "df-page-307ce1", "toolbar": "df-toolbar-307ce1", "toolbarText": "df-toolbarText-307ce1", "iconPrimary": "df-iconPrimary-307ce1", "iconDanger": "df-iconDanger-307ce1", "trailSwap": "df-trailSwap-307ce1", "trailStatus": "df-trailStatus-307ce1", "hoverCard": "df-hoverCard-307ce1", "cardValue": "df-cardValue-307ce1", "cardTitle": "df-cardTitle-307ce1", "cardRow": "df-cardRow-307ce1", "cardLabel": "df-cardLabel-307ce1", "diffFallback": "df-diffFallback-307ce1", "cardNote": "df-cardNote-307ce1", "diffLines": "df-diffLines-307ce1", "diffAdd": "df-diffAdd-307ce1", "diffDel": "df-diffDel-307ce1", "diffMeta": "df-diffMeta-307ce1", "diffPop": "df-diffPop-307ce1", "diffPreview": "df-diffPreview-307ce1", "diffPreviewHead": "df-diffPreviewHead-307ce1", "diffPreviewPath": "df-diffPreviewPath-307ce1", "diffPreviewBody": "df-diffPreviewBody-307ce1", "diffPopBody": "df-diffPopBody-307ce1", "diffNote": "df-diffNote-307ce1", "dragGhostTitle": "df-dragGhostTitle-307ce1", "dragGhostCount": "df-dragGhostCount-307ce1", "groupInstant": "df-groupInstant-307ce1", "toasts": "df-toasts-307ce1", "toast": "df-toast-307ce1", "toastIcon": "df-toastIcon-307ce1", "toastText": "df-toastText-307ce1", "toastDot": "df-toastDot-307ce1", "detailProgress": "df-detailProgress-307ce1", "detailBar": "df-detailBar-307ce1", "hoverCardBubble": "df-hoverCardBubble-307ce1", "panelDebug": "df-panelDebug-307ce1" };
+
+// src/client/panel/parts.tsx
+var LAMP_CLASS = {
+  ok: ui_default.lampOk,
+  warn: ui_default.lampWarn,
+  err: ui_default.lampErr,
+  idle: ui_default.lampIdle,
+  run: ui_default.lampRun,
+  pulse: ui_default.lampPulse
+};
+function Status({ tone, label }) {
+  return /* @__PURE__ */ React2.createElement("span", { className: ui_default.status }, /* @__PURE__ */ React2.createElement("i", { className: `${ui_default.lamp} ${LAMP_CLASS[tone]}`, "aria-hidden": "true" }), label);
+}
+var cardHiddenAt = 0;
+var activeClose = null;
+var CARD_DELAY = 600;
+var CARD_WIDTH = 280;
+var CARD_GRACE = 240;
+function useHoverCard(card, ref, width = CARD_WIDTH, variant = "card") {
+  const cardTimer = (0, import_react.useRef)(null);
+  const [cardAt, setCardAt] = (0, import_react.useState)(null);
+  const hideTimer = (0, import_react.useRef)(null);
+  (0, import_react.useEffect)(() => {
+    const onDragStart = () => {
+      if (activeClose !== null) activeClose();
+    };
+    window.addEventListener("dev-flow:dragstart", onDragStart);
+    return () => window.removeEventListener("dev-flow:dragstart", onDragStart);
+  }, []);
+  const hideCard = () => {
+    if (hideTimer.current !== null) {
+      window.clearTimeout(hideTimer.current);
+      hideTimer.current = null;
+    }
+    if (cardTimer.current !== null) {
+      window.clearTimeout(cardTimer.current);
+      cardTimer.current = null;
+    }
+    cardHiddenAt = Date.now();
+    if (activeClose === hideCard) activeClose = null;
+    setCardAt(null);
+  };
+  const showCard = () => {
+    if (card === void 0) return;
+    if (cardTimer.current !== null) window.clearTimeout(cardTimer.current);
+    const warm = activeClose !== null || Date.now() - cardHiddenAt < CARD_GRACE;
+    cardTimer.current = window.setTimeout(() => {
+      const rect = ref.current?.getBoundingClientRect();
+      if (rect === void 0) return;
+      if (activeClose !== null && activeClose !== hideCard) activeClose();
+      const gap = 10;
+      const left = rect.left - width - gap;
+      setCardAt({
+        left: left >= 8 ? left : rect.right + gap,
+        top: Math.max(8, Math.min(rect.top - 4, window.innerHeight - 260))
+      });
+      activeClose = hideCard;
+    }, warm ? 0 : CARD_DELAY);
+  };
+  const cancelHide = () => {
+    if (hideTimer.current !== null) {
+      window.clearTimeout(hideTimer.current);
+      hideTimer.current = null;
+    }
+  };
+  const scheduleHide = () => {
+    cancelHide();
+    hideTimer.current = window.setTimeout(hideCard, 200);
+  };
+  const cardNode = card !== void 0 && cardAt !== null ? /* @__PURE__ */ React2.createElement(
+    "div",
+    {
+      className: variant === "diff" ? ui_default.diffPop : ui_default.hoverCard,
+      style: { left: cardAt.left, top: cardAt.top, width },
+      onClick: (event) => {
+        event.stopPropagation();
+      },
+      onPointerEnter: cancelHide,
+      onPointerLeave: scheduleHide
+    },
+    card
+  ) : null;
+  return { cardNode, showCard, scheduleHide, cancelHide, hideCard };
+}
+function Item({
+  icon,
+  title,
+  suffix,
+  trail,
+  sub,
+  onClick,
+  selected,
+  titleAttr,
+  dataId,
+  card
+}) {
+  const className = [ui_default.item, sub ? ui_default.itemSub : "", selected ? ui_default.itemOn : ""].filter(Boolean).join(" ");
+  const scrollRef = (0, import_react.useRef)(null);
+  const scrollTimer = (0, import_react.useRef)(null);
+  const startScroll = () => {
+    const element = scrollRef.current;
+    if (element === null) return;
+    const max = element.scrollWidth - element.clientWidth;
+    if (max <= 2) return;
+    const seconds = Math.min(8, Math.max(1.4, max / 48));
+    element.style.setProperty("--scroll-duration", `${seconds}s`);
+    element.style.setProperty("--scroll-shift", `-${max}px`);
+    element.dataset.scroll = "on";
+    if (scrollTimer.current !== null) window.clearTimeout(scrollTimer.current);
+    scrollTimer.current = window.setTimeout(() => {
+      if (scrollRef.current !== null) scrollRef.current.dataset.scroll = "done";
+    }, seconds * 1e3 + 40);
+  };
+  const resetScroll = () => {
+    const element = scrollRef.current;
+    if (scrollTimer.current !== null) {
+      window.clearTimeout(scrollTimer.current);
+      scrollTimer.current = null;
+    }
+    if (element === null) return;
+    element.dataset.scroll = "off";
+    element.style.setProperty("--scroll-shift", "0px");
+  };
+  const body = /* @__PURE__ */ React2.createElement(React2.Fragment, null, icon === void 0 ? null : /* @__PURE__ */ React2.createElement("span", { className: ui_default.icon }, icon), /* @__PURE__ */ React2.createElement("span", { className: ui_default.name, ref: scrollRef, title: titleAttr }, /* @__PURE__ */ React2.createElement("span", { className: ui_default.nameRun }, title, suffix === void 0 ? null : /* @__PURE__ */ React2.createElement("span", { className: ui_default.suffix }, suffix))), trail === void 0 ? null : /* @__PURE__ */ React2.createElement("span", { className: ui_default.trail }, trail));
+  const dataAttr = dataId === void 0 ? {} : { "data-task-id": dataId };
+  const rowRef = (0, import_react.useRef)(null);
+  const { cardNode, showCard, scheduleHide, cancelHide } = useHoverCard(card, rowRef);
+  const scrollProps = {
+    onPointerEnter: () => {
+      startScroll();
+      showCard();
+    },
+    onPointerLeave: () => {
+      resetScroll();
+      scheduleHide();
+    },
+    onFocus: startScroll,
+    onBlur: resetScroll
+  };
+  if (!onClick) return /* @__PURE__ */ React2.createElement("div", { className, ref: rowRef, ...dataAttr, ...scrollProps }, body, cardNode);
+  return /* @__PURE__ */ React2.createElement(
+    "div",
+    {
+      className,
+      ref: rowRef,
+      ...dataAttr,
+      ...scrollProps,
+      role: "button",
+      tabIndex: 0,
+      onClick,
+      onKeyDown: (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onClick();
+        }
+      }
+    },
+    body,
+    cardNode
+  );
+}
+function IconAction({
+  ui,
+  label,
+  icon,
+  onClick,
+  disabled,
+  tone,
+  size = 26
+}) {
+  const className = [
+    ui_default.iconButton,
+    tone === "primary" ? ui_default.iconPrimary : "",
+    tone === "danger" ? ui_default.iconDanger : ""
+  ].filter(Boolean).join(" ");
+  return /* @__PURE__ */ React2.createElement(Tip, { ui, label }, /* @__PURE__ */ React2.createElement(
+    "button",
+    {
+      type: "button",
+      className,
+      style: { width: size, height: size },
+      disabled,
+      "aria-label": label,
+      onClick
+    },
+    icon
+  ));
+}
+function Pairs({ items }) {
+  const shown = items.filter((item) => item.value > 0);
+  if (shown.length === 0) return null;
+  return /* @__PURE__ */ React2.createElement(React2.Fragment, null, shown.map((item) => /* @__PURE__ */ React2.createElement("span", { key: item.label, className: ui_default.pair }, /* @__PURE__ */ React2.createElement("span", { className: ui_default.pairLabel }, item.label), /* @__PURE__ */ React2.createElement(
+    "span",
+    {
+      className: ui_default.pairValue,
+      style: item.tone === "err" ? { color: "var(--dsw-alias-state-error-primary)" } : void 0
+    },
+    item.value
+  ))));
+}
+var HEAD = 30;
+var MIN_BODY = 88;
+function SplitGroup({ panes, footer, expandKey, expandSignal }) {
+  const keys = panes.map((pane) => pane.key).join("|");
+  const groupKey = `group:${keys}`;
+  const booted = (0, import_react.useRef)(null);
+  if (booted.current === null || booted.current.key !== groupKey) {
+    booted.current = { key: groupKey, layout: readPaneLayout(groupKey) };
+  }
+  const boot = booted.current.layout;
+  const bootOrder = () => {
+    if (boot === null || boot === void 0) return panes.map((_, index) => index);
+    const byKey = new Map(panes.map((pane, index) => [pane.key, index]));
+    const next = [];
+    for (const key of boot.order) {
+      const index = byKey.get(key);
+      if (index !== void 0 && !next.includes(index)) next.push(index);
+    }
+    for (let index = 0; index < panes.length; index += 1) if (!next.includes(index)) next.push(index);
+    return next;
+  };
+  const [sizes, setSizes] = (0, import_react.useState)(() => {
+    if (boot === null || boot === void 0) return panes.map(() => 0);
+    return panes.map((pane) => {
+      const shut = boot.collapsed[pane.key] ?? pane.collapsed === true;
+      if (shut) return HEAD;
+      const saved = boot.sizes[pane.key];
+      return typeof saved === "number" && saved > 0 ? Math.max(HEAD + MIN_BODY, Math.round(saved)) : 0;
+    });
+  });
+  const [layoutTick, setLayoutTick] = (0, import_react.useState)(0);
+  const [collapsed, setCollapsed] = (0, import_react.useState)(() => panes.map((pane, index) => {
+    if (boot === null || boot === void 0) return pane.collapsed === true;
+    return boot.collapsed[pane.key] ?? pane.collapsed === true;
+  }));
+  const [order, setOrder] = (0, import_react.useState)(bootOrder);
+  const bodies = (0, import_react.useRef)([]);
+  const panels = (0, import_react.useRef)([]);
+  const expanded = (0, import_react.useRef)({});
+  const avail = (0, import_react.useRef)(0);
+  const [resizing, setResizing] = (0, import_react.useState)(-1);
+  const [instant, setInstant] = (0, import_react.useState)(true);
+  const [savedSizes, setSavedSizes] = (0, import_react.useState)(() => boot?.sizes ?? {});
+  const [gutter, setGutter] = (0, import_react.useState)(0);
+  const [moving, setMoving] = (0, import_react.useState)(null);
+  const instantRef = (0, import_react.useRef)(true);
+  const orderRef = (0, import_react.useRef)(order);
+  const sizesRef = (0, import_react.useRef)(sizes);
+  const collapsedRef = (0, import_react.useRef)(collapsed);
+  orderRef.current = order;
+  sizesRef.current = sizes;
+  collapsedRef.current = collapsed;
+  (0, import_react.useEffect)(() => {
+    if (collapsed.length === panes.length && sizes.length === panes.length) return;
+    setCollapsed((prev) => prev.length === panes.length ? prev : panes.map((pane, index) => prev[index] ?? pane.collapsed === true));
+    setSizes((prev) => prev.length === panes.length ? prev : []);
+    setLayoutTick((value) => value + 1);
+  }, [panes.length]);
+  const restored = (0, import_react.useRef)(boot === null || boot === void 0 ? null : groupKey);
+  const seeded = (0, import_react.useRef)(boot !== null && boot !== void 0);
+  const restoring = (0, import_react.useRef)(false);
+  const remembered = (0, import_react.useRef)(
+    boot === null || boot === void 0 ? {} : Object.fromEntries(panes.map((pane) => [pane.key, boot.expanded?.[pane.key] ?? boot.sizes[pane.key]]).filter((entry) => typeof entry[1] === "number" && entry[1] > 0))
+  );
+  const persist = () => {
+    const layout = {
+      order: orderRef.current.map((index) => panes[index].key),
+      sizes: {},
+      collapsed: {},
+      expanded: { ...remembered.current }
+    };
+    const heights = panes.map((pane, index) => {
+      const node = panels.current[index];
+      const measured = node === void 0 || node === null ? 0 : node.getBoundingClientRect().height;
+      if (collapsedRef.current[index] !== true && measured > 0) remembered.current[pane.key] = measured;
+      return measured;
+    });
+    let total = 0;
+    panes.forEach((pane, index) => {
+      const shut = collapsedRef.current[index] === true;
+      layout.collapsed[pane.key] = shut;
+      const node = panels.current[index];
+      const measured = node === void 0 || node === null ? 0 : node.getBoundingClientRect().height;
+      const live = measured > 0 ? measured : heights[index] ?? 0;
+      const height = Math.round(live > 0 ? live : 0);
+      if (height > 0) {
+        layout.sizes[pane.key] = height;
+        total += height;
+      }
+    });
+    layout.total = total;
+    writePaneLayout(groupKey, layout);
+    setSavedSizes(layout.sizes);
+  };
+  const logLayout = (next, available, source) => {
+    if (available <= 0) return;
+    const rows = panes.map((pane, index) => ({
+      key: pane.key,
+      record: savedSizes[pane.key] ?? null,
+      current: next[index] ?? 0,
+      collapsed: collapsedRef.current[index] === true
+    }));
+    const sum = next.reduce((total, value) => total + value, 0);
+    console.log("[dev-flow] layout", groupKey, {
+      source,
+      available,
+      sum,
+      gap: available - sum,
+      panes: rows
+    });
+  };
+  const logged = (0, import_react.useRef)("");
+  (0, import_react.useEffect)(() => {
+    if (sizes.length !== panes.length) return;
+    const signature = JSON.stringify({
+      saved: savedSizes,
+      sizes,
+      collapsed,
+      available: avail.current
+    });
+    if (signature === logged.current) return;
+    logged.current = signature;
+    logLayout(sizes, avail.current, "update");
+  }, [savedSizes, sizes, collapsed]);
+  (0, import_react.useLayoutEffect)(() => {
+    const host = panels.current[order[0]]?.parentElement;
+    if (!host) return;
+    if (host.clientHeight === 0) return;
+    const frame = requestAnimationFrame(() => {
+      avail.current = host.clientHeight;
+      const firstBody = bodies.current[0];
+      if (firstBody !== void 0 && firstBody !== null) {
+        const gap = firstBody.offsetWidth - firstBody.clientWidth;
+        if (gap > 0 && gap !== gutter) setGutter(gap);
+      }
+      if (instantRef.current) {
+        instantRef.current = false;
+        requestAnimationFrame(() => requestAnimationFrame(() => setInstant(false)));
+      }
+      const next = panes.map((_, index) => {
+        if (collapsedRef.current[index] === true) return HEAD;
+        const value = sizesRef.current[index];
+        return typeof value === "number" && value > HEAD ? Math.round(value) : 0;
+      });
+      const openOrderNow = order.filter((index) => collapsedRef.current[index] !== true);
+      const missing = openOrderNow.filter((index) => next[index] === 0);
+      if (missing.length > 0) {
+        const known = next.reduce((sum, value) => sum + value, 0);
+        const room = Math.max(HEAD + MIN_BODY, Math.round((avail.current - known) / missing.length));
+        for (const index of missing) next[index] = room;
+      }
+      let excess = next.reduce((sum, value) => sum + value, 0) - avail.current;
+      while (excess > 0.5) {
+        let widest = -1;
+        let room = 0;
+        for (let index = 0; index < next.length; index += 1) {
+          if (collapsedRef.current[index] === true) continue;
+          const spare = next[index] - (HEAD + 20);
+          if (spare > room) {
+            room = spare;
+            widest = index;
+          }
+        }
+        if (widest < 0 || room <= 0) break;
+        const cut = Math.min(room, excess);
+        next[widest] -= cut;
+        excess -= cut;
+      }
+      const used = next.reduce((sum, value) => sum + value, 0);
+      const tailIndex = openOrderNow[openOrderNow.length - 1];
+      if (tailIndex !== void 0 && avail.current - used > 0.5) next[tailIndex] += avail.current - used;
+      panes.forEach((pane, index) => {
+        if (collapsedRef.current[index] !== true && next[index] > HEAD) remembered.current[pane.key] = next[index];
+      });
+      logLayout(next, avail.current, "restore");
+      setSizes(next);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [keys, layoutTick]);
+  const floorOf = (index) => HEAD + (collapsed[index] ? 0 : MIN_BODY);
+  const toggle = (index) => {
+    restoring.current = false;
+    if (collapsed[index] !== true && sizes[index] > HEAD) {
+      remembered.current[panes[index].key] = sizes[index];
+    }
+    const closing = collapsed[index] !== true;
+    setSizes((prev) => {
+      if (prev.length !== panes.length) return prev;
+      const next = [...prev];
+      if (closing) {
+        expanded.current[index] = prev[index];
+        const freed = Math.max(0, prev[index] - HEAD);
+        next[index] = HEAD;
+        const open = order.filter((at) => at !== index && collapsed[at] !== true);
+        const target = open[open.length - 1];
+        if (target !== void 0) next[target] += freed;
+        return next;
+      }
+      const othersOpen = order.filter((at) => at !== index && collapsed[at] !== true);
+      if (othersOpen.length === 0 && avail.current > 0) {
+        const used = order.reduce((sum, at) => sum + (at === index ? 0 : HEAD), 0);
+        next[index] = Math.max(HEAD + MIN_BODY, avail.current - used);
+        expanded.current[index] = next[index];
+        return next;
+      }
+      let need = (expanded.current[index] ?? HEAD + 140) - HEAD;
+      next[index] = HEAD;
+      const spare = Math.max(0, avail.current - prev.reduce((sum, value) => sum + value, 0));
+      const fromSpare = Math.min(need, spare);
+      next[index] += fromSpare;
+      need -= fromSpare;
+      const position = order.indexOf(index);
+      const below = order.slice(position + 1).reverse();
+      const above = order.slice(0, position).reverse();
+      for (const neighbour of [...below, ...above]) {
+        if (need <= 0) break;
+        if (neighbour === void 0 || collapsed[neighbour] === true) continue;
+        const take = Math.min(need, Math.max(0, next[neighbour] - floorOf(neighbour)));
+        next[neighbour] -= take;
+        next[index] += take;
+        need -= take;
+      }
+      return next;
+    });
+    setCollapsed((prev) => prev.map((value, at) => at === index ? !value : value));
+    window.setTimeout(persist, 240);
+  };
+  (0, import_react.useEffect)(() => {
+    const host = panels.current[order[0]]?.parentElement;
+    if (host === void 0 || host === null) return;
+    const observer = new ResizeObserver(() => {
+      const height = host.clientHeight;
+      if (height > 0 && Math.abs(height - avail.current) > 1) {
+        if (avail.current === 0) {
+          instantRef.current = true;
+          setInstant(true);
+        }
+        avail.current = height;
+        setLayoutTick((value) => value + 1);
+      } else if (height === 0) {
+        avail.current = 0;
+      }
+    });
+    observer.observe(host);
+    return () => observer.disconnect();
+  }, [panes.length]);
+  (0, import_react.useEffect)(() => {
+    if (restoring.current) return void 0;
+    if (sizes.length === panes.length) {
+      const layout = {
+        order: orderRef.current.map((index) => panes[index].key),
+        sizes: {},
+        collapsed: {}
+      };
+      let total = 0;
+      panes.forEach((pane, index) => {
+        const shut = collapsed[index] === true;
+        layout.collapsed[pane.key] = shut;
+        const height = Math.round(shut ? HEAD : sizes[index] ?? 0);
+        if (height > 0) {
+          layout.sizes[pane.key] = height;
+          total += height;
+        }
+      });
+      layout.total = total;
+      writePaneLayout(groupKey, layout);
+    }
+    const timer = window.setTimeout(persist, 260);
+    return () => window.clearTimeout(timer);
+  }, [sizes]);
+  (0, import_react.useEffect)(() => {
+    if (restoring.current) return void 0;
+    const timer = window.setTimeout(persist, 260);
+    return () => window.clearTimeout(timer);
+  }, [collapsed]);
+  (0, import_react.useEffect)(() => {
+    if (expandSignal === void 0 || expandSignal === 0 || expandKey === void 0) return;
+    const index = panes.findIndex((pane) => pane.key === expandKey);
+    if (index < 0 || collapsed[index] !== true) return;
+    toggle(index);
+  }, [expandSignal, expandKey]);
+  const floorOfRef = (index) => HEAD + (collapsedRef.current[index] ? 0 : MIN_BODY);
+  const hasExpandedAbove = (position) => {
+    for (let i = position - 1; i >= 0; i -= 1) {
+      if (collapsed[view[i]] !== true) return true;
+    }
+    return false;
+  };
+  const beginResize = (top, bottom, event) => {
+    restoring.current = false;
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const snapshot = [...sizesRef.current];
+    if (snapshot.length !== panes.length) return;
+    const host = panels.current[orderRef.current[0]]?.parentElement;
+    if (host) avail.current = host.clientHeight;
+    const order2 = orderRef.current;
+    const at = order2.indexOf(top);
+    let anchor = -1;
+    for (let i = at; i >= 0; i -= 1) {
+      if (collapsed[order2[i]] !== true) {
+        anchor = order2[i];
+        break;
+      }
+    }
+    if (anchor < 0 || anchor === bottom) return;
+    const startY = event.clientY;
+    setResizing(bottom);
+    top = anchor;
+    document.body.classList.add("df-resizing");
+    const onMove = (moveEvent) => {
+      const total = snapshot[top] + snapshot[bottom];
+      const delta = moveEvent.clientY - startY;
+      const others = snapshot.reduce((sum, value, index) => index === top || index === bottom ? sum : sum + value, 0);
+      const room = Math.max(floorOfRef(top), avail.current - others - floorOfRef(bottom));
+      const size = Math.min(Math.max(snapshot[top] + delta, floorOfRef(top)), Math.min(total - floorOfRef(bottom), room));
+      setSizes((prev) => {
+        if (prev.length !== snapshot.length) return prev;
+        const next = [...prev];
+        next[top] = size;
+        next[bottom] = total - size;
+        return next;
+      });
+    };
+    const onUp = () => {
+      setResizing(-1);
+      document.body.classList.remove("df-resizing");
+      requestAnimationFrame(persist);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  };
+  const beginMove = (index, event) => {
+    restoring.current = false;
+    if (event.button !== 0) return;
+    if (event.target?.closest("[data-pane-actions]") !== null) return;
+    const button = event.currentTarget;
+    const startY = event.clientY;
+    let moved = false;
+    const locate = (y) => {
+      const keys2 = orderRef.current;
+      const host = panels.current[keys2[0]]?.parentElement;
+      if (!host) return { at: keys2.indexOf(index), top: 0 };
+      const hostRect = host.getBoundingClientRect();
+      let at = keys2.length;
+      for (let position = 0; position < keys2.length; position += 1) {
+        const rect = panels.current[keys2[position]]?.getBoundingClientRect();
+        if (rect === void 0) continue;
+        if (y < rect.top + rect.height / 2) {
+          at = position;
+          break;
+        }
+      }
+      const anchorRect = at < keys2.length ? panels.current[keys2[at]]?.getBoundingClientRect() : panels.current[keys2[keys2.length - 1]]?.getBoundingClientRect();
+      const raw = at < keys2.length ? anchorRect?.top ?? hostRect.top : anchorRect?.bottom ?? hostRect.bottom;
+      const top = Math.max(hostRect.top, Math.min(raw, hostRect.bottom - 2));
+      return { at, top };
+    };
+    const slotAt = (y) => locate(y).at;
+    const stop = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("keydown", onKey);
+      document.body.classList.remove("df-dragging");
+      setMoving(null);
+    };
+    const onMove = (moveEvent) => {
+      if (!moved && Math.abs(moveEvent.clientY - startY) < 4) return;
+      if (!moved) {
+        moved = true;
+        document.body.classList.add("df-dragging");
+        window.dispatchEvent(new CustomEvent("dev-flow:dragstart"));
+      }
+      const host = panels.current[orderRef.current[0]]?.parentElement;
+      const rect = host?.getBoundingClientRect();
+      const spot = locate(moveEvent.clientY);
+      setMoving({
+        index,
+        at: spot.at,
+        x: moveEvent.clientX,
+        y: moveEvent.clientY,
+        lineTop: spot.top,
+        box: rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : { left: 0, top: 0, width: 0, height: 0 }
+      });
+    };
+    const onUp = (upEvent) => {
+      stop();
+      if (!moved) {
+        toggle(index);
+        button.blur();
+        return;
+      }
+      const at = slotAt(upEvent.clientY);
+      setOrder((prev) => {
+        const position = prev.indexOf(index);
+        if (position < 0) return prev;
+        let to = at;
+        if (to > position) to -= 1;
+        to = Math.max(0, Math.min(prev.length - 1, to));
+        if (to === position) return prev;
+        const next = [...prev];
+        next.splice(position, 1);
+        next.splice(to, 0, index);
+        return next;
+      });
+      requestAnimationFrame(persist);
+    };
+    const onCancel = () => stop();
+    const onKey = (keyEvent) => {
+      if (keyEvent.key === "Escape") stop();
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("keydown", onKey);
+  };
+  const view = order;
+  const lastOpenPosition = (() => {
+    for (let position = view.length - 1; position >= 0; position -= 1) {
+      if (collapsed[view[position]] !== true) return position;
+    }
+    return -1;
+  })();
+  const sinkPosition = lastOpenPosition >= 0 && lastOpenPosition < view.length - 1 ? lastOpenPosition + 1 : -1;
+  return /* @__PURE__ */ React2.createElement(
+    "div",
+    {
+      className: `${ui_default.group} ${instant ? ui_default.groupInstant : ""} ${resizing >= 0 ? ui_default.groupResizing : ""} ${moving === null ? "" : ui_default.groupMoving}`,
+      style: { "--df-gutter": `${gutter}px` }
+    },
+    moving === null ? null : (
+      // fixed 覆盖层：不受分区 overflow / 层叠影响，永远压在面板和拖动浮层之上。
+      /* @__PURE__ */ React2.createElement(
+        "span",
+        {
+          className: ui_default.dropLine,
+          style: {
+            top: moving.lineTop,
+            left: moving.box.left + 4,
+            width: Math.max(0, moving.box.width - 8)
+          },
+          "aria-hidden": "true"
+        }
+      )
+    ),
+    moving === null ? null : /* @__PURE__ */ React2.createElement(
+      "span",
+      {
+        className: ui_default.dragGhost,
+        style: (() => {
+          const flipX = moving.x > window.innerWidth - 264;
+          const nearTop = moving.y < 32;
+          const height = 26;
+          return {
+            top: nearTop ? moving.y + 6 : moving.y - height,
+            left: moving.x,
+            transform: flipX ? "translateX(-100%)" : void 0
+          };
+        })(),
+        "aria-hidden": "true"
+      },
+      /* @__PURE__ */ React2.createElement("span", { className: ui_default.dragGhostTitle }, panes[moving.index]?.title ?? ""),
+      panes[moving.index]?.count === void 0 ? null : /* @__PURE__ */ React2.createElement("span", { className: ui_default.dragGhostCount }, panes[moving.index]?.count),
+      /* @__PURE__ */ React2.createElement("span", { className: `${ui_default.panelChev} ${collapsed[moving.index] !== true ? ui_default.panelChevOpen : ""}` }, Chevron())
+    ),
+    view.map((index, position) => {
+      const pane = panes[index];
+      const isCollapsed = collapsed[index] === true;
+      const size = sizes[index];
+      const style = size === void 0 ? { flex: "1 1 0" } : {
+        // 高度全部由 sizes 显式决定：不再用 flex-grow 抢空间，
+        // 否则控件实际高度会和 sizes 记的值对不上，下一次拖拽就跳。
+        flexBasis: isCollapsed ? HEAD : size,
+        flexGrow: 0,
+        flexShrink: 0,
+        // 尾部折叠块沉底：多余高度留在它上方。
+        marginTop: position === sinkPosition ? "auto" : void 0
+      };
+      return /* @__PURE__ */ React2.createElement(
+        "section",
+        {
+          key: pane.key,
+          className: `${ui_default.panel} ${isCollapsed ? ui_default.panelCollapsed : ui_default.panelOpen} ${moving?.index === index ? ui_default.panelMoving : ""}`,
+          style,
+          ref: (node) => {
+            panels.current[index] = node;
+          }
+        },
+        position > 0 && !isCollapsed && hasExpandedAbove(position) && /* @__PURE__ */ React2.createElement(
+          "div",
+          {
+            className: `${ui_default.grip} ${resizing === index ? ui_default.gripActive : ""}`,
+            role: "separator",
+            "aria-orientation": "horizontal",
+            "aria-label": "\u62D6\u52A8\u8C03\u6574\u9AD8\u5EA6\uFF0C\u53CC\u51FB\u6298\u53E0",
+            title: "\u62D6\u52A8\u8C03\u6574\u9AD8\u5EA6\uFF0C\u53CC\u51FB\u6298\u53E0",
+            onPointerDown: (event) => beginResize(view[position - 1], index, event),
+            onDoubleClick: () => toggle(index)
+          }
+        ),
+        /* @__PURE__ */ React2.createElement(
+          "button",
+          {
+            type: "button",
+            className: ui_default.panelHead,
+            "aria-expanded": !isCollapsed,
+            onPointerDown: (event) => beginMove(index, event)
+          },
+          /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelChev }, Chevron()),
+          /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelTitle }, pane.title),
+          pane.count === void 0 ? null : /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelCount }, pane.count),
+          /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelDebug }, "\u8BB0\u5F55 ", Math.round(savedSizes[pane.key] ?? 0), " / \u5F53\u524D ", Math.round(sizes[index] ?? 0)),
+          /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelTail, "data-pane-actions": true }, pane.actions)
+        ),
+        /* @__PURE__ */ React2.createElement(
+          "div",
+          {
+            className: ui_default.panelBody,
+            ref: (node) => {
+              bodies.current[index] = node;
+            },
+            style: moving === null ? void 0 : { pointerEvents: "none" }
+          },
+          pane.content
+        )
+      );
+    }),
+    footer
+  );
+}
+var Boundary = class extends React2.Component {
+  state = { message: null };
+  static getDerivedStateFromError(error) {
+    return { message: error instanceof Error ? error.message : String(error) };
+  }
+  render() {
+    if (this.state.message !== null) {
+      return /* @__PURE__ */ React2.createElement("div", { className: ui_default.empty }, /* @__PURE__ */ React2.createElement("p", { className: ui_default.emptyText }, this.state.message));
+    }
+    return this.props.children;
+  }
+};
+function Alert({ items, tone = "warn" }) {
+  if (items.length === 0) return null;
+  const color = tone === "err" ? "var(--dsw-alias-state-error-primary)" : "var(--dsw-alias-state-warn-primary)";
+  return /* @__PURE__ */ React2.createElement("div", { className: ui_default.alert, role: "status", style: { color } }, /* @__PURE__ */ React2.createElement("span", { className: ui_default.alertIcon }, IconWarning()), /* @__PURE__ */ React2.createElement("span", { className: ui_default.alertBody }, items.map((item, index) => /* @__PURE__ */ React2.createElement("span", { key: `${index}:${item}`, className: ui_default.alertLine }, item))));
+}
+var toastSeq = 0;
+var toastSubscribers = /* @__PURE__ */ new Set();
+function notify(text, tone = "error") {
+  if (text === "") return;
+  const message = { id: ++toastSeq, text, tone };
+  for (const push of toastSubscribers) push(message);
+}
+var TOAST_LIFETIME = 2600;
+var TOAST_EXIT = 180;
+var TOAST_STACK = 3;
+function Toaster() {
+  const [items, setItems] = (0, import_react.useState)([]);
+  const itemsRef = (0, import_react.useRef)([]);
+  const timers = (0, import_react.useRef)(/* @__PURE__ */ new Map());
+  (0, import_react.useEffect)(() => {
+    const sync = (next) => {
+      itemsRef.current = next;
+      setItems(next);
+    };
+    const clear = (id) => {
+      const handles = timers.current.get(id) ?? [];
+      for (const handle of handles) window.clearTimeout(handle);
+      timers.current.delete(id);
+    };
+    const schedule = (id) => {
+      clear(id);
+      const hide = window.setTimeout(() => {
+        sync(itemsRef.current.map((item) => item.id === id ? { ...item, closing: true } : item));
+        const drop = window.setTimeout(() => {
+          sync(itemsRef.current.filter((item) => item.id !== id));
+          timers.current.delete(id);
+        }, TOAST_EXIT);
+        timers.current.set(id, [drop]);
+      }, TOAST_LIFETIME);
+      timers.current.set(id, [hide]);
+    };
+    const push = (message) => {
+      const same = itemsRef.current.find((item) => item.text === message.text && item.tone === message.tone);
+      if (same) {
+        schedule(same.id);
+        sync(itemsRef.current.map((item) => item.id === same.id ? { ...item, closing: false } : item));
+        return;
+      }
+      const next = [...itemsRef.current, { ...message, closing: false }];
+      while (next.length > TOAST_STACK) {
+        const oldest = next.shift();
+        if (oldest) clear(oldest.id);
+      }
+      sync(next);
+      schedule(message.id);
+    };
+    toastSubscribers.add(push);
+    return () => {
+      toastSubscribers.delete(push);
+      for (const id of [...timers.current.keys()]) clear(id);
+    };
+  }, []);
+  if (items.length === 0) return null;
+  return /* @__PURE__ */ React2.createElement("div", { className: ui_default.toasts }, items.map((item) => /* @__PURE__ */ React2.createElement("div", { key: item.id, className: ui_default.toast, "data-tone": item.tone, "data-closing": item.closing ? "true" : void 0, role: "status" }, /* @__PURE__ */ React2.createElement("span", { className: ui_default.toastIcon }, item.tone === "error" ? /* @__PURE__ */ React2.createElement(IconCircleX, null) : item.tone === "success" ? /* @__PURE__ */ React2.createElement(IconCircleCheck, null) : /* @__PURE__ */ React2.createElement("span", { className: ui_default.toastDot })), /* @__PURE__ */ React2.createElement("span", { className: ui_default.toastText }, item.text))));
+}
+function Empty({ icon, text }) {
+  return /* @__PURE__ */ React2.createElement("div", { className: ui_default.empty }, /* @__PURE__ */ React2.createElement("span", { className: ui_default.emptyIcon }, icon ?? IconTray()), /* @__PURE__ */ React2.createElement("span", null, text));
+}
+function Svg({ children, size = 16, viewBox = "0 0 16 16", strokeWidth = 1 }) {
+  return /* @__PURE__ */ React2.createElement(
+    "svg",
+    {
+      width: size,
+      height: size,
+      viewBox,
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth,
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      "aria-hidden": "true"
+    },
+    children
+  );
+}
+function Chevron() {
+  return /* @__PURE__ */ React2.createElement(Svg, { size: 14, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "m9 18 6-6-6-6" }));
+}
+function IconDevTask() {
+  return /* @__PURE__ */ React2.createElement(Svg, { size: 18, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" }), /* @__PURE__ */ React2.createElement("path", { d: "M14 2v5a1 1 0 0 0 1 1h5" }), /* @__PURE__ */ React2.createElement("path", { d: "M10 12.5 8 15l2 2.5" }), /* @__PURE__ */ React2.createElement("path", { d: "m14 12.5 2 2.5-2 2.5" }));
+}
+function IconAcceptTask() {
+  return /* @__PURE__ */ React2.createElement(Svg, { size: 18, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "m13 13.5 2-2.5-2-2.5" }), /* @__PURE__ */ React2.createElement("path", { d: "m21 21-4.3-4.3" }), /* @__PURE__ */ React2.createElement("path", { d: "M9 8.5 7 11l2 2.5" }), /* @__PURE__ */ React2.createElement("circle", { cx: "11", cy: "11", r: "8" }));
+}
+function IconRepo() {
+  return /* @__PURE__ */ React2.createElement(Svg, { size: 18, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M10 10.5 8 13l2 2.5" }), /* @__PURE__ */ React2.createElement("path", { d: "m14 10.5 2 2.5-2 2.5" }), /* @__PURE__ */ React2.createElement("path", { d: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z" }));
+}
+function IconAgent() {
+  return /* @__PURE__ */ React2.createElement(Svg, { size: 18, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M12 8V4H8" }), /* @__PURE__ */ React2.createElement("path", { d: "M2 14h2" }), /* @__PURE__ */ React2.createElement("path", { d: "M20 14h2" }), /* @__PURE__ */ React2.createElement("path", { d: "M15 13v2" }), /* @__PURE__ */ React2.createElement("path", { d: "M9 13v2" }), /* @__PURE__ */ React2.createElement("path", { d: "M4 8h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2" }));
+}
+function IconChat() {
+  return /* @__PURE__ */ React2.createElement(Svg, null, /* @__PURE__ */ React2.createElement("path", { d: "M3.6 5.2a1.6 1.6 0 0 1 1.6-1.6h5.6a1.6 1.6 0 0 1 1.6 1.6v3.2a1.6 1.6 0 0 1-1.6 1.6H7l-2.6 2v-2H5.2a1.6 1.6 0 0 1-1.6-1.6Z" }));
+}
+function IconTray() {
+  return /* @__PURE__ */ React2.createElement(Svg, { size: 28 }, /* @__PURE__ */ React2.createElement("path", { d: "M3.2 9.2h2.6l1.2 2h4l1.2-2h2.6" }), /* @__PURE__ */ React2.createElement("path", { d: "M3.2 9.2 5 4.9A1.4 1.4 0 0 1 6.3 4h5.4a1.4 1.4 0 0 1 1.3.9l1.8 4.3v4.2a1.4 1.4 0 0 1-1.4 1.4H4.6a1.4 1.4 0 0 1-1.4-1.4Z" }));
+}
+function IconCheck({ size = 16 }) {
+  return /* @__PURE__ */ React2.createElement(Svg, { size, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M20 6 9 17l-5-5" }));
+}
+function IconBadgeCheck() {
+  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" }), /* @__PURE__ */ React2.createElement("path", { d: "m16 9-5.5 5.5L8 12" }));
+}
+function IconTrash() {
+  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M10 11v6" }), /* @__PURE__ */ React2.createElement("path", { d: "M14 11v6" }), /* @__PURE__ */ React2.createElement("path", { d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" }), /* @__PURE__ */ React2.createElement("path", { d: "M3 6h18" }), /* @__PURE__ */ React2.createElement("path", { d: "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" }));
+}
+function Tip({ ui, label, children }) {
+  if (ui?.Tooltip === void 0) return (0, import_react.cloneElement)(children, { title: label });
+  const Component2 = ui.Tooltip;
+  return /* @__PURE__ */ React2.createElement(Component2, { label, side: "bottom", delayMs: 400 }, children);
+}
+function IconPause() {
+  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("circle", { cx: "12", cy: "12", r: "10" }), /* @__PURE__ */ React2.createElement("path", { d: "M10 15V9" }), /* @__PURE__ */ React2.createElement("path", { d: "M14 15V9" }));
+}
+function IconPlay() {
+  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("circle", { cx: "12", cy: "12", r: "10" }), /* @__PURE__ */ React2.createElement("path", { d: "m10 8 6 4-6 4Z" }));
+}
+function IconStop() {
+  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("rect", { x: "4", y: "4", width: "16", height: "16", rx: "2" }));
+}
+function IconTrashOff() {
+  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M10 11v6" }), /* @__PURE__ */ React2.createElement("path", { d: "M14 17v-3" }), /* @__PURE__ */ React2.createElement("path", { d: "M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-1.576.768" }), /* @__PURE__ */ React2.createElement("path", { d: "M19 6v7.344" }), /* @__PURE__ */ React2.createElement("path", { d: "m2 2 20 20" }), /* @__PURE__ */ React2.createElement("path", { d: "M21 6h-9.344" }), /* @__PURE__ */ React2.createElement("path", { d: "M3 6h3" }), /* @__PURE__ */ React2.createElement("path", { d: "M5 6v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1" }));
+}
+function IconCircleCheck() {
+  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("circle", { cx: "12", cy: "12", r: "10" }), /* @__PURE__ */ React2.createElement("path", { d: "m16 9-5.5 5.5L8 12" }));
+}
+function IconCircleX() {
+  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("circle", { cx: "12", cy: "12", r: "10" }), /* @__PURE__ */ React2.createElement("path", { d: "m15 9-6 6" }), /* @__PURE__ */ React2.createElement("path", { d: "m9 9 6 6" }));
+}
+function IconCancel() {
+  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M18 6 6 18" }), /* @__PURE__ */ React2.createElement("path", { d: "m6 6 12 12" }));
+}
+function IconSelectAll() {
+  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "m3 17 2 2 4-4" }), /* @__PURE__ */ React2.createElement("path", { d: "m3 7 2 2 4-4" }), /* @__PURE__ */ React2.createElement("path", { d: "M13 6h8" }), /* @__PURE__ */ React2.createElement("path", { d: "M13 12h8" }), /* @__PURE__ */ React2.createElement("path", { d: "M13 18h8" }));
+}
+function IconWarning() {
+  return /* @__PURE__ */ React2.createElement(Svg, { size: 16, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" }), /* @__PURE__ */ React2.createElement("path", { d: "M12 9v4" }), /* @__PURE__ */ React2.createElement("path", { d: "M12 17h.01" }));
+}
+function IconMerge({ size = 16 } = {}) {
+  return /* @__PURE__ */ React2.createElement(Svg, { size, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("circle", { cx: "18", cy: "18", r: "3" }), /* @__PURE__ */ React2.createElement("circle", { cx: "6", cy: "6", r: "3" }), /* @__PURE__ */ React2.createElement("path", { d: "M6 21V9a9 9 0 0 0 9 9" }));
+}
+function IconSchedule() {
+  return /* @__PURE__ */ React2.createElement(Svg, { size: 18, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M13 13.74a2 2 0 0 1-2 0L2.5 8.87a1 1 0 0 1 0-1.74L11 2.26a2 2 0 0 1 2 0l8.5 4.87a1 1 0 0 1 0 1.74z" }), /* @__PURE__ */ React2.createElement("path", { d: "m20 14.285 1.5.845a1 1 0 0 1 0 1.74L13 21.74a2 2 0 0 1-2 0l-8.5-4.87a1 1 0 0 1 0-1.74l1.5-.845" }));
+}
+function IconRefresh() {
+  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" }), /* @__PURE__ */ React2.createElement("path", { d: "M21 3v5h-5" }), /* @__PURE__ */ React2.createElement("path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" }), /* @__PURE__ */ React2.createElement("path", { d: "M8 16H3v5" }));
+}
+
 // src/client/ui.tsx
 function loadUi() {
   try {
@@ -163,17 +1125,8 @@ function ActionButton({
 }
 
 // src/client/vendor/FileDiff.tsx
-var import_react = require("react");
+var import_react2 = require("react");
 var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
-
-// df:dev-flow:css-registry
-var chunks = [];
-function register(text) {
-  chunks.push(text);
-}
-function all() {
-  return chunks.join("\n");
-}
 
 // src/client/vendor/FileDiff.module.css
 register("/** Shared comparison layout, header, states, and numbered diff lines for previews and review tabs. */\n.df-root-683bfa { --diff-empty-fill: color-mix(in srgb, var(--dsw-alias-interactive-bg-hover) 50%, transparent); display: flex; flex-direction: column; box-sizing: border-box; width: 100%; min-height: 0; color: var(--dsw-alias-label-primary); }\n.df-header-683bfa { display: flex; flex: 0 0 auto; gap: 6px; align-items: center; box-sizing: border-box; height: 38px; padding: 0 6px 0 8px; border-bottom: 0.5px solid var(--dsw-alias-border-l3); }\n.df-status-683bfa { display: flex; gap: 12px; align-items: center; margin: 0; padding: 16px; font-size: 13px; color: var(--dsw-alias-label-secondary); }\n.df-body-683bfa { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; overflow: auto; padding: 8px 0 16px; font: var(--dsw-font-markdown-code-block); }\n.df-columns-683bfa { display: grid; flex: 1 1 auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; }\n/* One intrinsic-width track keeps every hunk and row painted across the scrollable content. */\n.df-column-683bfa, .df-body-683bfa[data-review-view='unified']:not([data-review-wrap]) { display: grid; grid-template-columns: minmax(max-content, 100%); align-content: start; }\n.df-column-683bfa { min-width: 0; overflow-x: scroll; overscroll-behavior: none; }\n.df-column-683bfa + .df-column-683bfa { border-left: 0.5px solid var(--dsw-alias-border-l3); }\n.df-sideLine-683bfa { display: grid; grid-template-columns: 3.5em max-content; box-sizing: border-box; min-width: 100%; width: max-content; min-height: 22px; line-height: 22px; white-space: pre; }\n.df-note-683bfa { margin: 0; padding: 4px 16px 8px; font: var(--dsw-font-xs-13); color: var(--dsw-alias-label-tertiary); }\n.df-hunk-683bfa { margin-bottom: 8px; }\n.df-hunkHeader-683bfa { padding: 4px 16px; color: var(--dsw-alias-label-tertiary); white-space: pre; }\n.df-line-683bfa { display: grid; grid-template-columns: 3.5em 3.5em 1.2em minmax(0, 1fr); box-sizing: border-box; min-height: 22px; line-height: 22px; white-space: pre; }\n.df-splitLine-683bfa { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 22px; line-height: 22px; white-space: pre; }\n.df-cell-683bfa { display: grid; grid-template-columns: 3.5em minmax(0, 1fr); box-sizing: border-box; min-width: 0; }\n.df-cell-683bfa + .df-cell-683bfa { border-left: 0.5px solid var(--dsw-alias-border-l3); }\n.df-number-683bfa { padding-right: 8px; color: var(--dsw-alias-label-tertiary); text-align: right; user-select: none; }\n.df-sign-683bfa { text-align: center; user-select: none; }\n.df-text-683bfa { padding-right: 16px; }\n.df-body-683bfa[data-review-wrap] .df-line-683bfa, .df-body-683bfa[data-review-wrap] .df-splitLine-683bfa { white-space: pre-wrap; }\n.df-body-683bfa[data-review-wrap] .df-text-683bfa { overflow-wrap: anywhere; }\n.df-add-683bfa { --diff-gutter-fill: var(--dsw-alias-file-diff-added-gutter); --diff-marker: var(--dsw-alias-file-diff-added-marker); background: var(--dsw-alias-file-diff-added-bg); }\n.df-del-683bfa { --diff-gutter-fill: var(--dsw-alias-file-diff-deleted-gutter); --diff-marker: var(--dsw-alias-file-diff-deleted-marker); background: var(--dsw-alias-file-diff-deleted-bg); }\n.df-add-683bfa .df-number-683bfa, .df-del-683bfa .df-number-683bfa { background: var(--diff-gutter-fill); color: var(--diff-marker); }\n.df-add-683bfa .df-number-683bfa:first-child, .df-del-683bfa .df-number-683bfa:first-child { box-shadow: inset 3px 0 0 var(--diff-marker); }\n.df-add-683bfa .df-sign-683bfa, .df-del-683bfa .df-sign-683bfa { color: var(--diff-marker); }\n.df-context-683bfa .df-text-683bfa { color: var(--dsw-alias-label-secondary); }\n.df-empty-683bfa { background: var(--diff-empty-fill); }\n");
@@ -275,9 +1228,9 @@ function hunkHeader(hunk) {
   return `@@ -${hunk.oldStart},${hunk.oldLines} +${hunk.newStart},${hunk.newLines} @@`;
 }
 function SplitColumns({ hunks, highlights }) {
-  const paired = (0, import_react.useMemo)(() => hunks.map((hunk) => ({ header: hunkHeader(hunk), rows: splitRows(hunk) })), [hunks]);
-  const columns = (0, import_react.useRef)({ left: null, right: null });
-  const offsets = (0, import_react.useRef)({ left: { scrollLeft: 0, scrollTop: 0 }, right: { scrollLeft: 0, scrollTop: 0 } });
+  const paired = (0, import_react2.useMemo)(() => hunks.map((hunk) => ({ header: hunkHeader(hunk), rows: splitRows(hunk) })), [hunks]);
+  const columns = (0, import_react2.useRef)({ left: null, right: null });
+  const offsets = (0, import_react2.useRef)({ left: { scrollLeft: 0, scrollTop: 0 }, right: { scrollLeft: 0, scrollTop: 0 } });
   const follow = (side) => (event) => {
     const peer = side === "left" ? "right" : "left";
     const other = columns.current[peer];
@@ -310,9 +1263,9 @@ function SplitColumns({ hunks, highlights }) {
 }
 function TextDiff({ diff, split, wrap, t }) {
   const note = noteOf(diff);
-  const { hunks, truncated } = (0, import_react.useMemo)(() => renderedHunks(diff.hunks), [diff.hunks]);
+  const { hunks, truncated } = (0, import_react2.useMemo)(() => renderedHunks(diff.hunks), [diff.hunks]);
   const highlighter = (0, import_dsh_client_ui_primitives.useCodeHighlighter)((0, import_dsh_client_ui_primitives.languageForPath)(diff.path));
-  const highlights = (0, import_react.useMemo)(() => hunks.map((hunk) => hunkHighlights(hunk, highlighter)), [hunks, highlighter]);
+  const highlights = (0, import_react2.useMemo)(() => hunks.map((hunk) => hunkHighlights(hunk, highlighter)), [hunks, highlighter]);
   return /* @__PURE__ */ React.createElement("div", { className: FileDiff_default.body, "data-review-view": split ? "split" : "unified", "data-review-wrap": wrap || void 0 }, note !== void 0 && /* @__PURE__ */ React.createElement("p", { className: FileDiff_default.note, "data-diff-note": hunks.length === 0 ? "empty" : "metadata" }, t(note)), diff.coarse && /* @__PURE__ */ React.createElement("p", { className: FileDiff_default.note, "data-diff-coarse": true }, t("diff.coarse")), truncated && /* @__PURE__ */ React.createElement("p", { className: FileDiff_default.note, "data-diff-truncated": true }, t("diff.truncated", { count: String(MAX_RENDERED_LINES) })), split && !wrap ? /* @__PURE__ */ React.createElement(SplitColumns, { hunks, highlights }) : hunks.map((hunk, position) => {
     const highlighted = highlights[position];
     return /* @__PURE__ */ React.createElement("section", { key: position, className: FileDiff_default.hunk }, /* @__PURE__ */ React.createElement("div", { className: FileDiff_default.hunkHeader, "data-diff-hunk-header": true }, hunkHeader(hunk)), split ? splitRows(hunk).map((row, at) => /* @__PURE__ */ React.createElement("div", { key: at, className: FileDiff_default.splitLine, "data-diff-line": splitRowKind(row) }, /* @__PURE__ */ React.createElement("span", { className: `${FileDiff_default.cell} ${row.left === void 0 ? FileDiff_default.empty : FileDiff_default[row.left.kind]}` }, /* @__PURE__ */ React.createElement("span", { className: FileDiff_default.number }, row.left?.no ?? ""), /* @__PURE__ */ React.createElement(DiffText, { text: row.left?.text ?? "", spans: row.left === void 0 ? void 0 : highlighted?.old?.get(row.left.no) })), /* @__PURE__ */ React.createElement("span", { className: `${FileDiff_default.cell} ${row.right === void 0 ? FileDiff_default.empty : FileDiff_default[row.right.kind]}` }, /* @__PURE__ */ React.createElement("span", { className: FileDiff_default.number }, row.right?.no ?? ""), /* @__PURE__ */ React.createElement(DiffText, { text: row.right?.text ?? "", spans: row.right === void 0 ? void 0 : highlighted?.new?.get(row.right.no) })))) : hunkRows(hunk).map((row, at) => /* @__PURE__ */ React.createElement("div", { key: at, className: `${FileDiff_default.line} ${FileDiff_default[row.kind]}`, "data-diff-line": row.kind }, /* @__PURE__ */ React.createElement("span", { className: FileDiff_default.number }, row.old ?? ""), /* @__PURE__ */ React.createElement("span", { className: FileDiff_default.number }, row.new ?? ""), /* @__PURE__ */ React.createElement("span", { className: FileDiff_default.sign }, row.kind === "add" ? "+" : row.kind === "del" ? "-" : " "), /* @__PURE__ */ React.createElement(DiffText, { text: row.text, spans: row.kind === "add" ? highlighted?.new?.get(row.new) : highlighted?.old?.get(row.old) }))));
@@ -320,22 +1273,22 @@ function TextDiff({ diff, split, wrap, t }) {
 }
 
 // src/client/diff-tab.tsx
-var { useEffect, useState } = React;
+var { useEffect: useEffect2, useState: useState2 } = React;
 var APP_CHOICE_KEY = "dev-flow.open-in-app.choice";
 function OpenInApp({ path, t, openApps, openPath }) {
-  const [apps, setApps] = useState(null);
-  const [problem, setProblem] = useState("");
-  const [chosen, setChosen] = useState(() => {
+  const [apps, setApps] = useState2(null);
+  const [problem, setProblem] = useState2("");
+  const [chosen, setChosen] = useState2(() => {
     try {
       return window.localStorage.getItem(APP_CHOICE_KEY) ?? "";
     } catch {
       return "";
     }
   });
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState2(false);
   const box = React.useRef(null);
   const ready = path !== "" && openPath !== void 0;
-  useEffect(() => {
+  useEffect2(() => {
     let alive = true;
     if (path === "" || openApps === void 0) {
       setApps([]);
@@ -357,7 +1310,7 @@ function OpenInApp({ path, t, openApps, openPath }) {
       alive = false;
     };
   }, [openApps, path]);
-  useEffect(() => {
+  useEffect2(() => {
     if (!open) return;
     const close = (event) => {
       if (box.current !== null && event.target instanceof Node && box.current.contains(event.target)) return;
@@ -438,15 +1391,15 @@ function DiffTab({
   const address = tab === void 0 ? void 0 : tab.navigation?.address ?? tab.contentId;
   const target = parseDiffAddress(address);
   const tabId = tab?.id ?? "";
-  const [view, setView] = useState(() => views.get(tabId) ?? DEFAULT_VIEW);
-  const [files, setFiles] = useState(null);
-  const [failed, setFailed] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  const [menuOpen, setMenuOpen] = useState(false);
-  useEffect(() => {
+  const [view, setView] = useState2(() => views.get(tabId) ?? DEFAULT_VIEW);
+  const [files, setFiles] = useState2(null);
+  const [failed, setFailed] = useState2("");
+  const [attempt, setAttempt] = useState2(0);
+  const [menuOpen, setMenuOpen] = useState2(false);
+  useEffect2(() => {
     if (tabId !== "") views.set(tabId, view);
   }, [tabId, view]);
-  useEffect(() => {
+  useEffect2(() => {
     const signal = tab?.signal;
     if (signal === void 0 || tabId === "") return void 0;
     const forget = () => {
@@ -457,7 +1410,7 @@ function DiffTab({
     return () => signal.removeEventListener("abort", forget);
   }, [tab?.signal, tabId]);
   const taskId = target?.taskId;
-  useEffect(() => {
+  useEffect2(() => {
     if (sessionId === void 0 || taskId === void 0) {
       setFiles([]);
       return void 0;
@@ -474,7 +1427,7 @@ function DiffTab({
   }, [sessionId, call, taskId, attempt]);
   const revision = tab?.navigation?.revision ?? 0;
   const requested = navigatedIndex(tab?.navigation?.params);
-  useEffect(() => {
+  useEffect2(() => {
     if (files === null || files.length === 0 || tabId === "") return;
     if ((appliedRevisions.get(tabId) ?? -1) === revision) return;
     appliedRevisions.set(tabId, revision);
@@ -484,9 +1437,9 @@ function DiffTab({
   const index = files === null || files.length === 0 ? 0 : Math.min(view.index, files.length - 1);
   const file = files?.[index];
   const retry = () => setAttempt((value) => value + 1);
-  const [slotDir, setSlotDir] = useState("");
-  const [workspace, setWorkspace] = useState("");
-  useEffect(() => {
+  const [slotDir, setSlotDir] = useState2("");
+  const [workspace, setWorkspace] = useState2("");
+  useEffect2(() => {
     if (sessionId === void 0 || taskId === void 0 || file === void 0) {
       setSlotDir("");
       return void 0;
@@ -520,12 +1473,22 @@ function DiffTab({
       const absolute = `${base.replace(/\/+$/u, "")}/${file.path}`;
       const root = typeof snapshot?.workspace === "string" ? snapshot.workspace.replace(/\/+$/u, "") : "";
       const relative = root !== "" && absolute.startsWith(`${root}/`) ? absolute.slice(root.length + 1) : void 0;
-      const opened = openFileAt(absolute, relative);
-      if (opened === false && openPath !== void 0) {
-        void openPath(absolute, "open").then((ok) => {
-          if (!ok) console.info("[dev-flow] \u6587\u4EF6\u65E2\u8FDB\u4E0D\u4E86\u4FA7\u8FB9\u680F\uFF0C\u4E5F\u6253\u4E0D\u5F00\u9ED8\u8BA4\u5E94\u7528", absolute);
-        });
+      const result = openFileAt(absolute, relative);
+      if (result.ok) return;
+      console.info("[dev-flow] \u4FA7\u8FB9\u680F\u6253\u4E0D\u5F00\uFF0C\u6539\u7528\u9ED8\u8BA4\u5E94\u7528", absolute, result.reason);
+      const fail = (extra) => notify(`${t("review.openFileFailed")}
+${result.reason || extra}`);
+      if (openPath === void 0) {
+        fail("\u6CA1\u6709\u53EF\u7528\u7684\u9ED8\u8BA4\u5E94\u7528");
+        return;
       }
+      void openPath(absolute, "open").then((ok) => {
+        if (ok) return;
+        fail("\u9ED8\u8BA4\u5E94\u7528\u4E5F\u6CA1\u80FD\u6253\u5F00");
+      }).catch((error) => {
+        console.info("[dev-flow] \u9ED8\u8BA4\u5E94\u7528\u6253\u5F00\u5931\u8D25", absolute, error);
+        fail(error instanceof Error ? error.message : String(error));
+      });
     }).catch((error) => console.info("[dev-flow] \u6253\u4E0D\u5F00\u6587\u4EF6\uFF1A\u8BFB\u53D6\u5FEB\u7167\u5931\u8D25", error));
   };
   const pathOf = (entry) => `${entry.repo}/${entry.path}`;
@@ -577,7 +1540,7 @@ function DiffTab({
       }
     }
   );
-  return /* @__PURE__ */ React.createElement("div", { className: "df-review" }, /* @__PURE__ */ React.createElement("div", { className: "df-review-head" }, files === null || files.length === 0 ? /* @__PURE__ */ React.createElement("span", { className: "df-review-file" }, target?.title ?? "") : selector, file === void 0 ? null : /* @__PURE__ */ React.createElement("span", { className: "df-review-counts" }, counts(file)), /* @__PURE__ */ React.createElement("span", { className: "df-review-tools" }, /* @__PURE__ */ React.createElement(Tooltip, { ui, label: t(view.split ? "review.unified" : "review.split") }, /* @__PURE__ */ React.createElement(
+  return /* @__PURE__ */ React.createElement("div", { className: "df-review" }, /* @__PURE__ */ React.createElement(Toaster, null), /* @__PURE__ */ React.createElement("div", { className: "df-review-head" }, files === null || files.length === 0 ? /* @__PURE__ */ React.createElement("span", { className: "df-review-file" }, target?.title ?? "") : selector, file === void 0 ? null : /* @__PURE__ */ React.createElement("span", { className: "df-review-counts" }, counts(file)), /* @__PURE__ */ React.createElement("span", { className: "df-review-tools" }, /* @__PURE__ */ React.createElement(Tooltip, { ui, label: t(view.split ? "review.unified" : "review.split") }, /* @__PURE__ */ React.createElement(
     "button",
     {
       type: "button",
@@ -682,6 +1645,7 @@ var zh = {
   "review.nowrap": "\u5173\u95ED\u81EA\u52A8\u6362\u884C",
   "review.wrapAria": "\u81EA\u52A8\u6362\u884C",
   "review.openFile": "\u5728\u4FA7\u8FB9\u680F\u6253\u5F00\u6574\u4E2A\u6587\u4EF6",
+  "review.openFileFailed": "\u8FD9\u4E2A\u6587\u4EF6\u6253\u4E0D\u5F00\uFF1A\u4FA7\u8FB9\u680F\u4E0D\u63A5\u53D7\u8BE5\u8DEF\u5F84\uFF0C\u9ED8\u8BA4\u5E94\u7528\u4E5F\u6CA1\u80FD\u6253\u5F00",
   "review.openInAppEmpty": "\u6CA1\u6709\u53EF\u7528\u7684\u5E94\u7528",
   "review.reveal": "\u663E\u793A\u6587\u4EF6\u4F4D\u7F6E",
   "review.openInApp": "\u5728\u9ED8\u8BA4\u5E94\u7528\u6253\u5F00",
@@ -932,6 +1896,7 @@ var en = {
   "review.nowrap": "Disable line wrap",
   "review.wrapAria": "Line wrap",
   "review.openFile": "Open the whole file in the sidebar",
+  "review.openFileFailed": "Cannot open this file: the sidebar rejects the path and the default app failed too",
   "review.openInAppEmpty": "No app available",
   "review.reveal": "Show in folder",
   "review.openInApp": "Open in default app",
@@ -1661,7 +2626,7 @@ function normalizeSnapshot(value) {
 }
 
 // src/client/pages.tsx
-var { useEffect: useEffect2, useRef: useRef2, useState: useState2 } = React;
+var { useEffect: useEffect3, useRef: useRef3, useState: useState3 } = React;
 function Title({ t }) {
   return /* @__PURE__ */ React.createElement("span", null, t("tab.title"));
 }
@@ -1672,9 +2637,9 @@ function WorkflowSwitch({
   parentSessionId,
   t
 }) {
-  const [enabled, setEnabled] = useState2(false);
-  const [error, setError] = useState2("");
-  useEffect2(() => {
+  const [enabled, setEnabled] = useState3(false);
+  const [error, setError] = useState3("");
+  useEffect3(() => {
     if (parentSessionId || !sessionId) return void 0;
     const controller = new AbortController();
     call("snapshot", { sessionId }, controller.signal).then((value) => {
@@ -1705,12 +2670,12 @@ var PanelBoundary = class extends React.Component {
   }
 };
 function SettingsForm({ ui, view, call, t }) {
-  const [draft, setDraft] = useState2(null);
-  const [catalog, setCatalog] = useState2(null);
-  const [catalogError, setCatalogError] = useState2("");
-  const [routeSession, setRouteSession] = useState2(void 0);
-  const [message, setMessage] = useState2("");
-  useEffect2(() => {
+  const [draft, setDraft] = useState3(null);
+  const [catalog, setCatalog] = useState3(null);
+  const [catalogError, setCatalogError] = useState3("");
+  const [routeSession, setRouteSession] = useState3(void 0);
+  const [message, setMessage] = useState3("");
+  useEffect3(() => {
     if (view === "summary") return void 0;
     const controller = new AbortController();
     call("settings-get", {}, controller.signal).then((value) => setDraft(value)).catch((reason) => setMessage(reason instanceof Error ? reason.message : String(reason)));
@@ -1782,9 +2747,9 @@ function ModelChevron({ ui }) {
   return Icon === void 0 ? /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true" }, "\u203A") : /* @__PURE__ */ React.createElement(Icon, { size: 12 });
 }
 function ModelField({ ui, label, value, catalog, error, onChange }) {
-  const [open, setOpen] = useState2(null);
-  const root = useRef2(null);
-  useEffect2(() => {
+  const [open, setOpen] = useState3(null);
+  const root = useRef3(null);
+  useEffect3(() => {
     if (open === null) return void 0;
     const close = (event) => {
       if (root.current?.contains(event.target) === true) return;
@@ -1892,959 +2857,6 @@ var DEV_FLOW_TOOL = "dev_flow";
 
 // src/client/panel/Panel.tsx
 var import_react4 = require("react");
-
-// src/client/panel/parts.tsx
-var React2 = __toESM(require("react"), 1);
-var import_react2 = require("react");
-
-// src/client/panel/store.ts
-var PREFIX = "dev-flow:panels:";
-var VERSION = 2;
-function storage() {
-  try {
-    if (typeof window === "undefined" || !window.localStorage) return null;
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
-function readPaneLayout(group) {
-  const store2 = storage();
-  if (!store2) return null;
-  try {
-    const raw = store2.getItem(PREFIX + group);
-    if (!raw) return null;
-    const value = JSON.parse(raw);
-    if (!value || !Array.isArray(value.order) || value.version !== VERSION) {
-      store2.removeItem(PREFIX + group);
-      return null;
-    }
-    return {
-      order: value.order.filter((key) => typeof key === "string"),
-      sizes: value.sizes ?? {},
-      ...typeof value.total === "number" && value.total > 0 ? { total: value.total } : {},
-      version: VERSION,
-      collapsed: value.collapsed ?? {}
-    };
-  } catch {
-    return null;
-  }
-}
-function writePaneLayout(group, layout) {
-  const store2 = storage();
-  if (!store2) return;
-  try {
-    store2.setItem(PREFIX + group, JSON.stringify({ ...layout, version: VERSION }));
-  } catch {
-  }
-}
-
-// src/client/panel/ui.module.css
-register("/* \u9762\u677F UI \u57FA\u7840\u4EF6\uFF1A\u9875\u5934\u3001\u5B50\u9762\u677F\u3001\u5217\u8868\u9879\u3001\u72B6\u6001\u3001\u952E\u503C\u4E0E\u8868\u5355\u3002\n   \u989C\u8272\u3001\u5706\u89D2\u3001\u5B57\u53F7\u5168\u90E8\u53D6 DSH \u8BED\u4E49\u53D8\u91CF\uFF0C\u4E0D\u5199\u5B57\u9762\u8272\u503C\u3002 */\n\n.df-pane-307ce1 {\n  position: absolute;\n  inset: 0;\n  display: flex;\n  flex-direction: column;\n  height: 100%;\n  min-height: 0;\n  color: var(--dsw-alias-label-primary);\n  font-size: 13px;\n  line-height: 20px;\n}\n\n/* \u2500\u2500 \u9875\u5934\uFF1A\u6587\u672C tab + \u65F6\u95F4 + \u5237\u65B0 \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n.df-head-307ce1 {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  flex: none;\n  height: 38px;\n  padding: 0 8px 0 16px;\n  border-bottom: 0.5px solid var(--dsw-alias-border-l3);\n}\n\n.df-tab-307ce1,\n.df-tabOn-307ce1 {\n  appearance: none;\n  border: 0;\n  flex: none;\n  padding: 0 10px;\n  height: 26px;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font-family: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  cursor: pointer;\n  white-space: nowrap;\n  transition: color 0.1s ease, background 0.1s ease;\n}\n\n/* \u7B2C\u4E00\u4E2A tab \u7684\u5185\u8FB9\u8DDD\u62B5\u6D88\u6389\uFF0C\u8BA9\u6587\u5B57\u4E0E\u9875\u5934\u5DE6\u5185\u8FB9\u8DDD\uFF0816px\uFF09\u4E25\u683C\u5BF9\u9F50 */\n.df-tab-307ce1:first-of-type,\n.df-tabOn-307ce1:first-of-type {\n  margin-left: -10px;\n}\n\n.df-tab-307ce1:hover {\n  color: var(--dsw-alias-label-primary);\n}\n\n.df-tab-307ce1:focus-visible,\n.df-tabOn-307ce1:focus-visible {\n  outline: 1px solid var(--dsw-alias-border-l2);\n  outline-offset: 1px;\n}\n\n.df-tabOn-307ce1 {\n  color: var(--dsw-alias-label-primary);\n  font-weight: 500;\n}\n\n@media (hover: hover) {\n  .df-tab-307ce1:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n    color: var(--dsw-alias-label-primary);\n  }\n}\n\n.df-stamp-307ce1 {\n  margin-left: auto;\n  padding: 0 8px 0 12px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 12px;\n  line-height: 16px;\n  font-variant-numeric: tabular-nums;\n}\n\n.df-iconButton-307ce1 {\n  appearance: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 26px;\n  height: 26px;\n  border: 0;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  cursor: pointer;\n}\n\n.df-iconButton-307ce1:disabled {\n  color: var(--dsw-alias-label-tertiary);\n  cursor: not-allowed;\n}\n\n@media (hover: hover) {\n  .df-iconButton-307ce1:not(:disabled):hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n    color: var(--dsw-alias-label-primary);\n  }\n}\n\n@media (hover: hover) {\n  .df-iconButton-307ce1:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n    color: var(--dsw-alias-label-primary);\n  }\n}\n\n/* \u2500\u2500 \u5B50\u9762\u677F \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n.df-group-307ce1 {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 auto;\n  min-height: 0;\n  overflow: hidden;\n}\n\n.df-panel-307ce1 {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  flex: 0 0 auto;\n  min-height: 0;\n  overflow: hidden;\n  border-top: 0.5px solid var(--dsw-alias-border-l3);\n  /* \u6298\u53E0/\u5C55\u5F00\u65F6\u9AD8\u5EA6\u5E73\u6ED1\u8FC7\u6E21\uFF1B\u62D6\u62FD\u671F\u95F4\u5173\u6389\uFF0C\u907F\u514D\u8DDF\u4E0D\u4E0A\u6307\u9488\u3002 */\n  transition: flex-basis 180ms cubic-bezier(0.2, 0.7, 0.3, 1);\n}\n\n.df-groupResizing-307ce1 .df-panel-307ce1,\n.df-groupMoving-307ce1 .df-panel-307ce1 {\n  transition: none;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .df-panel-307ce1 {\n    transition: none;\n  }\n}\n\n/* \u4E0A\u8FB9\u6846\u5C31\u662F\u62D6\u62FD\u624B\u67C4\uFF1A\u70ED\u533A\u76D6\u5728\u8FB9\u6846\u4E0A\u4E0B\u5404 5px\u3002\n   \u6CE8\u610F .df-panel-307ce1 \u662F overflow:hidden\uFF0C\u865A\u7EBF\u5FC5\u987B\u843D\u5728\u9762\u677F\u5185\u90E8\u90A3\u534A\u533A\uFF08grip \u5185 top>=5\uFF09\uFF0C\n   \u5426\u5219\u4F1A\u88AB\u88C1\u6389\u2014\u2014\u4E4B\u524D\u300C\u60AC\u505C\u6CA1\u9AD8\u4EAE\u300D\u5C31\u662F\u8FD9\u4E2A\u539F\u56E0\u3002 */\n.df-grip-307ce1 {\n  position: absolute;\n  left: 0;\n  right: 0;\n  top: -5px;\n  height: 11px;\n  z-index: 2;\n  cursor: row-resize;\n  background: transparent;\n  touch-action: none;\n}\n\n/* \u901A\u680F\u7EC6\u7EBF\uFF08\u843D\u70B9\u5373\u5206\u5272\u7EBF\u4F4D\u7F6E\uFF09 */\n.df-grip-307ce1::after {\n  content: '';\n  position: absolute;\n  left: 0;\n  right: 0;\n  top: 5px;\n  height: 1px;\n  background: transparent;\n  transition: background-color 120ms ease;\n}\n\n/* \u5C45\u4E2D\u6293\u624B\uFF1A\u5BBD 28\u3001\u9AD8 3 \u7684\u5706\u89D2\u77ED\u6A2A\uFF0C\u544A\u8BC9\u7528\u6237\u8FD9\u91CC\u80FD\u62D6 */\n.df-grip-307ce1::before {\n  content: '';\n  position: absolute;\n  left: 50%;\n  top: 4px;\n  width: 28px;\n  height: 3px;\n  margin-left: -14px;\n  border-radius: 2px;\n  background: transparent;\n  transition: background-color 120ms ease;\n}\n\n@media (hover: hover) {\n  .df-grip-307ce1:hover::after {\n    height: 2px;\n    background: var(--dsw-alias-label-secondary);\n  }\n  .df-grip-307ce1:hover::before {\n    background: var(--dsw-alias-label-secondary);\n  }\n}\n.df-grip-307ce1:focus-visible::after,\n.df-grip-307ce1:focus-visible::before {\n  background: var(--dsw-alias-label-secondary);\n}\n.df-gripActive-307ce1::after {\n  height: 2px;\n  background: var(--dsw-alias-label-primary);\n}\n.df-gripActive-307ce1::before {\n  background: var(--dsw-alias-label-primary);\n}\n/* \u62D6\u52A8\u5206\u9694\u6761\u65F6\u6574\u7EC4\u4E0D\u5403\u6307\u9488\u3001\u6587\u672C\u4E0D\u9009\u4E2D\uFF0C\u5149\u6807\u4FDD\u6301\u4E0A\u4E0B\u7BAD\u5934\u3002 */\n.df-groupResizing-307ce1 {\n  cursor: row-resize;\n  user-select: none;\n}\n.df-groupResizing-307ce1 * {\n  cursor: row-resize !important;\n  user-select: none !important;\n}\n/* \u62D6\u52A8\u6807\u9898\u6362\u5E8F\uFF1A\u88AB\u62D6\u7684\u5757\u534A\u900F\u660E\uFF0C\u843D\u70B9\u753B\u4E00\u6761 2px \u7684\u7EBF\u3002 */\n.df-panelMoving-307ce1 {\n  opacity: 0.55;\n}\n/* \u300C\u5DF2\u62FF\u8D77\u300D\uFF1A\u6807\u9898\u6761\u6362\u6210\u6D45\u8272\u586B\u5145 + \u865A\u7EBF\u63CF\u8FB9\uFF0C\u660E\u786E\u8FD9\u4E00\u5757\u6B63\u5728\u88AB\u62D6\u3002 */\n.df-panelMoving-307ce1 > .df-panelHead-307ce1 {\n  cursor: grabbing;\n  background: var(--dsw-alias-interactive-bg-hover);\n  box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l2);\n  border-radius: 6px;\n}\n.df-dragGhost-307ce1 {\n  position: fixed;\n  gap: 6px;\n  max-width: 240px;\n  z-index: 20;\n  display: inline-flex;\n  align-items: center;\n  height: 24px;\n  padding: 0 10px;\n  border-radius: 6px;\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  background: var(--dsw-alias-bg-layer-1);\n  color: var(--dsw-alias-label-primary);\n  font-size: 13px;\n  line-height: 20px;\n  white-space: nowrap;\n  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);\n  pointer-events: none;\n}\n/* VS Code \u5F0F\u63D2\u5165\u7EBF\uFF1A2px \u4E3B\u8272\u7EBF + \u4E24\u7AEF\u5C0F\u5706\u5934\u3002 */\n.df-dropLine-307ce1 {\n  position: fixed;\n  height: 2px;\n  z-index: 999;\n  border-radius: 1px;\n  background: var(--dsw-alias-label-primary);\n  box-shadow: 0 0 0 1px var(--dsw-alias-bg-base);\n  pointer-events: none;\n}\n.df-dropLine-307ce1::before,\n.df-dropLine-307ce1::after {\n  content: '';\n  position: absolute;\n  top: -1px;\n  width: 4px;\n  height: 4px;\n  border-radius: 50%;\n  background: inherit;\n}\n.df-dropLine-307ce1::before { left: -2px; }\n.df-dropLine-307ce1::after { right: -2px; }\n\n.df-group-307ce1>.df-panel-307ce1:first-child {\n  border-top: 0;\n}\n\n.df-panelHead-307ce1 {\n  appearance: none;\n  outline: none;\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex: none;\n  width: auto;\n  margin: 0 8px;\n  /* \u6807\u9898\u884C\u8981\u653E\u5F97\u4E0B 26px \u7684\u56FE\u6807\u952E\uFF1A26 + \u4E0A\u4E0B\u5404 2px */\n  height: 30px;\n  /* \u53F3\u4FA7\u8865\u4E0A\u5185\u5BB9\u533A\u4E3A\u6EDA\u52A8\u6761\u9884\u7559\u7684\u5BBD\u5EA6\uFF0C\u6807\u9898\u529F\u80FD\u533A\u4E0E\u5217\u8868\u884C\u53F3\u7F18\u5BF9\u9F50 */\n  padding: 0 calc(8px + var(--df-gutter, 0px)) 0 8px;\n  border: 0;\n  border-radius: 0;\n  cursor: grab;\n  background: transparent;\n  color: var(--dsw-alias-label-tertiary);\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n  transition: color 120ms ease;\n}\n\n/* \u53EA\u9760\u58A8\u8272\u4E0E\u7BAD\u5934\u53D8\u6DF1\u8868\u793A\u53EF\u70B9\uFF1A\u6574\u884C\u94FA\u5E95\u8272\u4F1A\u50CF\u201C\u88AB\u9009\u4E2D\u201D\uFF0C\u592A\u91CD */\n@media (hover: hover) {\n  .df-panelHead-307ce1:hover {\n    color: var(--dsw-alias-label-secondary);\n  }\n\n  .df-panelHead-307ce1:hover .df-headStatus-307ce1 {\n    color: var(--dsw-alias-label-secondary);\n  }\n\n  .df-panelHead-307ce1:hover .df-panelChev-307ce1 {\n  transition: transform 150ms ease;\n    color: var(--dsw-alias-label-secondary);\n  }\n}\n\n.df-panelHead-307ce1:active {\n  color: var(--dsw-alias-label-primary);\n}\n\n/* \u6807\u9898\u4E0A\u4E0D\u753B\u4EFB\u4F55\u76D2\u5B50\uFF1A\u65E0\u5E95\u8272\u3001\u65E0\u63CF\u8FB9\u3001\u65E0\u5706\u89D2 */\n.df-panelHead-307ce1::before,\n.df-panelHead-307ce1::after {\n  content: none;\n}\n\n/* \u70B9\u51FB\u540E\u4E0D\u8981\u7559\u4E0B\u4E00\u4E2A\u65B9\u6846\uFF1A\u9F20\u6807\u70B9\u51FB\u7ED9 background \u53CD\u9988\uFF0C\u952E\u76D8\u805A\u7126\u624D\u663E\u793A\u6D45\u5E95\u3002\n   \u5BBF\u4E3B\u9875\u9762\u7ED9 button \u7684 :focus-visible \u63CF\u8FB9\u4F18\u5148\u7EA7\u66F4\u9AD8\uFF0C\u8FD9\u91CC\u663E\u5F0F\u538B\u6389\u3002 */\n.df-panelHead-307ce1:focus,\n.df-panelHead-307ce1:focus-visible,\n.df-panelHead-307ce1:focus-within {\n  outline: none !important;\n  box-shadow: none !important;\n}\n\n.df-panelHead-307ce1:focus-visible {\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-panelTitle-307ce1 {\n  font-size: 13px;\n  font-weight: 400;\n  white-space: nowrap;\n}\n\n.df-panelCount-307ce1 {\n  color: inherit;\n  font-size: 12px;\n  font-variant-numeric: tabular-nums;\n}\n\n.df-panelTail-307ce1 {\n  margin-left: auto;\n  display: inline-flex;\n  align-items: center;\n  /* \u4E0E\u884C\u5185 .df-trailActions-307ce1 \u7684\u95F4\u8DDD\u4E00\u81F4\uFF0C\u4E24\u9897\u56FE\u6807\u952E\u624D\u4F1A\u843D\u5728\u540C\u4E00\u5217 */\n  gap: 2px;\n  min-width: 0;\n  /* \u4E0E .df-trailActions-307ce1 \u540C\u4E00\u4EFD\u8865\u507F\uFF1A26px \u76D2\u91CC 16px \u5B57\u5F62\u5185\u7F29 5px + \u56FE\u6807\u81EA\u8EAB\u7EA6 2px \u7559\u767D\uFF0C\n     \u4E0D\u8865\u7684\u8BDD\u6807\u9898\u4E0A\u7684\u56FE\u6807\u4F1A\u6BD4\u5217\u8868\u884C\u53F3\u79FB 7px */\n  margin-right: -7px;\n}\n\n/* \u5206\u533A\u6536\u8D77\u65F6\uFF0C\u6807\u9898\u53F3\u4FA7\u7684\u529F\u80FD\u533A\u6574\u5757\u4E0D\u5C55\u793A */\n.df-panelCollapsed-307ce1 .df-panelTail-307ce1 {\n  display: none;\n}\n\n/* \u529F\u80FD\u533A\u91CC\u7684\u77ED\u63D0\u793A\uFF08\u5DF2\u9009 N / \u5931\u8D25\u539F\u56E0\uFF09 */\n.df-tailText-307ce1 {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  margin-right: 4px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-headStatus-307ce1 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 11px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-panelChev-307ce1 {\n  display: inline-flex;\n  /* \u653E\u5230\u6807\u9898\u5DE6\u4FA7\uFF1A\u5DE6\u4FA7\u7559\u767D\u62B5\u6D88 chevron \u58A8\u8FF9\u5728 24 viewBox \u91CC\u7684\u5185\u7F29 */\n  margin-left: -3px;\n  margin-right: 2px;\n  color: var(--dsw-alias-label-tertiary);\n  transform: rotate(0deg);\n  transition: transform 120ms ease;\n}\n\n.df-panelOpen-307ce1 .df-headStatus-307ce1 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 11px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-panelOpen-307ce1 .df-panelChev-307ce1 {\n  transform: rotate(90deg);\n}\n\n.df-panelBody-307ce1 {\n  flex: 1;\n  min-height: 0;\n  overflow: auto;\n  /* \u65E0\u8BBA\u6709\u6CA1\u6709\u6EDA\u52A8\u6761\uFF0C\u53F3\u4FA7\u90FD\u9884\u7559\u540C\u6837\u5BBD\u5EA6\uFF1A\u5185\u5BB9\u53F3\u7F18\u4E0D\u4F1A\u56E0\u4E3A\u6EDA\u52A8\u6761\u51FA\u73B0/\u6D88\u5931\u800C\u8DF3\u52A8 */\n  scrollbar-gutter: stable;\n  padding-bottom: 4px;\n}\n\n/* \u6298\u53E0\u65F6 body \u4ECD\u5728\u6D41\u91CC\uFF0C\u7531\u5206\u533A\u9AD8\u5EA6\u88C1\u5207\uFF0C\u8FD9\u6837\u6536\u8D77/\u5C55\u5F00\u65F6\u5185\u5BB9\u662F\u8DDF\u7740\u9AD8\u5EA6\u4E00\u8D77\u88AB\u88C1\u5F00\u7684 */\n.df-panelCollapsed-307ce1 .df-panelBody-307ce1 {\n  overflow: hidden;\n}\n\n.df-panelOpen-307ce1 {\n  flex-grow: 1;\n}\n\n.df-sash-307ce1 {\n  flex: none;\n  height: 9px;\n  cursor: row-resize;\n  position: relative;\n}\n\n.df-sash-307ce1::after {\n  content: '';\n  position: absolute;\n  left: 0;\n  right: 0;\n  top: 3px;\n  height: 1px;\n  background: transparent;\n}\n\n@media (hover: hover) {\n  .df-sash-307ce1:hover::after {\n    background: var(--dsw-alias-border-l2);\n  }\n}\n\n.df-sashActive-307ce1::after {\n  background: var(--dsw-alias-border-l2);\n}\n\n/* \u2500\u2500 \u5217\u8868\u9879 \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n.df-item-307ce1 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  height: 38px;\n  padding: 0 16px;\n  border-radius: var(--dsw-radius-sm, 6px);\n  color: var(--dsw-alias-label-primary);\n}\n\n/* \u53EF\u70B9\u7684\u884C\u4E00\u5B9A\u6709\u53CD\u9988\uFF1A\u6307\u9488 + \u60AC\u505C\u5E95\u8272\uFF0C\u5426\u5219\u7528\u6237\u4E0D\u77E5\u9053\u80FD\u70B9\u3002 */\n.df-item-307ce1[role='button'] {\n  cursor: pointer;\n}\n\n.df-item-307ce1[role='button']:focus-visible {\n  outline: 2px solid var(--dsw-alias-border-l2);\n  outline-offset: -2px;\n}\n\n@media (hover: hover) {\n  .df-item-307ce1[role='button']:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n\n.df-itemSub-307ce1 {\n  height: 30px;\n  padding-left: 44px;\n  font-size: 12px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n@media (hover: hover) {\n  .df-item-307ce1:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n\n.df-itemOn-307ce1 {\n  background: var(--dsw-alias-interactive-bg-hover);\n}\n\n.df-icon-307ce1 {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 20px;\n  height: 20px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-name-307ce1 {\n  flex: 1;\n  min-width: 0;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n/* \u6807\u9898 + \u5206\u652F\u4F5C\u4E3A\u4E00\u6574\u6BB5\u6587\u5B57\u53C2\u4E0E\u7701\u7565\u4E0E\u6EDA\u52A8 */\n.df-nameRun-307ce1 {\n  display: inline;\n  transform: translateX(0);\n}\n\n/* \u60AC\u505C\u6EDA\u52A8\uFF1A\u53BB\u6389\u7701\u7565\u53F7\uFF0C\u4E24\u4FA7\u6E10\u53D8\u6DE1\u51FA\uFF0C\u6574\u6BB5\u5300\u901F\u5E73\u79FB */\n.df-name-307ce1[data-scroll='on'] {\n  text-overflow: clip;\n  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%);\n  mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%);\n}\n\n.df-name-307ce1[data-scroll='on'] .df-nameRun-307ce1 {\n  display: inline-block;\n  transform: translateX(var(--scroll-shift, 0));\n  transition: transform var(--scroll-duration, 2.4s) linear;\n}\n\n/* \u6EDA\u5230\u5E95\uFF1A\u53EA\u5269\u5DE6\u7F18\u6DE1\u51FA\uFF0C\u53F3\u7F18\u906E\u7F69\u64A4\u6389 */\n.df-name-307ce1[data-scroll='done'] {\n  text-overflow: clip;\n  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 10px);\n  mask-image: linear-gradient(90deg, transparent 0, #000 10px);\n}\n\n.df-name-307ce1[data-scroll='done'] .df-nameRun-307ce1 {\n  display: inline-block;\n  transform: translateX(var(--scroll-shift, 0));\n}\n\n.df-name-307ce1[data-scroll='off'] .df-nameRun-307ce1 {\n  transition: transform 180ms ease;\n}\n\n.df-nameText-307ce1 {\n  flex: 0 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.df-itemHint-307ce1 {\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-suffix-307ce1 {\n  margin-left: 8px;\n  color: var(--dsw-alias-label-tertiary);\n  font-family: var(--dsw-font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 11px;\n  line-height: 16px;\n}\n\n.df-trail-307ce1 {\n  display: flex;\n  align-items: center;\n  gap: 14px;\n  flex: none;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  white-space: nowrap;\n}\n\n.df-pair-307ce1 {\n  display: inline-flex;\n  align-items: baseline;\n  gap: 5px;\n}\n\n.df-pairLabel-307ce1 {\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 11px;\n}\n\n.df-pairValue-307ce1 {\n  color: var(--dsw-alias-label-primary);\n  font-size: 13px;\n  font-weight: 500;\n  font-variant-numeric: tabular-nums;\n}\n\n/* \u2500\u2500 \u72B6\u6001\uFF1A\u706F + \u8BCD \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n.df-status-307ce1 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  white-space: nowrap;\n}\n\n.df-lamp-307ce1 {\n  position: relative;\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  flex: none;\n  background: var(--dsw-alias-label-tertiary);\n}\n\n.df-lampOk-307ce1 { background: var(--dsw-alias-state-success-primary); }\n.df-lampWarn-307ce1 { background: var(--dsw-alias-state-warn-primary); }\n.df-lampErr-307ce1 { background: var(--dsw-alias-state-error-primary); }\n.df-lampIdle-307ce1 { background: var(--dsw-alias-label-tertiary); }\n\n/* \u547C\u5438\u706F\uFF1A\u8FDB\u884C\u4E2D\uFF08\u84DD\uFF09\u4E0E\u9A8C\u6536\u4E2D\uFF08\u7425\u73C0\uFF09\u5171\u7528\u540C\u4E00\u5957\u52A8\u6548\uFF0C\u53EA\u6362 --lamp \u989C\u8272\u3002 */\n.df-lampRun-307ce1,\n.df-lampPulse-307ce1 {\n  width: 7px;\n  height: 7px;\n  background: var(--lamp);\n  animation: breathe 1.9s ease-in-out infinite;\n}\n\n.df-lampRun-307ce1::after,\n.df-lampPulse-307ce1::after {\n  content: '';\n  position: absolute;\n  inset: -2px;\n  border-radius: 50%;\n  background: var(--lamp);\n  opacity: 0.22;\n}\n\n.df-lampRun-307ce1 {\n  --lamp: var(--dsw-alias-state-business-primary);\n}\n\n.df-lampPulse-307ce1 {\n  --lamp: var(--dsw-alias-state-warn-primary);\n}\n\n@keyframes breathe {\n  0%, 100% { opacity: 1; }\n  50% { opacity: 0.45; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .df-lampRun-307ce1,\n  .df-lampPulse-307ce1 { animation: none; }\n}\n\n/* \u2500\u2500 \u6307\u6807\u4E0E\u8BF4\u660E \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */\n.df-metrics-307ce1 {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 14px 10px;\n  padding: 14px 16px 14px;\n}\n\n.df-metric-307ce1 {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n\n.df-metricValue-307ce1 {\n  font-size: 22px;\n  line-height: 28px;\n  font-weight: 500;\n  font-variant-numeric: tabular-nums;\n}\n\n.df-metricLabel-307ce1 {\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 12px;\n}\n\n.df-note-307ce1 {\n  padding: 0 16px 8px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 11px;\n  line-height: 16px;\n}\n\n.df-pane-307ce1,\n.df-pane-307ce1 * {\n  box-sizing: border-box;\n}\n\n.df-empty-307ce1 {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  min-height: 96px;\n  padding: 24px 16px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 12px;\n  line-height: 18px;\n  text-align: center;\n}\n\n.df-emptyIcon-307ce1 {\n  display: inline-flex;\n  color: var(--dsw-alias-label-tertiary);\n  opacity: 0.9;\n}\n\n.df-noteIndent-307ce1 {\n  padding: 2px 16px 6px 44px;\n  line-height: 18px;\n}\n\n.df-disclosure-307ce1 {\n  appearance: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 20px;\n  height: 20px;\n  margin: -2px;\n  padding: 0;\n  border: 0;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: transparent;\n  color: var(--dsw-alias-label-tertiary);\n  cursor: pointer;\n}\n\n@media (hover: hover) {\n  .df-disclosure-307ce1:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n    color: var(--dsw-alias-label-secondary);\n  }\n}\n\n.df-disclosure-307ce1:focus-visible {\n  outline: 1px solid var(--dsw-alias-border-l3);\n  outline-offset: 1px;\n}\n\n.df-disclosureOpen-307ce1,\n.df-disclosureClosed-307ce1 {\n  display: inline-flex;\n  transition: transform 120ms ease;\n}\n\n.df-disclosureClosed-307ce1 {\n  transform: rotate(0deg);\n}\n\n.df-disclosureOpen-307ce1 {\n  transform: rotate(90deg);\n}\n\n.df-progress-307ce1 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  font-variant-numeric: tabular-nums;\n}\n\n/* \u9A8C\u6536\u8FDB\u5EA6\u6761\uFF1A\u672A\u5B8C\u6210\u7528\u7425\u73C0\u3001\u5168\u90E8\u901A\u8FC7\u8F6C\u7EFF\uFF1B\u6761\u5BBD\u56FA\u5B9A\uFF0C\u6570\u5B57\u7D27\u968F\u5176\u540E\u3002 */\n.df-bar-307ce1 {\n  display: inline-block;\n  vertical-align: middle;\n  position: relative;\n  width: 44px;\n  height: 4px;\n  border-radius: 2px;\n  background: var(--dsw-alias-border-l1);\n  overflow: hidden;\n}\n.df-barFill-307ce1 {\n  display: block;\n  height: 100%;\n  border-radius: 2px;\n  background: var(--dsw-alias-state-warn-primary);\n  transition: width 180ms ease-out;\n}\n.df-bar-307ce1[data-done='true'] .df-barFill-307ce1 {\n  background: var(--dsw-alias-state-success-primary);\n}\n@media (prefers-reduced-motion: reduce) {\n  .df-barFill-307ce1 { transition: none; }\n}\n.df-progressText-307ce1 {\n  min-width: 0;\n  text-align: right;\n}\n\n.df-detail-307ce1 {\n  padding: 2px 16px 12px;\n}\n\n.df-detailHead-307ce1 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 4px 0 8px;\n}\n\n/* \u8BE6\u60C5\u6807\u9898\u524D\u7684\u7C7B\u578B\u56FE\u6807\uFF1A\u4E0E\u5217\u8868\u884C\u540C\u6B3E\uFF0C\u5C3A\u5BF8\u5BF9\u9F50 13px \u6587\u5B57 */\n.df-detailHeadIcon-307ce1 {\n  flex: none;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 18px;\n  height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-detailHeadTitle-307ce1 {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 13px;\n  line-height: 20px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n}\n\n.df-kvGrid-307ce1 {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  column-gap: 24px;\n}\n\n.df-kvRow-307ce1 {\n  display: flex;\n  gap: 12px;\n  align-items: baseline;\n  min-height: 26px;\n  padding: 3px 0;\n}\n\n.df-kvLabel-307ce1 {\n  flex: none;\n  width: 56px;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-kvValue-307ce1 {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  overflow-wrap: anywhere;\n}\n\n.df-fileList-307ce1 {\n  margin: 4px -16px 6px;\n}\n\n.df-alert-307ce1 {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  margin: 2px 0 10px;\n  padding: 9px 10px;\n  /* \u5DE6\u4FA7 2px \u72B6\u6001\u8272\u7AD6\u6761 + \u4E00\u5708\u53D1\u4E1D\u63CF\u8FB9\uFF1A\u4E0D\u9760\u5E95\u8272\u4E5F\u80FD\u4E00\u773C\u770B\u89C1 */\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-left: 2px solid currentColor;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: var(--dsw-alias-bg-layer-2);\n}\n\n.df-alertIcon-307ce1 {\n  flex: none;\n  display: flex;\n  padding-top: 2px;\n}\n\n.df-alertBody-307ce1 {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.df-alertLine-307ce1 {\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n  word-break: break-word;\n}\n\n.df-detailList-307ce1 {\n  display: flex;\n  flex-direction: column;\n  margin: 2px 0 6px;\n}\n\n/* \u8BE6\u60C5\u91CC\u7684\u4EFB\u52A1\u884C\u548C\u5217\u8868\u9875\u5B8C\u5168\u540C\u4E00\u5957\uFF1A\u62B5\u6D88 .df-detail-307ce1 \u7684 16px \u5185\u8FB9\u8DDD\uFF0C\n   \u8BA9 38px \u7684 Item \u4E0E\u5217\u8868\u9875\u7684\u884C\u4E00\u6837\u8D34\u7740\u9762\u677F\u5DE6\u53F3\u8FB9\u754C\u3002 */\n.df-detailList-307ce1 > * {\n  margin: 0 -16px;\n}\n\n.df-fileRow-307ce1 {\n  /* \u590D\u7528\u5217\u8868\u884C\u8BED\u6CD5\uFF1A\u65E0\u8FB9\u6846\u3001\u65E0\u5E95\u8272\uFF0C\u6574\u884C\u53EF\u70B9\uFF0C\u9760 hover \u63D0\u793A\u53EF\u4EA4\u4E92 */\n  display: flex;\n  gap: 10px;\n  align-items: center;\n  width: 100%;\n  min-height: 30px;\n  margin: 0;\n  padding: 0 16px;\n  border: 0;\n  border-radius: 0;\n  background: none;\n  font: inherit;\n  color: inherit;\n  text-align: left;\n}\n\n.df-fileRow-307ce1:focus-visible {\n  outline: 1.5px solid var(--dsw-alias-border-l4);\n  outline-offset: -2px;\n}\n\n@media (hover: hover) {\n  .df-fileRowAction-307ce1:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n\n.df-filePath-307ce1 {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-family: var(--dsw-alias-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 11px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-fileStats-307ce1 {\n  display: inline-flex;\n  align-items: baseline;\n  gap: 6px;\n  flex: none;\n  margin-left: 12px;\n  font-variant-numeric: tabular-nums;\n  font-size: 12px;\n  line-height: 18px;\n}\n\n/* \u4E24\u5217\u56FA\u5B9A\u5BBD\u5EA6\u3001\u53F3\u5BF9\u9F50\uFF1A\u4F4D\u6570\u53D8\u5316\u65F6\u6570\u5B57\u4E0D\u5DE6\u53F3\u8DF3 */\n.df-fileAdd-307ce1 {\n  color: var(--dsw-alias-state-success-primary);\n}\n\n.df-fileDel-307ce1 {\n  color: var(--dsw-alias-state-error-primary);\n}\n\n.df-emptyText-307ce1 {\n  margin: 0;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-state-error-primary);\n  text-align: center;\n  word-break: break-word;\n}\n\n\n/* \u6587\u5B57\u6309\u94AE\uFF1A\u5DE5\u5177\u680F\u4E0E\u8BE6\u60C5\u64CD\u4F5C\u5171\u7528 */\n.df-btn-307ce1 {\n  appearance: none;\n  flex: none;\n  border: 0;\n  height: 26px;\n  padding: 0 10px;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font-family: inherit;\n  font-size: 12px;\n  line-height: 20px;\n  cursor: pointer;\n  white-space: nowrap;\n}\n\n.df-btn-307ce1:disabled {\n  color: var(--dsw-alias-label-tertiary);\n  cursor: not-allowed;\n}\n\n.df-btnPrimary-307ce1 {\n  color: var(--dsw-alias-label-primary);\n  font-weight: 500;\n}\n\n.df-btnDanger-307ce1 {\n  color: var(--dsw-alias-state-error-primary);\n}\n\n@media (hover: hover) {\n  .df-btn-307ce1:not(:disabled):hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n\n/* \u8BE6\u60C5\u5934\u90E8\u7684\u64CD\u4F5C\u6309\u94AE\u7EC4 */\n.df-detailActions-307ce1 {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  flex: none;\n  /* \u4E0E\u5B50\u9762\u677F\u5934\u90E8\u7684\u6298\u53E0\u7BAD\u5934\u540C\u4E00\u58A8\u8FF9\u53F3\u7F18\uFF1A26px \u76D2\u91CC\u5B57\u5F62\u5185\u7F29 5px\uFF0C\n     \u7BAD\u5934\u53C8\u9760 -5px \u5916\u79FB\uFF0C\u8FD9\u91CC\u8865 -7px \u628A\u56FE\u6807\u58A8\u8FF9\u62C9\u56DE\u540C\u4E00\u6761\u7AD6\u7EBF\u3002 */\n  margin-right: -7px;\n}\n\n.df-check-307ce1 {\n  position: relative;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 4px;\n  color: var(--dsw-alias-bg-base);\n}\n\n.df-checkOn-307ce1 {\n  border-color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-label-primary);\n  color: var(--dsw-alias-bg-base);\n}\n\n/* \u8BE6\u60C5\u91CC\u7684\u300C\u884C + \u53F3\u4FA7\u5224\u5B9A\u6309\u94AE\u300D */\n.df-detailRow-307ce1 {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n}\n\n.df-detailRow-307ce1 > :first-child {\n  flex: 1;\n  min-width: 0;\n}\n\n/* \u5206\u533A\u5185\u64CD\u4F5C\u680F\uFF1A\u5B50\u9762\u677F\u5185\u5BB9\u7684\u7B2C\u4E00\u884C\uFF0C\u653E\u6279\u91CF\u64CD\u4F5C */\n\n\n/* \u6587\u5B57\u6309\u94AE\uFF1A\u5DE5\u5177\u680F\u4E0E\u8BE6\u60C5\u64CD\u4F5C\u5171\u7528 */\n.df-btn-307ce1 {\n  appearance: none;\n  flex: none;\n  border: 0;\n  height: 26px;\n  padding: 0 10px;\n  border-radius: var(--dsw-radius-sm, 6px);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font-family: inherit;\n  font-size: 12px;\n  line-height: 20px;\n  cursor: pointer;\n  white-space: nowrap;\n}\n\n.df-btn-307ce1:disabled {\n  color: var(--dsw-alias-label-tertiary);\n  cursor: not-allowed;\n}\n\n.df-btnPrimary-307ce1 {\n  color: var(--dsw-alias-label-primary);\n  font-weight: 500;\n}\n\n.df-btnDanger-307ce1 {\n  color: var(--dsw-alias-state-error-primary);\n}\n\n@media (hover: hover) {\n  .df-btn-307ce1:not(:disabled):hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n\n/* \u8BE6\u60C5\u5934\u90E8\u7684\u64CD\u4F5C\u6309\u94AE\u7EC4 */\n\n.df-check-307ce1 {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  border: 1px solid var(--dsw-alias-border-l2);\n  border-radius: 4px;\n  color: var(--dsw-alias-bg-base);\n}\n\n.df-checkOn-307ce1 {\n  border-color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-label-primary);\n  color: var(--dsw-alias-bg-base);\n}\n\n/* \u8BE6\u60C5\u91CC\u7684\u300C\u884C + \u53F3\u4FA7\u5224\u5B9A\u6309\u94AE\u300D */\n.df-detailRow-307ce1 {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n}\n\n.df-detailRow-307ce1 > :first-child {\n  flex: 1;\n  min-width: 0;\n}\n\n/* \u9875\u9762\u7EA7\u5DE5\u5177\u680F\uFF1A\u4F4D\u4E8E\u9876\u90E8\u5BFC\u822A\u4E4B\u4E0B\u3001\u5B50\u9762\u677F\u4E4B\u4E0A */\n.df-page-307ce1 {\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 auto;\n  min-height: 0;\n}\n\n.df-toolbar-307ce1 {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  flex: none;\n  height: 36px;\n  padding: 0 8px 0 16px;\n  border-bottom: 0.5px solid var(--dsw-alias-border-l3);\n}\n\n.df-toolbarText-307ce1 {\n  margin-right: auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n/* \u56FE\u6807\u952E\u7684\u72B6\u6001\u53D8\u4F53\uFF1A\u6267\u884C\u952E\u6309\u52A8\u4F5C\u67D3\u8272 */\n.df-iconPrimary-307ce1 {\n  color: var(--dsw-alias-label-primary);\n}\n\n.df-iconDanger-307ce1 {\n  color: var(--dsw-alias-state-error-primary);\n}\n\n/* \u60AC\u505C\u65F6\u4E0D\u8981\u628A\u5371\u9669\u8272\u51B2\u6210\u9ED8\u8BA4\u58A8\u8272\uFF08.df-iconButton-307ce1:hover \u7684\u4F18\u5148\u7EA7\u66F4\u4F4E\uFF0C\u8FD9\u91CC\u538B\u4F4F\uFF09 */\n@media (hover: hover) {\n  .df-iconButton-307ce1.df-iconDanger-307ce1:not(:disabled):hover {\n    color: var(--dsw-alias-state-error-primary);\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n\n  .df-iconButton-307ce1.df-iconPrimary-307ce1:not(:disabled):hover {\n    color: var(--dsw-alias-label-primary);\n  }\n}\n\n/* \u884C\u5C3E\uFF1A\u60AC\u505C\u65F6\u628A\u72B6\u6001\u6362\u6210\u64CD\u4F5C\u952E\uFF0C\u5BBD\u5EA6\u4E0D\u53D8\u907F\u514D\u8DF3\u52A8 */\n.df-trailSwap-307ce1 {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  min-width: 0;\n}\n\n.df-trailStatus-307ce1,\n.df-trailActions-307ce1 {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n}\n\n/* 26px \u76D2\u91CC 16px \u5B57\u5F62\u5185\u7F29 5px\uFF0CLucide \u56FE\u5F62\u5728 24 viewBox \u5185\u8FD8\u6709\u7EA6 2px \u53F3\u7559\u767D\n   \uFF08trash 3..21\u3001badge-check 3..21\uFF09\uFF0C\u5408\u8D77\u6765\u628A\u5B57\u5F62\u58A8\u8FF9\u53F3\u7F18\u62C9\u56DE\u6587\u5B57\u53F3\u7F18 */\n.df-trailActions-307ce1 {\n  margin-right: -7px;\n}\n\n.df-trailActions-307ce1 {\n  display: none;\n}\n\n@media (hover: hover) {\n  /* \u53EA\u6709\u300C\u786E\u5B9E\u6709\u64CD\u4F5C\u53EF\u7528\u300D\u65F6\u624D\u628A\u72B6\u6001\u6362\u6210\u64CD\u4F5C\u952E\uFF1B\u6279\u91CF\u9009\u62E9\u6A21\u5F0F\u4E0B actions \u4E3A\u7A7A\uFF0C\u72B6\u6001\u4FDD\u6301\u53EF\u89C1 */\n  .df-item-307ce1:hover .df-trailSwap-307ce1:has(.df-trailActions-307ce1:not(:empty)) .df-trailStatus-307ce1 {\n    display: none;\n  }\n\n  .df-item-307ce1:hover .df-trailActions-307ce1:not(:empty) {\n    display: flex;\n  }\n}\n\n/* \u53EA\u6709\u952E\u76D8\u805A\u7126\uFF08:focus-visible\uFF09\u624D\u6362\u51FA\u64CD\u4F5C\u952E\uFF1B\u9F20\u6807\u70B9\u9009\u540E\u79FB\u5F00\u4ECD\u7136\u53EA\u770B\u72B6\u6001 */\n.df-item-307ce1:focus-visible .df-trailSwap-307ce1:has(.df-trailActions-307ce1:not(:empty)) .df-trailStatus-307ce1 {\n  display: none;\n}\n\n.df-item-307ce1:focus-visible .df-trailActions-307ce1:not(:empty) {\n  display: flex;\n}\n\n/* \u60AC\u505C\u6C14\u6CE1\uFF1A\u6807\u9898 + \u5206\u652F / \u72B6\u6001 / \u69FD\u4F4D / \u7528\u91CF */\n.df-hoverCard-307ce1 {\n  position: fixed;\n  z-index: 60;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  width: 280px;\n  padding: 10px 12px;\n  border: 0.5px solid rgb(255 255 255 / 8%);\n  border-radius: 8px;\n  /* \u9ED1\u5E95\u6C14\u6CE1\uFF1A\u4E24\u79CD\u4E3B\u9898\u4E0B\u90FD\u662F\u6DF1\u8272\u58A8\u9762 */\n  background: #232326;\n  color: #fff;\n  box-shadow: 0 8px 24px rgb(0 0 0 / 28%);\n  pointer-events: auto;\n}\n\n.df-hoverCard-307ce1 .df-status-307ce1 {\n  color: rgb(255 255 255 / 88%);\n}\n\n/* \u9ED1\u5E95\u4E0A\u7070\u706F\u51E0\u4E4E\u770B\u4E0D\u89C1\uFF0C\u53EA\u63D0\u4EAE idle \u4E00\u6863\uFF0C\u5F69\u8272\u706F\u4FDD\u6301\u539F\u6837 */\n.df-hoverCard-307ce1 .df-lampIdle-307ce1 {\n  background: rgb(255 255 255 / 42%);\n}\n\n.df-hoverCard-307ce1 .df-cardValue-307ce1 {\n  color: rgb(255 255 255 / 88%);\n}\n\n.df-cardTitle-307ce1 {\n  font-size: 13px;\n  line-height: 20px;\n  font-weight: 500;\n  color: #fff;\n  white-space: normal;\n  word-break: break-word;\n}\n\n.df-cardRow-307ce1 {\n  display: flex;\n  align-items: baseline;\n  gap: 10px;\n  font-size: 12px;\n  line-height: 18px;\n}\n\n.df-cardLabel-307ce1 {\n  flex: none;\n  width: 56px;\n  color: rgb(255 255 255 / 58%);\n}\n\n.df-cardValue-307ce1 {\n  min-width: 0;\n  color: var(--dsw-alias-label-secondary);\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n\n\n.df-diffFallback-307ce1 {\n  margin: 0;\n  font-family: var(--dsw-font-mono, ui-monospace, monospace);\n  font-size: 11px;\n  line-height: 16px;\n  white-space: pre-wrap;\n  word-break: break-all;\n}\n\n.df-cardNote-307ce1 {\n  font-size: 12px;\n  line-height: 18px;\n  color: rgb(255 255 255 / 58%);\n}\n\n/* \u53EF\u70B9\u51FB\u7684\u6539\u52A8\u6587\u4EF6\u884C */\n.df-fileRowAction-307ce1 {\n  cursor: pointer;\n}\n\n\n@media (hover: hover) {\n  .df-fileRowAction-307ce1:hover {\n    background: var(--dsw-alias-interactive-bg-hover);\n  }\n}\n\n.df-fileRowAction-307ce1:focus-visible {\n  outline: 1px solid var(--dsw-alias-brand-primary);\n  outline-offset: -1px;\n}\n\n/* \u6C14\u6CE1\u91CC\u7684\u7D27\u51D1 diff */\n.df-diffLines-307ce1 {\n  margin: 0;\n  font-family: var(--dsw-font-mono, ui-monospace, monospace);\n  font-size: 11px;\n  line-height: 16px;\n  white-space: pre;\n  overflow-x: auto;\n}\n\n.df-diffAdd-307ce1 {\n  color: #5fd68b;\n  background: rgb(95 214 139 / 10%);\n}\n\n.df-diffDel-307ce1 {\n  color: #f25a5a;\n  background: rgb(242 90 90 / 10%);\n}\n\n.df-diffMeta-307ce1 {\n  color: rgb(255 255 255 / 48%);\n}\n\n/* \u6587\u4EF6\u6539\u52A8\u7684\u6D6E\u5C42\uFF1A\u5BBF\u4E3B\u7684\u6D45\u8272 diff \u5361\u7247\uFF0C\u4E0D\u590D\u7528\u9ED1\u5E95\u4EFB\u52A1\u6C14\u6CE1 */\n.df-diffPop-307ce1 {\n  position: fixed;\n  z-index: 60;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 10px;\n  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);\n  overflow: hidden;\n  pointer-events: auto;\n}\n\n.df-diffPreview-307ce1 {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  max-height: 460px;\n  overflow: hidden;\n  background: var(--dsw-alias-bg-layer-1);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 10px;\n  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);\n}\n\n/* \u5934\u90E8\u7167\u5BBF\u4E3B ChangedFiles \u7684\u9884\u89C8\uFF1A38px\u3001\u5DE6\u4FA7 8px\u3001\u5E95\u90E8\u53D1\u4E1D\u7EBF */\n.df-diffPreviewHead-307ce1 {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  box-sizing: border-box;\n  height: 38px;\n  padding: 0 6px 0 8px;\n  border-bottom: 0.5px solid var(--dsw-alias-border-l3);\n}\n\n/* \u957F\u8DEF\u5F84\u6A2A\u5411\u6EDA\u52A8\uFF0C\u4E0D\u7701\u7565 */\n.df-diffPreviewPath-307ce1 {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: auto hidden;\n  color: var(--dsw-alias-label-tertiary);\n  font-family: var(--dsw-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace);\n  font-size: 12px;\n  line-height: 20px;\n  white-space: nowrap;\n}\n\n.df-diffPreviewBody-307ce1 {\n  display: flex;\n  flex: 1 1 auto;\n  flex-direction: column;\n  min-height: 0;\n  overflow: hidden;\n}\n\n.df-diffPopBody-307ce1 {\n  max-height: 420px;\n  overflow: auto;\n}\n\n.df-diffNote-307ce1 {\n  padding: 10px 12px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n/* \u62D6\u52A8\u6D6E\u5C42\u91CC\u7684\u300C\u6574\u4E2A\u6807\u9898\u300D\uFF1A\u6807\u9898 + \u8BA1\u6570 + \u7BAD\u5934\uFF0C\u4E0E\u771F\u5B9E\u8868\u5934\u540C\u5B57\u53F7\u540C\u95F4\u8DDD\u3002 */\n.df-dragGhostTitle-307ce1 {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 13px;\n  line-height: 20px;\n  color: var(--dsw-alias-label-primary);\n}\n\n.df-dragGhostCount-307ce1 {\n  flex: none;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n  font-variant-numeric: tabular-nums;\n}\n\n/* \u6807\u9898\u5DE6\u4FA7\u7684\u5E03\u5C40\u8BFB\u6570\uFF1A\u5F53\u524D\u5B9E\u6D4B\u9AD8\u5EA6 / \u6301\u4E45\u5316\u8BB0\u5F55\u9AD8\u5EA6\uFF08\u53EA\u7528\u4E8E\u89C2\u5BDF\uFF09 */\n\n\n\n.df-groupInstant-307ce1 .df-panel-307ce1,\n.df-groupInstant-307ce1 .df-panelChev-307ce1 { transition: none !important; }\n\n.df-page-307ce1 { flex: 1; min-height: 0; display: flex; flex-direction: column; }\n.df-page-307ce1[hidden] { display: none; }\n\n\n/* \u9762\u677F\u53F3\u4E0A\u89D2\u7684\u77ED\u63D0\u793A\uFF1A\u4E0D\u5360\u5E03\u5C40\uFF0C\u8FDB\u51FA\u5404\u4E00\u6BB5\u4F4D\u79FB+\u6DE1\u5165\u3002 */\n.df-toasts-307ce1 {\n  position: fixed;\n  top: 16px;\n  right: 16px;\n  z-index: 1300;\n  display: flex;\n  flex-direction: column;\n  align-items: flex-end;\n  gap: 8px;\n  pointer-events: none;\n}\n.df-toast-307ce1 {\n  pointer-events: auto;\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  max-width: min(360px, calc(100vw - 32px));\n  padding: 10px 14px;\n  border-radius: var(--dsw-radius-lg, 10px);\n  background: var(--dsw-alias-toast-bg);\n  color: var(--dsw-alias-toast-label);\n  box-shadow: var(--dsw-shadow-lv3, 0 12px 32px #0003);\n  font-size: 13px;\n  line-height: 20px;\n  animation: toastIn 200ms cubic-bezier(0.2, 0.8, 0.2, 1);\n}\n.df-toast-307ce1[data-closing='true'] { animation: toastOut 180ms ease-in forwards; pointer-events: none; }\n.df-toastIcon-307ce1 { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; flex: none; }\n.df-toastIcon-307ce1 svg { width: 16px; height: 16px; }\n.df-toast-307ce1[data-tone='error'] .df-toastIcon-307ce1 { color: var(--dsw-alias-state-error-primary); }\n.df-toast-307ce1[data-tone='success'] .df-toastIcon-307ce1 { color: var(--dsw-alias-state-success-primary); }\n.df-toastText-307ce1 { min-width: 0; overflow-wrap: anywhere; }\n.df-toastDot-307ce1 { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }\n@keyframes toastIn { from { opacity: 0; transform: translateX(calc(100% + 20px)); } to { opacity: 1; transform: none; } }\n@keyframes toastOut { to { opacity: 0; transform: translateX(calc(100% + 20px)); } }\n@media (prefers-reduced-motion: reduce) {\n  .df-toast-307ce1, .df-toast-307ce1[data-closing='true'] { animation: none; }\n}\n\n/* \u9A8C\u6536\u6279\u6B21\u8BE6\u60C5\u91CC\u7684\u6574\u4F53\u8FDB\u5EA6\uFF1A\u4E00\u6761\u53EF\u62C9\u4F38\u7684\u7EC6\u6761 + \u901A\u8FC7\u6570\u3002 */\n.df-detailProgress-307ce1 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 6px 0 2px;\n}\n.df-detailBar-307ce1 {\n  display: block;\n  flex: 1;\n  max-width: 200px;\n  height: 4px;\n  border-radius: 2px;\n  background: var(--dsw-alias-border-l1);\n  overflow: hidden;\n}\n.df-detailBar-307ce1[data-done='true'] .df-barFill-307ce1 {\n  background: var(--dsw-alias-state-success-primary);\n}\n.df-detailBar-307ce1 .df-barFill-307ce1 {\n  display: block;\n  height: 100%;\n  border-radius: 2px;\n  background: var(--dsw-alias-state-warn-primary);\n  transition: width 180ms ease-out;\n}\n@media (prefers-reduced-motion: reduce) {\n  .df-detailBar-307ce1 .df-barFill-307ce1 { transition: none; }\n}\n\n/* \u6279\u91CF\u6A21\u5F0F\u4E0B\u4E0D\u80FD\u9009\u7684\u884C\uFF1A\u52FE\u9009\u6846\u662F\u7981\u7528\u6001\uFF08\u7070\u6846 + \u659C\u6760\uFF09\uFF0C\u4E0D\u53C2\u4E0E\u9AD8\u4EAE\u3002 */\n.df-check-307ce1[data-disabled='true'] {\n  border-color: var(--dsw-alias-border-l2);\n  background: transparent;\n  cursor: not-allowed;\n}\n.df-check-307ce1[data-disabled='true']::after {\n  content: '';\n  position: absolute;\n  left: 50%;\n  top: 50%;\n  width: 9px;\n  height: 1px;\n  background: var(--dsw-alias-label-tertiary);\n  transform: translate(-50%, -50%) rotate(-45deg);\n}\n\n/* \u4F1A\u8BDD\u5361\u7247\u91CC\u7684\u4EFB\u52A1\u6C14\u6CE1\uFF1A\u6CBF\u7528\u9762\u677F\u9ED1\u5E95\u6C14\u6CE1\u7684\u914D\u8272\uFF0C\u5B9A\u4F4D\u4EA4\u7ED9 HoverCard\u3002 */\n.df-hoverCardBubble-307ce1 {\n  background: #232326;\n  border: 0.5px solid rgb(255 255 255 / 8%);\n  border-radius: 8px;\n  color: #fff;\n}\n\n.df-hoverCardBubble-307ce1 .df-cardTitle-307ce1 { color: #fff; }\n.df-hoverCardBubble-307ce1 .df-cardLabel-307ce1 { color: rgb(255 255 255 / 58%); }\n.df-hoverCardBubble-307ce1 .df-cardValue-307ce1 { color: rgb(255 255 255 / 88%); }\n.df-hoverCardBubble-307ce1 .df-status-307ce1 { color: rgb(255 255 255 / 88%); }\n.df-hoverCardBubble-307ce1 .df-lampIdle-307ce1 { background: rgb(255 255 255 / 42%); }\n\n/* \u5B50\u9762\u677F\u6807\u9898\u4E0A\u7684\u6392\u969C\u8BFB\u6570\uFF1A\u5B58\u6863\u9AD8\u5EA6 / \u5F53\u524D\u5206\u914D\u9AD8\u5EA6\u3002 */\n.df-panelDebug-307ce1 {\n  margin-left: 8px;\n  font-family: var(--dsw-alias-font-mono, ui-monospace, monospace);\n  font-size: 11px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n  white-space: nowrap;\n}\n");
-var ui_default = { "pane": "df-pane-307ce1", "head": "df-head-307ce1", "tab": "df-tab-307ce1", "tabOn": "df-tabOn-307ce1", "stamp": "df-stamp-307ce1", "iconButton": "df-iconButton-307ce1", "group": "df-group-307ce1", "panel": "df-panel-307ce1", "groupResizing": "df-groupResizing-307ce1", "groupMoving": "df-groupMoving-307ce1", "grip": "df-grip-307ce1", "gripActive": "df-gripActive-307ce1", "panelMoving": "df-panelMoving-307ce1", "panelHead": "df-panelHead-307ce1", "dragGhost": "df-dragGhost-307ce1", "dropLine": "df-dropLine-307ce1", "headStatus": "df-headStatus-307ce1", "panelChev": "df-panelChev-307ce1", "panelTitle": "df-panelTitle-307ce1", "panelCount": "df-panelCount-307ce1", "panelTail": "df-panelTail-307ce1", "trailActions": "df-trailActions-307ce1", "panelCollapsed": "df-panelCollapsed-307ce1", "tailText": "df-tailText-307ce1", "panelOpen": "df-panelOpen-307ce1", "panelBody": "df-panelBody-307ce1", "sash": "df-sash-307ce1", "sashActive": "df-sashActive-307ce1", "item": "df-item-307ce1", "itemSub": "df-itemSub-307ce1", "itemOn": "df-itemOn-307ce1", "icon": "df-icon-307ce1", "name": "df-name-307ce1", "nameRun": "df-nameRun-307ce1", "nameText": "df-nameText-307ce1", "itemHint": "df-itemHint-307ce1", "suffix": "df-suffix-307ce1", "trail": "df-trail-307ce1", "pair": "df-pair-307ce1", "pairLabel": "df-pairLabel-307ce1", "pairValue": "df-pairValue-307ce1", "status": "df-status-307ce1", "lamp": "df-lamp-307ce1", "lampOk": "df-lampOk-307ce1", "lampWarn": "df-lampWarn-307ce1", "lampErr": "df-lampErr-307ce1", "lampIdle": "df-lampIdle-307ce1", "lampRun": "df-lampRun-307ce1", "lampPulse": "df-lampPulse-307ce1", "metrics": "df-metrics-307ce1", "metric": "df-metric-307ce1", "metricValue": "df-metricValue-307ce1", "metricLabel": "df-metricLabel-307ce1", "note": "df-note-307ce1", "empty": "df-empty-307ce1", "emptyIcon": "df-emptyIcon-307ce1", "noteIndent": "df-noteIndent-307ce1", "disclosure": "df-disclosure-307ce1", "disclosureOpen": "df-disclosureOpen-307ce1", "disclosureClosed": "df-disclosureClosed-307ce1", "progress": "df-progress-307ce1", "bar": "df-bar-307ce1", "barFill": "df-barFill-307ce1", "progressText": "df-progressText-307ce1", "detail": "df-detail-307ce1", "detailHead": "df-detailHead-307ce1", "detailHeadIcon": "df-detailHeadIcon-307ce1", "detailHeadTitle": "df-detailHeadTitle-307ce1", "kvGrid": "df-kvGrid-307ce1", "kvRow": "df-kvRow-307ce1", "kvLabel": "df-kvLabel-307ce1", "kvValue": "df-kvValue-307ce1", "fileList": "df-fileList-307ce1", "alert": "df-alert-307ce1", "alertIcon": "df-alertIcon-307ce1", "alertBody": "df-alertBody-307ce1", "alertLine": "df-alertLine-307ce1", "detailList": "df-detailList-307ce1", "fileRow": "df-fileRow-307ce1", "fileRowAction": "df-fileRowAction-307ce1", "filePath": "df-filePath-307ce1", "fileStats": "df-fileStats-307ce1", "fileAdd": "df-fileAdd-307ce1", "fileDel": "df-fileDel-307ce1", "emptyText": "df-emptyText-307ce1", "btn": "df-btn-307ce1", "btnPrimary": "df-btnPrimary-307ce1", "btnDanger": "df-btnDanger-307ce1", "detailActions": "df-detailActions-307ce1", "check": "df-check-307ce1", "checkOn": "df-checkOn-307ce1", "detailRow": "df-detailRow-307ce1", "page": "df-page-307ce1", "toolbar": "df-toolbar-307ce1", "toolbarText": "df-toolbarText-307ce1", "iconPrimary": "df-iconPrimary-307ce1", "iconDanger": "df-iconDanger-307ce1", "trailSwap": "df-trailSwap-307ce1", "trailStatus": "df-trailStatus-307ce1", "hoverCard": "df-hoverCard-307ce1", "cardValue": "df-cardValue-307ce1", "cardTitle": "df-cardTitle-307ce1", "cardRow": "df-cardRow-307ce1", "cardLabel": "df-cardLabel-307ce1", "diffFallback": "df-diffFallback-307ce1", "cardNote": "df-cardNote-307ce1", "diffLines": "df-diffLines-307ce1", "diffAdd": "df-diffAdd-307ce1", "diffDel": "df-diffDel-307ce1", "diffMeta": "df-diffMeta-307ce1", "diffPop": "df-diffPop-307ce1", "diffPreview": "df-diffPreview-307ce1", "diffPreviewHead": "df-diffPreviewHead-307ce1", "diffPreviewPath": "df-diffPreviewPath-307ce1", "diffPreviewBody": "df-diffPreviewBody-307ce1", "diffPopBody": "df-diffPopBody-307ce1", "diffNote": "df-diffNote-307ce1", "dragGhostTitle": "df-dragGhostTitle-307ce1", "dragGhostCount": "df-dragGhostCount-307ce1", "groupInstant": "df-groupInstant-307ce1", "toasts": "df-toasts-307ce1", "toast": "df-toast-307ce1", "toastIcon": "df-toastIcon-307ce1", "toastText": "df-toastText-307ce1", "toastDot": "df-toastDot-307ce1", "detailProgress": "df-detailProgress-307ce1", "detailBar": "df-detailBar-307ce1", "hoverCardBubble": "df-hoverCardBubble-307ce1", "panelDebug": "df-panelDebug-307ce1" };
-
-// src/client/panel/parts.tsx
-var LAMP_CLASS = {
-  ok: ui_default.lampOk,
-  warn: ui_default.lampWarn,
-  err: ui_default.lampErr,
-  idle: ui_default.lampIdle,
-  run: ui_default.lampRun,
-  pulse: ui_default.lampPulse
-};
-function Status({ tone, label }) {
-  return /* @__PURE__ */ React2.createElement("span", { className: ui_default.status }, /* @__PURE__ */ React2.createElement("i", { className: `${ui_default.lamp} ${LAMP_CLASS[tone]}`, "aria-hidden": "true" }), label);
-}
-var cardHiddenAt = 0;
-var activeClose = null;
-var CARD_DELAY = 600;
-var CARD_WIDTH = 280;
-var CARD_GRACE = 240;
-function useHoverCard(card, ref, width = CARD_WIDTH, variant = "card") {
-  const cardTimer = (0, import_react2.useRef)(null);
-  const [cardAt, setCardAt] = (0, import_react2.useState)(null);
-  const hideTimer = (0, import_react2.useRef)(null);
-  (0, import_react2.useEffect)(() => {
-    const onDragStart = () => {
-      if (activeClose !== null) activeClose();
-    };
-    window.addEventListener("dev-flow:dragstart", onDragStart);
-    return () => window.removeEventListener("dev-flow:dragstart", onDragStart);
-  }, []);
-  const hideCard = () => {
-    if (hideTimer.current !== null) {
-      window.clearTimeout(hideTimer.current);
-      hideTimer.current = null;
-    }
-    if (cardTimer.current !== null) {
-      window.clearTimeout(cardTimer.current);
-      cardTimer.current = null;
-    }
-    cardHiddenAt = Date.now();
-    if (activeClose === hideCard) activeClose = null;
-    setCardAt(null);
-  };
-  const showCard = () => {
-    if (card === void 0) return;
-    if (cardTimer.current !== null) window.clearTimeout(cardTimer.current);
-    const warm = activeClose !== null || Date.now() - cardHiddenAt < CARD_GRACE;
-    cardTimer.current = window.setTimeout(() => {
-      const rect = ref.current?.getBoundingClientRect();
-      if (rect === void 0) return;
-      if (activeClose !== null && activeClose !== hideCard) activeClose();
-      const gap = 10;
-      const left = rect.left - width - gap;
-      setCardAt({
-        left: left >= 8 ? left : rect.right + gap,
-        top: Math.max(8, Math.min(rect.top - 4, window.innerHeight - 260))
-      });
-      activeClose = hideCard;
-    }, warm ? 0 : CARD_DELAY);
-  };
-  const cancelHide = () => {
-    if (hideTimer.current !== null) {
-      window.clearTimeout(hideTimer.current);
-      hideTimer.current = null;
-    }
-  };
-  const scheduleHide = () => {
-    cancelHide();
-    hideTimer.current = window.setTimeout(hideCard, 200);
-  };
-  const cardNode = card !== void 0 && cardAt !== null ? /* @__PURE__ */ React2.createElement(
-    "div",
-    {
-      className: variant === "diff" ? ui_default.diffPop : ui_default.hoverCard,
-      style: { left: cardAt.left, top: cardAt.top, width },
-      onClick: (event) => {
-        event.stopPropagation();
-      },
-      onPointerEnter: cancelHide,
-      onPointerLeave: scheduleHide
-    },
-    card
-  ) : null;
-  return { cardNode, showCard, scheduleHide, cancelHide, hideCard };
-}
-function Item({
-  icon,
-  title,
-  suffix,
-  trail,
-  sub,
-  onClick,
-  selected,
-  titleAttr,
-  dataId,
-  card
-}) {
-  const className = [ui_default.item, sub ? ui_default.itemSub : "", selected ? ui_default.itemOn : ""].filter(Boolean).join(" ");
-  const scrollRef = (0, import_react2.useRef)(null);
-  const scrollTimer = (0, import_react2.useRef)(null);
-  const startScroll = () => {
-    const element = scrollRef.current;
-    if (element === null) return;
-    const max = element.scrollWidth - element.clientWidth;
-    if (max <= 2) return;
-    const seconds = Math.min(8, Math.max(1.4, max / 48));
-    element.style.setProperty("--scroll-duration", `${seconds}s`);
-    element.style.setProperty("--scroll-shift", `-${max}px`);
-    element.dataset.scroll = "on";
-    if (scrollTimer.current !== null) window.clearTimeout(scrollTimer.current);
-    scrollTimer.current = window.setTimeout(() => {
-      if (scrollRef.current !== null) scrollRef.current.dataset.scroll = "done";
-    }, seconds * 1e3 + 40);
-  };
-  const resetScroll = () => {
-    const element = scrollRef.current;
-    if (scrollTimer.current !== null) {
-      window.clearTimeout(scrollTimer.current);
-      scrollTimer.current = null;
-    }
-    if (element === null) return;
-    element.dataset.scroll = "off";
-    element.style.setProperty("--scroll-shift", "0px");
-  };
-  const body = /* @__PURE__ */ React2.createElement(React2.Fragment, null, icon === void 0 ? null : /* @__PURE__ */ React2.createElement("span", { className: ui_default.icon }, icon), /* @__PURE__ */ React2.createElement("span", { className: ui_default.name, ref: scrollRef, title: titleAttr }, /* @__PURE__ */ React2.createElement("span", { className: ui_default.nameRun }, title, suffix === void 0 ? null : /* @__PURE__ */ React2.createElement("span", { className: ui_default.suffix }, suffix))), trail === void 0 ? null : /* @__PURE__ */ React2.createElement("span", { className: ui_default.trail }, trail));
-  const dataAttr = dataId === void 0 ? {} : { "data-task-id": dataId };
-  const rowRef = (0, import_react2.useRef)(null);
-  const { cardNode, showCard, scheduleHide, cancelHide } = useHoverCard(card, rowRef);
-  const scrollProps = {
-    onPointerEnter: () => {
-      startScroll();
-      showCard();
-    },
-    onPointerLeave: () => {
-      resetScroll();
-      scheduleHide();
-    },
-    onFocus: startScroll,
-    onBlur: resetScroll
-  };
-  if (!onClick) return /* @__PURE__ */ React2.createElement("div", { className, ref: rowRef, ...dataAttr, ...scrollProps }, body, cardNode);
-  return /* @__PURE__ */ React2.createElement(
-    "div",
-    {
-      className,
-      ref: rowRef,
-      ...dataAttr,
-      ...scrollProps,
-      role: "button",
-      tabIndex: 0,
-      onClick,
-      onKeyDown: (event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onClick();
-        }
-      }
-    },
-    body,
-    cardNode
-  );
-}
-function IconAction({
-  ui,
-  label,
-  icon,
-  onClick,
-  disabled,
-  tone,
-  size = 26
-}) {
-  const className = [
-    ui_default.iconButton,
-    tone === "primary" ? ui_default.iconPrimary : "",
-    tone === "danger" ? ui_default.iconDanger : ""
-  ].filter(Boolean).join(" ");
-  return /* @__PURE__ */ React2.createElement(Tip, { ui, label }, /* @__PURE__ */ React2.createElement(
-    "button",
-    {
-      type: "button",
-      className,
-      style: { width: size, height: size },
-      disabled,
-      "aria-label": label,
-      onClick
-    },
-    icon
-  ));
-}
-function Pairs({ items }) {
-  const shown = items.filter((item) => item.value > 0);
-  if (shown.length === 0) return null;
-  return /* @__PURE__ */ React2.createElement(React2.Fragment, null, shown.map((item) => /* @__PURE__ */ React2.createElement("span", { key: item.label, className: ui_default.pair }, /* @__PURE__ */ React2.createElement("span", { className: ui_default.pairLabel }, item.label), /* @__PURE__ */ React2.createElement(
-    "span",
-    {
-      className: ui_default.pairValue,
-      style: item.tone === "err" ? { color: "var(--dsw-alias-state-error-primary)" } : void 0
-    },
-    item.value
-  ))));
-}
-var HEAD = 30;
-var MIN_BODY = 88;
-function SplitGroup({ panes, footer, expandKey, expandSignal }) {
-  const keys = panes.map((pane) => pane.key).join("|");
-  const groupKey = `group:${keys}`;
-  const booted = (0, import_react2.useRef)(null);
-  if (booted.current === null || booted.current.key !== groupKey) {
-    booted.current = { key: groupKey, layout: readPaneLayout(groupKey) };
-  }
-  const boot = booted.current.layout;
-  const bootOrder = () => {
-    if (boot === null || boot === void 0) return panes.map((_, index) => index);
-    const byKey = new Map(panes.map((pane, index) => [pane.key, index]));
-    const next = [];
-    for (const key of boot.order) {
-      const index = byKey.get(key);
-      if (index !== void 0 && !next.includes(index)) next.push(index);
-    }
-    for (let index = 0; index < panes.length; index += 1) if (!next.includes(index)) next.push(index);
-    return next;
-  };
-  const [sizes, setSizes] = (0, import_react2.useState)(() => {
-    if (boot === null || boot === void 0) return panes.map(() => 0);
-    return panes.map((pane) => {
-      const shut = boot.collapsed[pane.key] ?? pane.collapsed === true;
-      if (shut) return HEAD;
-      const saved = boot.sizes[pane.key];
-      return typeof saved === "number" && saved > 0 ? Math.max(HEAD + MIN_BODY, Math.round(saved)) : 0;
-    });
-  });
-  const [layoutTick, setLayoutTick] = (0, import_react2.useState)(0);
-  const [collapsed, setCollapsed] = (0, import_react2.useState)(() => panes.map((pane, index) => {
-    if (boot === null || boot === void 0) return pane.collapsed === true;
-    return boot.collapsed[pane.key] ?? pane.collapsed === true;
-  }));
-  const [order, setOrder] = (0, import_react2.useState)(bootOrder);
-  const bodies = (0, import_react2.useRef)([]);
-  const panels = (0, import_react2.useRef)([]);
-  const expanded = (0, import_react2.useRef)({});
-  const avail = (0, import_react2.useRef)(0);
-  const [resizing, setResizing] = (0, import_react2.useState)(-1);
-  const [instant, setInstant] = (0, import_react2.useState)(true);
-  const [savedSizes, setSavedSizes] = (0, import_react2.useState)(() => boot?.sizes ?? {});
-  const [gutter, setGutter] = (0, import_react2.useState)(0);
-  const [moving, setMoving] = (0, import_react2.useState)(null);
-  const instantRef = (0, import_react2.useRef)(true);
-  const orderRef = (0, import_react2.useRef)(order);
-  const sizesRef = (0, import_react2.useRef)(sizes);
-  const collapsedRef = (0, import_react2.useRef)(collapsed);
-  orderRef.current = order;
-  sizesRef.current = sizes;
-  collapsedRef.current = collapsed;
-  (0, import_react2.useEffect)(() => {
-    if (collapsed.length === panes.length && sizes.length === panes.length) return;
-    setCollapsed((prev) => prev.length === panes.length ? prev : panes.map((pane, index) => prev[index] ?? pane.collapsed === true));
-    setSizes((prev) => prev.length === panes.length ? prev : []);
-    setLayoutTick((value) => value + 1);
-  }, [panes.length]);
-  const restored = (0, import_react2.useRef)(boot === null || boot === void 0 ? null : groupKey);
-  const seeded = (0, import_react2.useRef)(boot !== null && boot !== void 0);
-  const restoring = (0, import_react2.useRef)(false);
-  const remembered = (0, import_react2.useRef)(
-    boot === null || boot === void 0 ? {} : Object.fromEntries(panes.map((pane) => [pane.key, boot.expanded?.[pane.key] ?? boot.sizes[pane.key]]).filter((entry) => typeof entry[1] === "number" && entry[1] > 0))
-  );
-  const persist = () => {
-    const layout = {
-      order: orderRef.current.map((index) => panes[index].key),
-      sizes: {},
-      collapsed: {},
-      expanded: { ...remembered.current }
-    };
-    const heights = panes.map((pane, index) => {
-      const node = panels.current[index];
-      const measured = node === void 0 || node === null ? 0 : node.getBoundingClientRect().height;
-      if (collapsedRef.current[index] !== true && measured > 0) remembered.current[pane.key] = measured;
-      return measured;
-    });
-    let total = 0;
-    panes.forEach((pane, index) => {
-      const shut = collapsedRef.current[index] === true;
-      layout.collapsed[pane.key] = shut;
-      const node = panels.current[index];
-      const measured = node === void 0 || node === null ? 0 : node.getBoundingClientRect().height;
-      const live = measured > 0 ? measured : heights[index] ?? 0;
-      const height = Math.round(live > 0 ? live : 0);
-      if (height > 0) {
-        layout.sizes[pane.key] = height;
-        total += height;
-      }
-    });
-    layout.total = total;
-    writePaneLayout(groupKey, layout);
-    setSavedSizes(layout.sizes);
-  };
-  const logLayout = (next, available, source) => {
-    if (available <= 0) return;
-    const rows = panes.map((pane, index) => ({
-      key: pane.key,
-      record: savedSizes[pane.key] ?? null,
-      current: next[index] ?? 0,
-      collapsed: collapsedRef.current[index] === true
-    }));
-    const sum = next.reduce((total, value) => total + value, 0);
-    console.log("[dev-flow] layout", groupKey, {
-      source,
-      available,
-      sum,
-      gap: available - sum,
-      panes: rows
-    });
-  };
-  const logged = (0, import_react2.useRef)("");
-  (0, import_react2.useEffect)(() => {
-    if (sizes.length !== panes.length) return;
-    const signature = JSON.stringify({
-      saved: savedSizes,
-      sizes,
-      collapsed,
-      available: avail.current
-    });
-    if (signature === logged.current) return;
-    logged.current = signature;
-    logLayout(sizes, avail.current, "update");
-  }, [savedSizes, sizes, collapsed]);
-  (0, import_react2.useLayoutEffect)(() => {
-    const host = panels.current[order[0]]?.parentElement;
-    if (!host) return;
-    if (host.clientHeight === 0) return;
-    const frame = requestAnimationFrame(() => {
-      avail.current = host.clientHeight;
-      const firstBody = bodies.current[0];
-      if (firstBody !== void 0 && firstBody !== null) {
-        const gap = firstBody.offsetWidth - firstBody.clientWidth;
-        if (gap > 0 && gap !== gutter) setGutter(gap);
-      }
-      if (instantRef.current) {
-        instantRef.current = false;
-        requestAnimationFrame(() => requestAnimationFrame(() => setInstant(false)));
-      }
-      const next = panes.map((_, index) => {
-        if (collapsedRef.current[index] === true) return HEAD;
-        const value = sizesRef.current[index];
-        return typeof value === "number" && value > HEAD ? Math.round(value) : 0;
-      });
-      const openOrderNow = order.filter((index) => collapsedRef.current[index] !== true);
-      const missing = openOrderNow.filter((index) => next[index] === 0);
-      if (missing.length > 0) {
-        const known = next.reduce((sum, value) => sum + value, 0);
-        const room = Math.max(HEAD + MIN_BODY, Math.round((avail.current - known) / missing.length));
-        for (const index of missing) next[index] = room;
-      }
-      let excess = next.reduce((sum, value) => sum + value, 0) - avail.current;
-      while (excess > 0.5) {
-        let widest = -1;
-        let room = 0;
-        for (let index = 0; index < next.length; index += 1) {
-          if (collapsedRef.current[index] === true) continue;
-          const spare = next[index] - (HEAD + 20);
-          if (spare > room) {
-            room = spare;
-            widest = index;
-          }
-        }
-        if (widest < 0 || room <= 0) break;
-        const cut = Math.min(room, excess);
-        next[widest] -= cut;
-        excess -= cut;
-      }
-      const used = next.reduce((sum, value) => sum + value, 0);
-      const tailIndex = openOrderNow[openOrderNow.length - 1];
-      if (tailIndex !== void 0 && avail.current - used > 0.5) next[tailIndex] += avail.current - used;
-      panes.forEach((pane, index) => {
-        if (collapsedRef.current[index] !== true && next[index] > HEAD) remembered.current[pane.key] = next[index];
-      });
-      logLayout(next, avail.current, "restore");
-      setSizes(next);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [keys, layoutTick]);
-  const floorOf = (index) => HEAD + (collapsed[index] ? 0 : MIN_BODY);
-  const toggle = (index) => {
-    restoring.current = false;
-    if (collapsed[index] !== true && sizes[index] > HEAD) {
-      remembered.current[panes[index].key] = sizes[index];
-    }
-    const closing = collapsed[index] !== true;
-    setSizes((prev) => {
-      if (prev.length !== panes.length) return prev;
-      const next = [...prev];
-      if (closing) {
-        expanded.current[index] = prev[index];
-        const freed = Math.max(0, prev[index] - HEAD);
-        next[index] = HEAD;
-        const open = order.filter((at) => at !== index && collapsed[at] !== true);
-        const target = open[open.length - 1];
-        if (target !== void 0) next[target] += freed;
-        return next;
-      }
-      const othersOpen = order.filter((at) => at !== index && collapsed[at] !== true);
-      if (othersOpen.length === 0 && avail.current > 0) {
-        const used = order.reduce((sum, at) => sum + (at === index ? 0 : HEAD), 0);
-        next[index] = Math.max(HEAD + MIN_BODY, avail.current - used);
-        expanded.current[index] = next[index];
-        return next;
-      }
-      let need = (expanded.current[index] ?? HEAD + 140) - HEAD;
-      next[index] = HEAD;
-      const spare = Math.max(0, avail.current - prev.reduce((sum, value) => sum + value, 0));
-      const fromSpare = Math.min(need, spare);
-      next[index] += fromSpare;
-      need -= fromSpare;
-      const position = order.indexOf(index);
-      const below = order.slice(position + 1).reverse();
-      const above = order.slice(0, position).reverse();
-      for (const neighbour of [...below, ...above]) {
-        if (need <= 0) break;
-        if (neighbour === void 0 || collapsed[neighbour] === true) continue;
-        const take = Math.min(need, Math.max(0, next[neighbour] - floorOf(neighbour)));
-        next[neighbour] -= take;
-        next[index] += take;
-        need -= take;
-      }
-      return next;
-    });
-    setCollapsed((prev) => prev.map((value, at) => at === index ? !value : value));
-    window.setTimeout(persist, 240);
-  };
-  (0, import_react2.useEffect)(() => {
-    const host = panels.current[order[0]]?.parentElement;
-    if (host === void 0 || host === null) return;
-    const observer = new ResizeObserver(() => {
-      const height = host.clientHeight;
-      if (height > 0 && Math.abs(height - avail.current) > 1) {
-        if (avail.current === 0) {
-          instantRef.current = true;
-          setInstant(true);
-        }
-        avail.current = height;
-        setLayoutTick((value) => value + 1);
-      } else if (height === 0) {
-        avail.current = 0;
-      }
-    });
-    observer.observe(host);
-    return () => observer.disconnect();
-  }, [panes.length]);
-  (0, import_react2.useEffect)(() => {
-    if (restoring.current) return void 0;
-    if (sizes.length === panes.length) {
-      const layout = {
-        order: orderRef.current.map((index) => panes[index].key),
-        sizes: {},
-        collapsed: {}
-      };
-      let total = 0;
-      panes.forEach((pane, index) => {
-        const shut = collapsed[index] === true;
-        layout.collapsed[pane.key] = shut;
-        const height = Math.round(shut ? HEAD : sizes[index] ?? 0);
-        if (height > 0) {
-          layout.sizes[pane.key] = height;
-          total += height;
-        }
-      });
-      layout.total = total;
-      writePaneLayout(groupKey, layout);
-    }
-    const timer = window.setTimeout(persist, 260);
-    return () => window.clearTimeout(timer);
-  }, [sizes]);
-  (0, import_react2.useEffect)(() => {
-    if (restoring.current) return void 0;
-    const timer = window.setTimeout(persist, 260);
-    return () => window.clearTimeout(timer);
-  }, [collapsed]);
-  (0, import_react2.useEffect)(() => {
-    if (expandSignal === void 0 || expandSignal === 0 || expandKey === void 0) return;
-    const index = panes.findIndex((pane) => pane.key === expandKey);
-    if (index < 0 || collapsed[index] !== true) return;
-    toggle(index);
-  }, [expandSignal, expandKey]);
-  const floorOfRef = (index) => HEAD + (collapsedRef.current[index] ? 0 : MIN_BODY);
-  const hasExpandedAbove = (position) => {
-    for (let i = position - 1; i >= 0; i -= 1) {
-      if (collapsed[view[i]] !== true) return true;
-    }
-    return false;
-  };
-  const beginResize = (top, bottom, event) => {
-    restoring.current = false;
-    if (event.button !== 0) return;
-    event.preventDefault();
-    const snapshot = [...sizesRef.current];
-    if (snapshot.length !== panes.length) return;
-    const host = panels.current[orderRef.current[0]]?.parentElement;
-    if (host) avail.current = host.clientHeight;
-    const order2 = orderRef.current;
-    const at = order2.indexOf(top);
-    let anchor = -1;
-    for (let i = at; i >= 0; i -= 1) {
-      if (collapsed[order2[i]] !== true) {
-        anchor = order2[i];
-        break;
-      }
-    }
-    if (anchor < 0 || anchor === bottom) return;
-    const startY = event.clientY;
-    setResizing(bottom);
-    top = anchor;
-    document.body.classList.add("df-resizing");
-    const onMove = (moveEvent) => {
-      const total = snapshot[top] + snapshot[bottom];
-      const delta = moveEvent.clientY - startY;
-      const others = snapshot.reduce((sum, value, index) => index === top || index === bottom ? sum : sum + value, 0);
-      const room = Math.max(floorOfRef(top), avail.current - others - floorOfRef(bottom));
-      const size = Math.min(Math.max(snapshot[top] + delta, floorOfRef(top)), Math.min(total - floorOfRef(bottom), room));
-      setSizes((prev) => {
-        if (prev.length !== snapshot.length) return prev;
-        const next = [...prev];
-        next[top] = size;
-        next[bottom] = total - size;
-        return next;
-      });
-    };
-    const onUp = () => {
-      setResizing(-1);
-      document.body.classList.remove("df-resizing");
-      requestAnimationFrame(persist);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
-  };
-  const beginMove = (index, event) => {
-    restoring.current = false;
-    if (event.button !== 0) return;
-    if (event.target?.closest("[data-pane-actions]") !== null) return;
-    const button = event.currentTarget;
-    const startY = event.clientY;
-    let moved = false;
-    const locate = (y) => {
-      const keys2 = orderRef.current;
-      const host = panels.current[keys2[0]]?.parentElement;
-      if (!host) return { at: keys2.indexOf(index), top: 0 };
-      const hostRect = host.getBoundingClientRect();
-      let at = keys2.length;
-      for (let position = 0; position < keys2.length; position += 1) {
-        const rect = panels.current[keys2[position]]?.getBoundingClientRect();
-        if (rect === void 0) continue;
-        if (y < rect.top + rect.height / 2) {
-          at = position;
-          break;
-        }
-      }
-      const anchorRect = at < keys2.length ? panels.current[keys2[at]]?.getBoundingClientRect() : panels.current[keys2[keys2.length - 1]]?.getBoundingClientRect();
-      const raw = at < keys2.length ? anchorRect?.top ?? hostRect.top : anchorRect?.bottom ?? hostRect.bottom;
-      const top = Math.max(hostRect.top, Math.min(raw, hostRect.bottom - 2));
-      return { at, top };
-    };
-    const slotAt = (y) => locate(y).at;
-    const stop = () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onCancel);
-      window.removeEventListener("keydown", onKey);
-      document.body.classList.remove("df-dragging");
-      setMoving(null);
-    };
-    const onMove = (moveEvent) => {
-      if (!moved && Math.abs(moveEvent.clientY - startY) < 4) return;
-      if (!moved) {
-        moved = true;
-        document.body.classList.add("df-dragging");
-        window.dispatchEvent(new CustomEvent("dev-flow:dragstart"));
-      }
-      const host = panels.current[orderRef.current[0]]?.parentElement;
-      const rect = host?.getBoundingClientRect();
-      const spot = locate(moveEvent.clientY);
-      setMoving({
-        index,
-        at: spot.at,
-        x: moveEvent.clientX,
-        y: moveEvent.clientY,
-        lineTop: spot.top,
-        box: rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : { left: 0, top: 0, width: 0, height: 0 }
-      });
-    };
-    const onUp = (upEvent) => {
-      stop();
-      if (!moved) {
-        toggle(index);
-        button.blur();
-        return;
-      }
-      const at = slotAt(upEvent.clientY);
-      setOrder((prev) => {
-        const position = prev.indexOf(index);
-        if (position < 0) return prev;
-        let to = at;
-        if (to > position) to -= 1;
-        to = Math.max(0, Math.min(prev.length - 1, to));
-        if (to === position) return prev;
-        const next = [...prev];
-        next.splice(position, 1);
-        next.splice(to, 0, index);
-        return next;
-      });
-      requestAnimationFrame(persist);
-    };
-    const onCancel = () => stop();
-    const onKey = (keyEvent) => {
-      if (keyEvent.key === "Escape") stop();
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onCancel);
-    window.addEventListener("keydown", onKey);
-  };
-  const view = order;
-  const lastOpenPosition = (() => {
-    for (let position = view.length - 1; position >= 0; position -= 1) {
-      if (collapsed[view[position]] !== true) return position;
-    }
-    return -1;
-  })();
-  const sinkPosition = lastOpenPosition >= 0 && lastOpenPosition < view.length - 1 ? lastOpenPosition + 1 : -1;
-  return /* @__PURE__ */ React2.createElement(
-    "div",
-    {
-      className: `${ui_default.group} ${instant ? ui_default.groupInstant : ""} ${resizing >= 0 ? ui_default.groupResizing : ""} ${moving === null ? "" : ui_default.groupMoving}`,
-      style: { "--df-gutter": `${gutter}px` }
-    },
-    moving === null ? null : (
-      // fixed 覆盖层：不受分区 overflow / 层叠影响，永远压在面板和拖动浮层之上。
-      /* @__PURE__ */ React2.createElement(
-        "span",
-        {
-          className: ui_default.dropLine,
-          style: {
-            top: moving.lineTop,
-            left: moving.box.left + 4,
-            width: Math.max(0, moving.box.width - 8)
-          },
-          "aria-hidden": "true"
-        }
-      )
-    ),
-    moving === null ? null : /* @__PURE__ */ React2.createElement(
-      "span",
-      {
-        className: ui_default.dragGhost,
-        style: (() => {
-          const flipX = moving.x > window.innerWidth - 264;
-          const nearTop = moving.y < 32;
-          const height = 26;
-          return {
-            top: nearTop ? moving.y + 6 : moving.y - height,
-            left: moving.x,
-            transform: flipX ? "translateX(-100%)" : void 0
-          };
-        })(),
-        "aria-hidden": "true"
-      },
-      /* @__PURE__ */ React2.createElement("span", { className: ui_default.dragGhostTitle }, panes[moving.index]?.title ?? ""),
-      panes[moving.index]?.count === void 0 ? null : /* @__PURE__ */ React2.createElement("span", { className: ui_default.dragGhostCount }, panes[moving.index]?.count),
-      /* @__PURE__ */ React2.createElement("span", { className: `${ui_default.panelChev} ${collapsed[moving.index] !== true ? ui_default.panelChevOpen : ""}` }, Chevron())
-    ),
-    view.map((index, position) => {
-      const pane = panes[index];
-      const isCollapsed = collapsed[index] === true;
-      const size = sizes[index];
-      const style = size === void 0 ? { flex: "1 1 0" } : {
-        // 高度全部由 sizes 显式决定：不再用 flex-grow 抢空间，
-        // 否则控件实际高度会和 sizes 记的值对不上，下一次拖拽就跳。
-        flexBasis: isCollapsed ? HEAD : size,
-        flexGrow: 0,
-        flexShrink: 0,
-        // 尾部折叠块沉底：多余高度留在它上方。
-        marginTop: position === sinkPosition ? "auto" : void 0
-      };
-      return /* @__PURE__ */ React2.createElement(
-        "section",
-        {
-          key: pane.key,
-          className: `${ui_default.panel} ${isCollapsed ? ui_default.panelCollapsed : ui_default.panelOpen} ${moving?.index === index ? ui_default.panelMoving : ""}`,
-          style,
-          ref: (node) => {
-            panels.current[index] = node;
-          }
-        },
-        position > 0 && !isCollapsed && hasExpandedAbove(position) && /* @__PURE__ */ React2.createElement(
-          "div",
-          {
-            className: `${ui_default.grip} ${resizing === index ? ui_default.gripActive : ""}`,
-            role: "separator",
-            "aria-orientation": "horizontal",
-            "aria-label": "\u62D6\u52A8\u8C03\u6574\u9AD8\u5EA6\uFF0C\u53CC\u51FB\u6298\u53E0",
-            title: "\u62D6\u52A8\u8C03\u6574\u9AD8\u5EA6\uFF0C\u53CC\u51FB\u6298\u53E0",
-            onPointerDown: (event) => beginResize(view[position - 1], index, event),
-            onDoubleClick: () => toggle(index)
-          }
-        ),
-        /* @__PURE__ */ React2.createElement(
-          "button",
-          {
-            type: "button",
-            className: ui_default.panelHead,
-            "aria-expanded": !isCollapsed,
-            onPointerDown: (event) => beginMove(index, event)
-          },
-          /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelChev }, Chevron()),
-          /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelTitle }, pane.title),
-          pane.count === void 0 ? null : /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelCount }, pane.count),
-          /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelDebug }, "\u8BB0\u5F55 ", Math.round(savedSizes[pane.key] ?? 0), " / \u5F53\u524D ", Math.round(sizes[index] ?? 0)),
-          /* @__PURE__ */ React2.createElement("span", { className: ui_default.panelTail, "data-pane-actions": true }, pane.actions)
-        ),
-        /* @__PURE__ */ React2.createElement(
-          "div",
-          {
-            className: ui_default.panelBody,
-            ref: (node) => {
-              bodies.current[index] = node;
-            },
-            style: moving === null ? void 0 : { pointerEvents: "none" }
-          },
-          pane.content
-        )
-      );
-    }),
-    footer
-  );
-}
-var Boundary = class extends React2.Component {
-  state = { message: null };
-  static getDerivedStateFromError(error) {
-    return { message: error instanceof Error ? error.message : String(error) };
-  }
-  render() {
-    if (this.state.message !== null) {
-      return /* @__PURE__ */ React2.createElement("div", { className: ui_default.empty }, /* @__PURE__ */ React2.createElement("p", { className: ui_default.emptyText }, this.state.message));
-    }
-    return this.props.children;
-  }
-};
-function Alert({ items, tone = "warn" }) {
-  if (items.length === 0) return null;
-  const color = tone === "err" ? "var(--dsw-alias-state-error-primary)" : "var(--dsw-alias-state-warn-primary)";
-  return /* @__PURE__ */ React2.createElement("div", { className: ui_default.alert, role: "status", style: { color } }, /* @__PURE__ */ React2.createElement("span", { className: ui_default.alertIcon }, IconWarning()), /* @__PURE__ */ React2.createElement("span", { className: ui_default.alertBody }, items.map((item, index) => /* @__PURE__ */ React2.createElement("span", { key: `${index}:${item}`, className: ui_default.alertLine }, item))));
-}
-var toastSeq = 0;
-var toastSubscribers = /* @__PURE__ */ new Set();
-function notify(text, tone = "error") {
-  if (text === "") return;
-  const message = { id: ++toastSeq, text, tone };
-  for (const push of toastSubscribers) push(message);
-}
-var TOAST_LIFETIME = 2600;
-var TOAST_EXIT = 180;
-var TOAST_STACK = 3;
-function Toaster() {
-  const [items, setItems] = (0, import_react2.useState)([]);
-  const itemsRef = (0, import_react2.useRef)([]);
-  const timers = (0, import_react2.useRef)(/* @__PURE__ */ new Map());
-  (0, import_react2.useEffect)(() => {
-    const sync = (next) => {
-      itemsRef.current = next;
-      setItems(next);
-    };
-    const clear = (id) => {
-      const handles = timers.current.get(id) ?? [];
-      for (const handle of handles) window.clearTimeout(handle);
-      timers.current.delete(id);
-    };
-    const schedule = (id) => {
-      clear(id);
-      const hide = window.setTimeout(() => {
-        sync(itemsRef.current.map((item) => item.id === id ? { ...item, closing: true } : item));
-        const drop = window.setTimeout(() => {
-          sync(itemsRef.current.filter((item) => item.id !== id));
-          timers.current.delete(id);
-        }, TOAST_EXIT);
-        timers.current.set(id, [drop]);
-      }, TOAST_LIFETIME);
-      timers.current.set(id, [hide]);
-    };
-    const push = (message) => {
-      const same = itemsRef.current.find((item) => item.text === message.text && item.tone === message.tone);
-      if (same) {
-        schedule(same.id);
-        sync(itemsRef.current.map((item) => item.id === same.id ? { ...item, closing: false } : item));
-        return;
-      }
-      const next = [...itemsRef.current, { ...message, closing: false }];
-      while (next.length > TOAST_STACK) {
-        const oldest = next.shift();
-        if (oldest) clear(oldest.id);
-      }
-      sync(next);
-      schedule(message.id);
-    };
-    toastSubscribers.add(push);
-    return () => {
-      toastSubscribers.delete(push);
-      for (const id of [...timers.current.keys()]) clear(id);
-    };
-  }, []);
-  if (items.length === 0) return null;
-  return /* @__PURE__ */ React2.createElement("div", { className: ui_default.toasts }, items.map((item) => /* @__PURE__ */ React2.createElement("div", { key: item.id, className: ui_default.toast, "data-tone": item.tone, "data-closing": item.closing ? "true" : void 0, role: "status" }, /* @__PURE__ */ React2.createElement("span", { className: ui_default.toastIcon }, item.tone === "error" ? /* @__PURE__ */ React2.createElement(IconCircleX, null) : item.tone === "success" ? /* @__PURE__ */ React2.createElement(IconCircleCheck, null) : /* @__PURE__ */ React2.createElement("span", { className: ui_default.toastDot })), /* @__PURE__ */ React2.createElement("span", { className: ui_default.toastText }, item.text))));
-}
-function Empty({ icon, text }) {
-  return /* @__PURE__ */ React2.createElement("div", { className: ui_default.empty }, /* @__PURE__ */ React2.createElement("span", { className: ui_default.emptyIcon }, icon ?? IconTray()), /* @__PURE__ */ React2.createElement("span", null, text));
-}
-function Svg({ children, size = 16, viewBox = "0 0 16 16", strokeWidth = 1 }) {
-  return /* @__PURE__ */ React2.createElement(
-    "svg",
-    {
-      width: size,
-      height: size,
-      viewBox,
-      fill: "none",
-      stroke: "currentColor",
-      strokeWidth,
-      strokeLinecap: "round",
-      strokeLinejoin: "round",
-      "aria-hidden": "true"
-    },
-    children
-  );
-}
-function Chevron() {
-  return /* @__PURE__ */ React2.createElement(Svg, { size: 14, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "m9 18 6-6-6-6" }));
-}
-function IconDevTask() {
-  return /* @__PURE__ */ React2.createElement(Svg, { size: 18, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" }), /* @__PURE__ */ React2.createElement("path", { d: "M14 2v5a1 1 0 0 0 1 1h5" }), /* @__PURE__ */ React2.createElement("path", { d: "M10 12.5 8 15l2 2.5" }), /* @__PURE__ */ React2.createElement("path", { d: "m14 12.5 2 2.5-2 2.5" }));
-}
-function IconAcceptTask() {
-  return /* @__PURE__ */ React2.createElement(Svg, { size: 18, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "m13 13.5 2-2.5-2-2.5" }), /* @__PURE__ */ React2.createElement("path", { d: "m21 21-4.3-4.3" }), /* @__PURE__ */ React2.createElement("path", { d: "M9 8.5 7 11l2 2.5" }), /* @__PURE__ */ React2.createElement("circle", { cx: "11", cy: "11", r: "8" }));
-}
-function IconRepo() {
-  return /* @__PURE__ */ React2.createElement(Svg, { size: 18, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M10 10.5 8 13l2 2.5" }), /* @__PURE__ */ React2.createElement("path", { d: "m14 10.5 2 2.5-2 2.5" }), /* @__PURE__ */ React2.createElement("path", { d: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z" }));
-}
-function IconAgent() {
-  return /* @__PURE__ */ React2.createElement(Svg, { size: 18, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M12 8V4H8" }), /* @__PURE__ */ React2.createElement("path", { d: "M2 14h2" }), /* @__PURE__ */ React2.createElement("path", { d: "M20 14h2" }), /* @__PURE__ */ React2.createElement("path", { d: "M15 13v2" }), /* @__PURE__ */ React2.createElement("path", { d: "M9 13v2" }), /* @__PURE__ */ React2.createElement("path", { d: "M4 8h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2" }));
-}
-function IconChat() {
-  return /* @__PURE__ */ React2.createElement(Svg, null, /* @__PURE__ */ React2.createElement("path", { d: "M3.6 5.2a1.6 1.6 0 0 1 1.6-1.6h5.6a1.6 1.6 0 0 1 1.6 1.6v3.2a1.6 1.6 0 0 1-1.6 1.6H7l-2.6 2v-2H5.2a1.6 1.6 0 0 1-1.6-1.6Z" }));
-}
-function IconTray() {
-  return /* @__PURE__ */ React2.createElement(Svg, { size: 28 }, /* @__PURE__ */ React2.createElement("path", { d: "M3.2 9.2h2.6l1.2 2h4l1.2-2h2.6" }), /* @__PURE__ */ React2.createElement("path", { d: "M3.2 9.2 5 4.9A1.4 1.4 0 0 1 6.3 4h5.4a1.4 1.4 0 0 1 1.3.9l1.8 4.3v4.2a1.4 1.4 0 0 1-1.4 1.4H4.6a1.4 1.4 0 0 1-1.4-1.4Z" }));
-}
-function IconCheck({ size = 16 }) {
-  return /* @__PURE__ */ React2.createElement(Svg, { size, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M20 6 9 17l-5-5" }));
-}
-function IconBadgeCheck() {
-  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" }), /* @__PURE__ */ React2.createElement("path", { d: "m16 9-5.5 5.5L8 12" }));
-}
-function IconTrash() {
-  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M10 11v6" }), /* @__PURE__ */ React2.createElement("path", { d: "M14 11v6" }), /* @__PURE__ */ React2.createElement("path", { d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" }), /* @__PURE__ */ React2.createElement("path", { d: "M3 6h18" }), /* @__PURE__ */ React2.createElement("path", { d: "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" }));
-}
-function Tip({ ui, label, children }) {
-  if (ui?.Tooltip === void 0) return (0, import_react2.cloneElement)(children, { title: label });
-  const Component2 = ui.Tooltip;
-  return /* @__PURE__ */ React2.createElement(Component2, { label, side: "bottom", delayMs: 400 }, children);
-}
-function IconPause() {
-  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("circle", { cx: "12", cy: "12", r: "10" }), /* @__PURE__ */ React2.createElement("path", { d: "M10 15V9" }), /* @__PURE__ */ React2.createElement("path", { d: "M14 15V9" }));
-}
-function IconPlay() {
-  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("circle", { cx: "12", cy: "12", r: "10" }), /* @__PURE__ */ React2.createElement("path", { d: "m10 8 6 4-6 4Z" }));
-}
-function IconStop() {
-  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("rect", { x: "4", y: "4", width: "16", height: "16", rx: "2" }));
-}
-function IconTrashOff() {
-  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M10 11v6" }), /* @__PURE__ */ React2.createElement("path", { d: "M14 17v-3" }), /* @__PURE__ */ React2.createElement("path", { d: "M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-1.576.768" }), /* @__PURE__ */ React2.createElement("path", { d: "M19 6v7.344" }), /* @__PURE__ */ React2.createElement("path", { d: "m2 2 20 20" }), /* @__PURE__ */ React2.createElement("path", { d: "M21 6h-9.344" }), /* @__PURE__ */ React2.createElement("path", { d: "M3 6h3" }), /* @__PURE__ */ React2.createElement("path", { d: "M5 6v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1" }));
-}
-function IconCircleCheck() {
-  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("circle", { cx: "12", cy: "12", r: "10" }), /* @__PURE__ */ React2.createElement("path", { d: "m16 9-5.5 5.5L8 12" }));
-}
-function IconCircleX() {
-  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("circle", { cx: "12", cy: "12", r: "10" }), /* @__PURE__ */ React2.createElement("path", { d: "m15 9-6 6" }), /* @__PURE__ */ React2.createElement("path", { d: "m9 9 6 6" }));
-}
-function IconCancel() {
-  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M18 6 6 18" }), /* @__PURE__ */ React2.createElement("path", { d: "m6 6 12 12" }));
-}
-function IconSelectAll() {
-  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "m3 17 2 2 4-4" }), /* @__PURE__ */ React2.createElement("path", { d: "m3 7 2 2 4-4" }), /* @__PURE__ */ React2.createElement("path", { d: "M13 6h8" }), /* @__PURE__ */ React2.createElement("path", { d: "M13 12h8" }), /* @__PURE__ */ React2.createElement("path", { d: "M13 18h8" }));
-}
-function IconWarning() {
-  return /* @__PURE__ */ React2.createElement(Svg, { size: 16, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" }), /* @__PURE__ */ React2.createElement("path", { d: "M12 9v4" }), /* @__PURE__ */ React2.createElement("path", { d: "M12 17h.01" }));
-}
-function IconMerge({ size = 16 } = {}) {
-  return /* @__PURE__ */ React2.createElement(Svg, { size, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("circle", { cx: "18", cy: "18", r: "3" }), /* @__PURE__ */ React2.createElement("circle", { cx: "6", cy: "6", r: "3" }), /* @__PURE__ */ React2.createElement("path", { d: "M6 21V9a9 9 0 0 0 9 9" }));
-}
-function IconSchedule() {
-  return /* @__PURE__ */ React2.createElement(Svg, { size: 18, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M13 13.74a2 2 0 0 1-2 0L2.5 8.87a1 1 0 0 1 0-1.74L11 2.26a2 2 0 0 1 2 0l8.5 4.87a1 1 0 0 1 0 1.74z" }), /* @__PURE__ */ React2.createElement("path", { d: "m20 14.285 1.5.845a1 1 0 0 1 0 1.74L13 21.74a2 2 0 0 1-2 0l-8.5-4.87a1 1 0 0 1 0-1.74l1.5-.845" }));
-}
-function IconRefresh() {
-  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" }), /* @__PURE__ */ React2.createElement("path", { d: "M21 3v5h-5" }), /* @__PURE__ */ React2.createElement("path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" }), /* @__PURE__ */ React2.createElement("path", { d: "M8 16H3v5" }));
-}
 
 // src/client/panel/status.ts
 var TONES = {
@@ -4349,31 +4361,33 @@ function apply(ctx) {
         }
       },
       // 「在侧边栏打开整个文件」：优先用本 tab 的动作，拿不到时退回插件的 sidebar 服务。
-      // 返回 true 表示已在侧边栏打开。宿主文件 tab 认的是会话作用域地址，
-      // 先试它；不认再退回绝对地址与动作句柄。
+      // 返回 { ok, reason }：ok 表示已在侧边栏打开，reason 是最后一条拒绝原因。
       openFile: (path, relative) => {
         const attempts = [];
         if (typeof sessionId === "string" && typeof relative === "string" && relative !== "") {
           attempts.push(sessionFileAddress(sessionId, relative));
         }
         attempts.push(absoluteFileAddress(path));
+        let reason = "";
         for (const address of attempts) {
           try {
             ctx.sidebarRight.openResource(address);
-            return true;
+            return { ok: true, reason: "" };
           } catch (error) {
+            reason = error instanceof Error ? error.message : String(error);
             console.info("[dev-flow] sidebar \u4E0D\u63A5\u53D7\u8BE5\u5730\u5740", address, error);
           }
         }
         try {
           if (typeof handle?.actions?.openResource === "function") {
             handle.actions.openResource(absoluteFileAddress(path));
-            return true;
+            return { ok: true, reason: "" };
           }
         } catch (error) {
+          reason = error instanceof Error ? error.message : String(error);
           console.info("[dev-flow] \u52A8\u4F5C\u53E5\u67C4\u4E5F\u6253\u4E0D\u5F00", path, error);
         }
-        return false;
+        return { ok: false, reason };
       }
     });
     return ctx.slots.register({ ...base, inject: inject2 }, DiffTab);
