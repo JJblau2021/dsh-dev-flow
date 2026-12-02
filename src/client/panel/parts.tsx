@@ -287,6 +287,8 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   const [resizing, setResizing] = useState(-1)
   // 首帧（含切页签回来后的重挂）不播高度过渡，避免面板“飞入”。
   const [instant, setInstant] = useState(true)
+  // 排障用读数：存档里这条分区的高度，以及当前分配值（标题行右侧展示）。
+  const [savedSizes, setSavedSizes] = useState<Record<string, number>>(() => readPaneLayout(groupKey)?.sizes ?? {})
   // 内容区为滚动条预留的宽度：标题行右侧要补同样一段，功能区才会和列表行右缘对齐
   const [gutter, setGutter] = useState(0)
   const [moving, setMoving] = useState<{ index: number, at: number, x: number, y: number, lineTop: number, box: { left: number, top: number, width: number, height: number } } | null>(null)
@@ -336,10 +338,6 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   }, [groupKey])
 
   const persist = () => {
-    // 面板被关掉 / 切走时，DOM 已经脱离布局，此时量到的都是 0；
-    // 让这种读数覆盖存档，下次打开就会掉回默认比例——宁可不记。
-    const hostNode = panels.current[orderRef.current[0]]?.parentElement
-    if (hostNode === undefined || hostNode === null || hostNode.clientHeight === 0) return
     const layout = {
       order: orderRef.current.map((index) => panes[index].key),
       sizes: {} as Record<string, number>,
@@ -367,6 +365,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     })
     layout.total = total
     writePaneLayout(groupKey, layout)
+    setSavedSizes(layout.sizes)
   }
 
 
@@ -566,7 +565,6 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
           total += height
         }
       })
-      if (total <= 0) return
       layout.total = total
       writePaneLayout(groupKey, layout)
     }
@@ -854,6 +852,9 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
               <span className={css.panelChev}>{Chevron()}</span>
               <span className={css.panelTitle}>{pane.title}</span>
               {pane.count === undefined ? null : <span className={css.panelCount}>{pane.count}</span>}
+              <span className={css.panelDebug}>
+                记录 {Math.round(savedSizes[pane.key] ?? 0)} / 当前 {Math.round(sizes[index] ?? 0)}
+              </span>
               <span className={css.panelTail} data-pane-actions>{pane.actions}</span>
             </button>
             <div

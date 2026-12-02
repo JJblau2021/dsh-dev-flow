@@ -1554,3 +1554,13 @@
 .hoverCardBubble .cardValue { color: rgb(255 255 255 / 88%); }
 .hoverCardBubble .status { color: rgb(255 255 255 / 88%); }
 .hoverCardBubble .lampIdle { background: rgb(255 255 255 / 42%); }
+
+/* 子面板标题上的排障读数：存档高度 / 当前分配高度。 */
+.panelDebug {
+  margin-left: 8px;
+  font-family: var(--dsw-alias-font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--dsw-alias-label-tertiary);
+  white-space: nowrap;
+}
