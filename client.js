@@ -4284,18 +4284,38 @@ function fromTrajectory(trajectory, turnId) {
   }
   return "";
 }
+function toNum(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))) return Number(value);
+  return null;
+}
+function fromWindow(trajectory, start, end) {
+  if (trajectory === null || typeof trajectory !== "object") return "";
+  const nodes = trajectory.eventNodes;
+  if (!Array.isArray(nodes)) return "";
+  for (let index = nodes.length - 1; index >= 0; index -= 1) {
+    const node = nodes[index];
+    if (node === null || typeof node !== "object") continue;
+    const seq = toNum(node.seq);
+    if (seq !== null && (seq < start || seq > end)) continue;
+    const text = findCardText(node);
+    if (text !== "") return text;
+  }
+  return "";
+}
 var probed = false;
 function probe(entry) {
   if (probed) return;
   probed = true;
   const nodes = Array.isArray(entry.trajectory?.eventNodes) ? entry.trajectory.eventNodes : [];
-  const turns = nodes.map((node) => node !== null && typeof node === "object" ? String(node.turn ?? "") : "").filter((value) => value !== "");
-  const withMarker = nodes.map((node, index) => ({ index, text: findCardText(node) })).filter((item) => item.text !== "").map((item) => ({ index: item.index, turn: String(nodes[item.index].turn ?? "") }));
-  console.warn("[dev-flow] turn card probe v4", {
+  const seqs = nodes.map((node) => toNum(node !== null && typeof node === "object" ? node.seq : void 0)).filter((value) => value !== null);
+  const markers = nodes.map((node, index) => ({ index, seq: toNum(node !== null && typeof node === "object" ? node.seq : void 0), turn: String(node !== null && typeof node === "object" ? node.turn ?? "" : ""), text: findCardText(node) })).filter((item) => item.text !== "").slice(-6);
+  console.warn("[dev-flow] turn card probe v5", {
     turnId: entry.turnId,
+    window: [entry.start, entry.end],
     nodeCount: nodes.length,
-    turnSample: [...new Set(turns)].slice(-6),
-    markerNodes: withMarker.slice(-6)
+    seqRange: seqs.length === 0 ? null : [Math.min(...seqs), Math.max(...seqs)],
+    markers
   });
 }
 function TurnTailCard(props) {
@@ -4303,11 +4323,13 @@ function TurnTailCard(props) {
   const turn = props.turn ?? {};
   const turnId = typeof turn.turn === "number" || typeof turn.turn === "string" ? String(turn.turn) : turnOf(props);
   const trajectory = callHook(props, "useTrajectory");
-  const fromTurn = fromTrajectory(trajectory, turnId);
+  const start = toNum(turn.start);
+  const end = toNum(turn.end);
+  const fromTurn = fromTrajectory(trajectory, turnId) || (start !== null && end !== null && end >= start ? fromWindow(trajectory, start, end) : "");
   const direct = findCardText(props.turn) || fromTurn;
   const text = direct !== "" ? direct : cardInTurn(sessionId, turnId);
   if (text === "") {
-    probe({ turnId, trajectory });
+    probe({ turnId, trajectory, start, end });
     return null;
   }
   const action = text.includes("\u9A8C\u6536") ? "accept_pass" : "status";

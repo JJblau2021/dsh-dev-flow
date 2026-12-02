@@ -111,27 +111,49 @@ function fromTrajectory(trajectory: unknown, turnId: string): string {
   return ''
 }
 
+
+function toNum(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))) return Number(value)
+  return null
+}
+
+/** 按本轮的时间/序号窗口筛事件：结果节点自身没有 turn，但 seq 落在窗口内。 */
+function fromWindow(trajectory: unknown, start: number, end: number): string {
+  if (trajectory === null || typeof trajectory !== 'object') return ''
+  const nodes = (trajectory as AnyRecord).eventNodes
+  if (!Array.isArray(nodes)) return ''
+  for (let index = nodes.length - 1; index >= 0; index -= 1) {
+    const node = nodes[index]
+    if (node === null || typeof node !== 'object') continue
+    const seq = toNum((node as AnyRecord).seq)
+    if (seq !== null && (seq < start || seq > end)) continue
+    const text = findCardText(node)
+    if (text !== '') return text
+  }
+  return ''
+}
+
 let probed = false
 
-function probe(entry: { turnId: string, trajectory: unknown }) {
+function probe(entry: { turnId: string, trajectory: unknown, start: number | null, end: number | null }) {
   if (probed) return
   probed = true
   const nodes = Array.isArray((entry.trajectory as AnyRecord | undefined)?.eventNodes)
     ? (entry.trajectory as AnyRecord).eventNodes as unknown[]
     : []
-  const turns = nodes
-    .map((node) => (node !== null && typeof node === 'object' ? String((node as AnyRecord).turn ?? '') : ''))
-    .filter((value) => value !== '')
-  const withMarker = nodes
-    .map((node, index) => ({ index, text: findCardText(node) }))
+  const seqs = nodes.map((node) => toNum((node !== null && typeof node === 'object' ? (node as AnyRecord).seq : undefined))).filter((value): value is number => value !== null)
+  const markers = nodes
+    .map((node, index) => ({ index, seq: toNum((node !== null && typeof node === 'object' ? (node as AnyRecord).seq : undefined)), turn: String((node !== null && typeof node === 'object' ? (node as AnyRecord).turn ?? '' : '')), text: findCardText(node) }))
     .filter((item) => item.text !== '')
-    .map((item) => ({ index: item.index, turn: String((nodes[item.index] as AnyRecord).turn ?? '') }))
+    .slice(-6)
   // eslint-disable-next-line no-console
-  console.warn('[dev-flow] turn card probe v4', {
+  console.warn('[dev-flow] turn card probe v5', {
     turnId: entry.turnId,
+    window: [entry.start, entry.end],
     nodeCount: nodes.length,
-    turnSample: [...new Set(turns)].slice(-6),
-    markerNodes: withMarker.slice(-6),
+    seqRange: seqs.length === 0 ? null : [Math.min(...seqs), Math.max(...seqs)],
+    markers,
   })
 }
 
@@ -141,11 +163,14 @@ export function TurnTailCard(props: TailProps) {
   const turnId = typeof turn.turn === 'number' || typeof turn.turn === 'string' ? String(turn.turn) : turnOf(props)
   // 结尾插槽只给「哪一轮」；轨迹里能查到本轮，但必须只取本轮那一份，否则会复用到别的轮次。
   const trajectory = callHook(props, 'useTrajectory')
+  const start = toNum((turn as Record<string, unknown>).start)
+  const end = toNum((turn as Record<string, unknown>).end)
   const fromTurn = fromTrajectory(trajectory, turnId)
+    || (start !== null && end !== null && end >= start ? fromWindow(trajectory, start, end) : '')
   const direct = findCardText(props.turn) || fromTurn
   const text = direct !== '' ? direct : cardInTurn(sessionId, turnId)
   if (text === '') {
-    probe({ turnId, trajectory })
+    probe({ turnId, trajectory, start, end })
     return null
   }
   const action = text.includes('验收') ? 'accept_pass' : 'status'
