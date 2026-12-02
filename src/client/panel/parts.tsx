@@ -298,7 +298,15 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     return next
   }
   // 标题左侧读数：持久化高度 / 当前高度（px）。只用于观察，不参与布局计算。
-  const [sizes, setSizes] = useState<number[]>([])
+  const [sizes, setSizes] = useState<number[]>(() => {
+    if (boot === null || boot === undefined) return []
+    return panes.map((pane) => {
+      const shut = boot.collapsed[pane.key] ?? pane.collapsed === true
+      if (shut) return HEAD
+      const saved = boot.sizes[pane.key]
+      return typeof saved === 'number' && saved > 0 ? Math.max(HEAD + MIN_BODY, Math.round(saved)) : 0
+    })
+  })
   const [layoutTick, setLayoutTick] = useState(0)
   const [collapsed, setCollapsed] = useState<boolean[]>(() => panes.map((pane, index) => {
     if (boot === null || boot === undefined) return pane.collapsed === true
@@ -337,10 +345,9 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   // 恢复上次的顺序 / 高度比例 / 折叠状态；只恢复一次，之后以用户操作为准。
   // 首帧已把存档读进 state/refs 的组，不再走挂载后的恢复流程。
   const restored = useRef<string | null>(boot === null || boot === undefined ? null : groupKey)
-  const pendingSizes = useRef<Record<string, number> | null>(boot?.sizes ?? null)
-  const pendingTotal = useRef<number | undefined>(boot?.total)
-  // 恢复存档期间不改写存档，也不做过渡：打开面板时直接按记录值落位。
-  const restoring = useRef(boot !== null && boot !== undefined)
+  const seeded = useRef(boot !== null && boot !== undefined)
+  // 没有「恢复流程」了：初始值即记录值，写盘一直允许。
+  const restoring = useRef(false)
   // 每块「展开时」的高度。折叠块只占标题行，但它原本占的高度仍然属于它；
   // 存盘要存展开高度，否则「标题行 + 其它块」会小于可用高度，重开就多出空白。
   const remembered = useRef<Record<string, number>>(
@@ -350,35 +357,6 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
         .map((pane) => [pane.key, boot.expanded?.[pane.key] ?? boot.sizes[pane.key]] as const)
         .filter((entry): entry is readonly [string, number] => typeof entry[1] === 'number' && entry[1] > 0)),
   )
-  useEffect(() => {
-    if (restored.current === groupKey) return
-    restored.current = groupKey
-    const saved = readPaneLayout(groupKey)
-    if (!saved) return
-    const byKey = new Map(panes.map((pane, index) => [pane.key, index]))
-    const nextOrder: number[] = []
-    for (const key of saved.order) {
-      const index = byKey.get(key)
-      if (index !== undefined && !nextOrder.includes(index)) nextOrder.push(index)
-    }
-    for (let index = 0; index < panes.length; index += 1) {
-      if (!nextOrder.includes(index)) nextOrder.push(index)
-    }
-    setOrder(nextOrder)
-    setCollapsed(panes.map((pane) => saved.collapsed[pane.key] ?? pane.collapsed === true))
-    for (const pane of panes) {
-      const value = saved.expanded?.[pane.key] ?? saved.sizes[pane.key]
-      if (typeof value === 'number' && value > 0) remembered.current[pane.key] = value
-    }
-    pendingSizes.current = saved.sizes
-    pendingTotal.current = saved.total
-    restoring.current = true
-    instantRef.current = true
-    setInstant(true)
-    setLayoutTick((value) => value + 1)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groupKey])
-
   const persist = () => {
     const layout = {
       order: orderRef.current.map((index) => panes[index].key),
@@ -468,17 +446,17 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
         const gap = firstBody.offsetWidth - firstBody.clientWidth
         if (gap > 0 && gap !== gutter) setGutter(gap)
       }
-      // 有存档：按记录的高度铺，不测量内容、也不按比例缩放。
-      if (pendingSizes.current !== null) {
-        const saved = pendingSizes.current
-        const next = panes.map((pane, index) => (collapsedRef.current[index] === true
+      if (instantRef.current) {
+        instantRef.current = false
+        requestAnimationFrame(() => requestAnimationFrame(() => setInstant(false)))
+      }
+      // 首帧直接用记录值（渲染时已由存档初始化），这里只按可用高度收口：
+      // 多了从最高的展开块往下削，少了补给最后一个展开分区。
+      if (seeded.current) {
+        seeded.current = false
+        const next = panes.map((_, index) => (collapsedRef.current[index] === true
           ? HEAD
-          : Math.max(HEAD + MIN_BODY, Math.round(saved[pane.key] ?? HEAD + MIN_BODY))))
-        pendingSizes.current = null
-        pendingTotal.current = undefined
-        restoring.current = false
-        // 记录总和与可用高度不一致时收口：多了从最高的展开块往下削，
-        // 少了补给最后一个展开分区，避免底部留白。
+          : Math.max(HEAD + MIN_BODY, Math.round(sizesRef.current[index] ?? HEAD + MIN_BODY))))
         let excess = next.reduce((sum, value) => sum + value, 0) - avail.current
         while (excess > 0.5) {
           let widest = -1
@@ -503,10 +481,6 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
         logLayout(next, avail.current, 'restore')
         setSizes(next)
         return
-      }
-      if (instantRef.current) {
-        instantRef.current = false
-        requestAnimationFrame(() => requestAnimationFrame(() => setInstant(false)))
       }
       // 没有存档（首次打开、或分区数量刚变过）时，平分可用高度：
       // 不再按内容量猜「这片列表需要多高」——那会在恢复后二次重排时把

@@ -2146,7 +2146,15 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     for (let index = 0; index < panes.length; index += 1) if (!next.includes(index)) next.push(index);
     return next;
   };
-  const [sizes, setSizes] = (0, import_react2.useState)([]);
+  const [sizes, setSizes] = (0, import_react2.useState)(() => {
+    if (boot === null || boot === void 0) return [];
+    return panes.map((pane) => {
+      const shut = boot.collapsed[pane.key] ?? pane.collapsed === true;
+      if (shut) return HEAD;
+      const saved = boot.sizes[pane.key];
+      return typeof saved === "number" && saved > 0 ? Math.max(HEAD + MIN_BODY, Math.round(saved)) : 0;
+    });
+  });
   const [layoutTick, setLayoutTick] = (0, import_react2.useState)(0);
   const [collapsed, setCollapsed] = (0, import_react2.useState)(() => panes.map((pane, index) => {
     if (boot === null || boot === void 0) return pane.collapsed === true;
@@ -2175,39 +2183,11 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     setLayoutTick((value) => value + 1);
   }, [panes.length]);
   const restored = (0, import_react2.useRef)(boot === null || boot === void 0 ? null : groupKey);
-  const pendingSizes = (0, import_react2.useRef)(boot?.sizes ?? null);
-  const pendingTotal = (0, import_react2.useRef)(boot?.total);
-  const restoring = (0, import_react2.useRef)(boot !== null && boot !== void 0);
+  const seeded = (0, import_react2.useRef)(boot !== null && boot !== void 0);
+  const restoring = (0, import_react2.useRef)(false);
   const remembered = (0, import_react2.useRef)(
     boot === null || boot === void 0 ? {} : Object.fromEntries(panes.map((pane) => [pane.key, boot.expanded?.[pane.key] ?? boot.sizes[pane.key]]).filter((entry) => typeof entry[1] === "number" && entry[1] > 0))
   );
-  (0, import_react2.useEffect)(() => {
-    if (restored.current === groupKey) return;
-    restored.current = groupKey;
-    const saved = readPaneLayout(groupKey);
-    if (!saved) return;
-    const byKey = new Map(panes.map((pane, index) => [pane.key, index]));
-    const nextOrder = [];
-    for (const key of saved.order) {
-      const index = byKey.get(key);
-      if (index !== void 0 && !nextOrder.includes(index)) nextOrder.push(index);
-    }
-    for (let index = 0; index < panes.length; index += 1) {
-      if (!nextOrder.includes(index)) nextOrder.push(index);
-    }
-    setOrder(nextOrder);
-    setCollapsed(panes.map((pane) => saved.collapsed[pane.key] ?? pane.collapsed === true));
-    for (const pane of panes) {
-      const value = saved.expanded?.[pane.key] ?? saved.sizes[pane.key];
-      if (typeof value === "number" && value > 0) remembered.current[pane.key] = value;
-    }
-    pendingSizes.current = saved.sizes;
-    pendingTotal.current = saved.total;
-    restoring.current = true;
-    instantRef.current = true;
-    setInstant(true);
-    setLayoutTick((value) => value + 1);
-  }, [groupKey]);
   const persist = () => {
     const layout = {
       order: orderRef.current.map((index) => panes[index].key),
@@ -2279,12 +2259,13 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
         const gap = firstBody.offsetWidth - firstBody.clientWidth;
         if (gap > 0 && gap !== gutter) setGutter(gap);
       }
-      if (pendingSizes.current !== null) {
-        const saved = pendingSizes.current;
-        const next2 = panes.map((pane, index) => collapsedRef.current[index] === true ? HEAD : Math.max(HEAD + MIN_BODY, Math.round(saved[pane.key] ?? HEAD + MIN_BODY)));
-        pendingSizes.current = null;
-        pendingTotal.current = void 0;
-        restoring.current = false;
+      if (instantRef.current) {
+        instantRef.current = false;
+        requestAnimationFrame(() => requestAnimationFrame(() => setInstant(false)));
+      }
+      if (seeded.current) {
+        seeded.current = false;
+        const next2 = panes.map((_, index) => collapsedRef.current[index] === true ? HEAD : Math.max(HEAD + MIN_BODY, Math.round(sizesRef.current[index] ?? HEAD + MIN_BODY)));
         let excess = next2.reduce((sum, value) => sum + value, 0) - avail.current;
         while (excess > 0.5) {
           let widest = -1;
@@ -2312,10 +2293,6 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
         logLayout(next2, avail.current, "restore");
         setSizes(next2);
         return;
-      }
-      if (instantRef.current) {
-        instantRef.current = false;
-        requestAnimationFrame(() => requestAnimationFrame(() => setInstant(false)));
       }
       const openOrder = order.filter((index) => collapsed[index] !== true);
       if (openOrder.length === 0) {
