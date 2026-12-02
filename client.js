@@ -2138,11 +2138,14 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
   const avail = (0, import_react2.useRef)(0);
   const [resizing, setResizing] = (0, import_react2.useState)(-1);
   const [instant, setInstant] = (0, import_react2.useState)(true);
-  const [savedSizes, setSavedSizes] = (0, import_react2.useState)(() => readPaneLayout(groupKey)?.sizes ?? {});
+  const [savedSizes, setSavedSizes] = (0, import_react2.useState)({});
   const [gutter, setGutter] = (0, import_react2.useState)(0);
   const [moving, setMoving] = (0, import_react2.useState)(null);
   const keys = panes.map((pane) => pane.key).join("|");
   const groupKey = `group:${keys}`;
+  (0, import_react2.useEffect)(() => {
+    setSavedSizes(readPaneLayout(groupKey)?.sizes ?? {});
+  }, [groupKey]);
   const instantRef = (0, import_react2.useRef)(true);
   const orderRef = (0, import_react2.useRef)(order);
   const sizesRef = (0, import_react2.useRef)(sizes);

@@ -288,12 +288,16 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   // 首帧（含切页签回来后的重挂）不播高度过渡，避免面板“飞入”。
   const [instant, setInstant] = useState(true)
   // 排障用读数：存档里这条分区的高度，以及当前分配值（标题行右侧展示）。
-  const [savedSizes, setSavedSizes] = useState<Record<string, number>>(() => readPaneLayout(groupKey)?.sizes ?? {})
+  const [savedSizes, setSavedSizes] = useState<Record<string, number>>({})
   // 内容区为滚动条预留的宽度：标题行右侧要补同样一段，功能区才会和列表行右缘对齐
   const [gutter, setGutter] = useState(0)
   const [moving, setMoving] = useState<{ index: number, at: number, x: number, y: number, lineTop: number, box: { left: number, top: number, width: number, height: number } } | null>(null)
   const keys = panes.map((pane) => pane.key).join('|')
   const groupKey = `group:${keys}`
+  // 读数初值：groupKey 在上面才定义，只能在挂载后回填一次。
+  useEffect(() => {
+    setSavedSizes(readPaneLayout(groupKey)?.sizes ?? {})
+  }, [groupKey])
   const instantRef = useRef(true)
   const orderRef = useRef(order)
   const sizesRef = useRef(sizes)
