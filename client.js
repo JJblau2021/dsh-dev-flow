@@ -2279,6 +2279,40 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
         const gap = firstBody.offsetWidth - firstBody.clientWidth;
         if (gap > 0 && gap !== gutter) setGutter(gap);
       }
+      if (pendingSizes.current !== null) {
+        const saved = pendingSizes.current;
+        const next2 = panes.map((pane, index) => collapsedRef.current[index] === true ? HEAD : Math.max(HEAD + MIN_BODY, Math.round(saved[pane.key] ?? HEAD + MIN_BODY)));
+        pendingSizes.current = null;
+        pendingTotal.current = void 0;
+        restoring.current = false;
+        let excess = next2.reduce((sum, value) => sum + value, 0) - avail.current;
+        while (excess > 0.5) {
+          let widest = -1;
+          let room2 = 0;
+          for (let index = 0; index < next2.length; index += 1) {
+            if (collapsedRef.current[index] === true) continue;
+            const spare = next2[index] - (HEAD + 20);
+            if (spare > room2) {
+              room2 = spare;
+              widest = index;
+            }
+          }
+          if (widest < 0 || room2 <= 0) break;
+          const cut = Math.min(room2, excess);
+          next2[widest] -= cut;
+          excess -= cut;
+        }
+        const used = next2.reduce((sum, value) => sum + value, 0);
+        const openOrderSaved = order.filter((index) => collapsedRef.current[index] !== true);
+        const tailSaved = openOrderSaved[openOrderSaved.length - 1];
+        if (tailSaved !== void 0 && avail.current - used > 0.5) next2[tailSaved] += avail.current - used;
+        panes.forEach((pane, index) => {
+          if (collapsedRef.current[index] !== true && next2[index] > HEAD) remembered.current[pane.key] = next2[index];
+        });
+        logLayout(next2, avail.current, "restore");
+        setSizes(next2);
+        return;
+      }
       if (instantRef.current) {
         instantRef.current = false;
         requestAnimationFrame(() => requestAnimationFrame(() => setInstant(false)));

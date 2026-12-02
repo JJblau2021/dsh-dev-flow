@@ -468,6 +468,42 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
         const gap = firstBody.offsetWidth - firstBody.clientWidth
         if (gap > 0 && gap !== gutter) setGutter(gap)
       }
+      // 有存档：按记录的高度铺，不测量内容、也不按比例缩放。
+      if (pendingSizes.current !== null) {
+        const saved = pendingSizes.current
+        const next = panes.map((pane, index) => (collapsedRef.current[index] === true
+          ? HEAD
+          : Math.max(HEAD + MIN_BODY, Math.round(saved[pane.key] ?? HEAD + MIN_BODY))))
+        pendingSizes.current = null
+        pendingTotal.current = undefined
+        restoring.current = false
+        // 记录总和与可用高度不一致时收口：多了从最高的展开块往下削，
+        // 少了补给最后一个展开分区，避免底部留白。
+        let excess = next.reduce((sum, value) => sum + value, 0) - avail.current
+        while (excess > 0.5) {
+          let widest = -1
+          let room = 0
+          for (let index = 0; index < next.length; index += 1) {
+            if (collapsedRef.current[index] === true) continue
+            const spare = next[index] - (HEAD + 20)
+            if (spare > room) { room = spare; widest = index }
+          }
+          if (widest < 0 || room <= 0) break
+          const cut = Math.min(room, excess)
+          next[widest] -= cut
+          excess -= cut
+        }
+        const used = next.reduce((sum, value) => sum + value, 0)
+        const openOrderSaved = order.filter((index) => collapsedRef.current[index] !== true)
+        const tailSaved = openOrderSaved[openOrderSaved.length - 1]
+        if (tailSaved !== undefined && avail.current - used > 0.5) next[tailSaved] += avail.current - used
+        panes.forEach((pane, index) => {
+          if (collapsedRef.current[index] !== true && next[index] > HEAD) remembered.current[pane.key] = next[index]
+        })
+        logLayout(next, avail.current, 'restore')
+        setSizes(next)
+        return
+      }
       if (instantRef.current) {
         instantRef.current = false
         requestAnimationFrame(() => requestAnimationFrame(() => setInstant(false)))
