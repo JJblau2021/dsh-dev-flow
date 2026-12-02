@@ -210,9 +210,10 @@
 /* 文件行可点：点开与详情面板相同的 diff 页。 */
 button.fileRow {
   width: 100%;
-  padding: 0 4px;
+  /* 行内文字与标题/状态共用同一条右边缘：不加内边距，也就不需要负外边距补偿。 */
+  padding: 0;
   border: 0;
-  margin: 0 -4px;
+  margin: 0;
   background: transparent;
   border-radius: var(--dsw-radius-xs, 4px);
   cursor: pointer;
@@ -229,9 +230,9 @@ button.fileRow:disabled { cursor: default; }
 /* 子任务行可点：跳到侧边栏的任务详情；悬停出气泡。 */
 button.child {
   width: 100%;
-  padding: 0 4px;
+  padding: 0;
   border: 0;
-  margin: 0 -4px;
+  margin: 0;
   background: transparent;
   border-radius: var(--dsw-radius-xs, 4px);
   cursor: pointer;
