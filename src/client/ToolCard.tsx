@@ -98,16 +98,39 @@ export function seqOf(props: AnyProps): number | null {
   return null
 }
 
+function firstText(...values: unknown[]): string {
+  for (const value of values) if (typeof value === 'string' || typeof value === 'number') return String(value)
+  return ''
+}
+
 /** 从视图 props 里尽力找出所在轮次：不同事件阶段字段位置不同。 */
 export function turnOf(props: AnyProps): string {
   const block = (props.block ?? {}) as Record<string, unknown>
   const location = (block.location ?? {}) as Record<string, unknown>
-  const candidates = [location.turn, block.turn, props.turn, (block.call as Record<string, unknown> | undefined)?.turn]
-  for (const value of candidates) if (typeof value === 'string' || typeof value === 'number') return String(value)
-  return ''
+  const call = (block.call ?? {}) as Record<string, unknown>
+  const result = (block.result ?? {}) as Record<string, unknown>
+  return firstText(location.turn, block.turn, props.turn, call.turn, result.turn)
+}
+
+/** 会话 id 同样会落在不同层级：视图 props、block、location 三处兜底。 */
+export function sessionOf(props: AnyProps): string {
+  const block = (props.block ?? {}) as Record<string, unknown>
+  const location = (block.location ?? {}) as Record<string, unknown>
+  const call = (block.call ?? {}) as Record<string, unknown>
+  return firstText(props.sessionId, block.sessionId, location.sessionId, call.sessionId)
 }
 
 /** 槽位视图抛错会让整条 entry 静默回退成通用行，所以这里自己兜一层。 */
+let warned = false
+
+/** 只在第一次缺字段时提示，避免每轮刷屏；带上实际拿到的值便于定位。 */
+function warnMissingRecord(sessionId: string, turn: string) {
+  if (warned) return
+  warned = true
+  // eslint-disable-next-line no-console
+  console.warn('[dev-flow] card not recorded: missing key', { sessionId, turn })
+}
+
 export function ToolCard(props: AnyProps) {
   try {
     return <ToolCardBody {...props} />
@@ -126,8 +149,10 @@ function ToolCardBody(props: AnyProps) {
   const args = readArgs(props)
   if (phase === 'result') {
     // 按「会话 + 轮次」登记：末尾卡片用同一个轮次号取回，跨轮不会串。
-    const sessionId = String((props as { sessionId?: unknown }).sessionId ?? '')
-    recordCard(sessionId, turnOf(props), resultText)
+    const sessionId = sessionOf(props)
+    const turn = turnOf(props)
+    if (sessionId === '' || turn === '') warnMissingRecord(sessionId, turn)
+    else recordCard(sessionId, turn, resultText)
   }
   const extra = props as {
     openTask?: (taskId: string) => void

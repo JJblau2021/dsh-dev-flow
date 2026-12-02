@@ -4,16 +4,16 @@
  * (sessionId, seq) 记录，这里按本轮的 seq 区间取回，天然按会话与轮次隔离。
  */
 import * as React from 'react'
-import { CardBody } from './ToolCard'
+import { CardBody, sessionOf, turnOf } from './ToolCard'
 import { cardInTurn } from './tool-store'
 
 type TurnLike = { turn?: number | string }
 type TailProps = Record<string, unknown>
 
 export function TurnTailCard(props: TailProps) {
-  const sessionId = typeof props.sessionId === 'string' ? props.sessionId : ''
+  const sessionId = sessionOf(props)
   const turn = (props.turn ?? {}) as TurnLike
-  const turnId = typeof turn.turn === 'number' || typeof turn.turn === 'string' ? String(turn.turn) : ''
+  const turnId = typeof turn.turn === 'number' || typeof turn.turn === 'string' ? String(turn.turn) : turnOf(props)
   const text = cardInTurn(sessionId, turnId)
   if (text === '') return null
   const action = text.includes('验收') ? 'accept_pass' : 'status'

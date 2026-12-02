@@ -3981,12 +3981,28 @@ function State({ status }) {
   const tone = toneOf(status);
   return /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.state }, /* @__PURE__ */ React3.createElement("span", { className: `${tool_card_default.lamp} ${LAMP[tone] ?? tool_card_default.lampIdle}`, "aria-hidden": "true" }), /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.stateText }, STATUS_LABEL[status] ?? status));
 }
+function firstText(...values) {
+  for (const value of values) if (typeof value === "string" || typeof value === "number") return String(value);
+  return "";
+}
 function turnOf(props) {
   const block = props.block ?? {};
   const location = block.location ?? {};
-  const candidates = [location.turn, block.turn, props.turn, block.call?.turn];
-  for (const value of candidates) if (typeof value === "string" || typeof value === "number") return String(value);
-  return "";
+  const call = block.call ?? {};
+  const result = block.result ?? {};
+  return firstText(location.turn, block.turn, props.turn, call.turn, result.turn);
+}
+function sessionOf(props) {
+  const block = props.block ?? {};
+  const location = block.location ?? {};
+  const call = block.call ?? {};
+  return firstText(props.sessionId, block.sessionId, location.sessionId, call.sessionId);
+}
+var warned = false;
+function warnMissingRecord(sessionId, turn) {
+  if (warned) return;
+  warned = true;
+  console.warn("[dev-flow] card not recorded: missing key", { sessionId, turn });
 }
 function ToolCard(props) {
   try {
@@ -4003,8 +4019,10 @@ function ToolCardBody(props) {
   if (action === "") return null;
   const args = readArgs(props);
   if (phase === "result") {
-    const sessionId = String(props.sessionId ?? "");
-    recordCard(sessionId, turnOf(props), resultText);
+    const sessionId = sessionOf(props);
+    const turn = turnOf(props);
+    if (sessionId === "" || turn === "") warnMissingRecord(sessionId, turn);
+    else recordCard(sessionId, turn, resultText);
   }
   const extra = props;
   return /* @__PURE__ */ React3.createElement(
@@ -4242,9 +4260,9 @@ function CardBody({ text, action, phase = "", titleHint = "", openDiff, openTask
 
 // src/client/TurnTailCard.tsx
 function TurnTailCard(props) {
-  const sessionId = typeof props.sessionId === "string" ? props.sessionId : "";
+  const sessionId = sessionOf(props);
   const turn = props.turn ?? {};
-  const turnId = typeof turn.turn === "number" || typeof turn.turn === "string" ? String(turn.turn) : "";
+  const turnId = typeof turn.turn === "number" || typeof turn.turn === "string" ? String(turn.turn) : turnOf(props);
   const text = cardInTurn(sessionId, turnId);
   if (text === "") return null;
   const action = text.includes("\u9A8C\u6536") ? "accept_pass" : "status";
