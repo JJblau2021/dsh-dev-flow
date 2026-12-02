@@ -409,13 +409,11 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
         const raw = HEAD + inner
         return Math.max(HEAD + 20, raw > HEAD + 76 ? Math.ceil(raw / 38) * 38 : raw)
       })
-      // 有持久化比例就按比例铺，并夹到可用高度内；否则按内容量。
+      // 有存档就按存档的像素高度铺，再用自适应收口（缩放一律不做）。
       const saved = pendingSizes.current
       if (saved) {
-        const storedTotal = pendingTotal.current
         pendingSizes.current = null
         pendingTotal.current = undefined
-        void storedTotal
         // 记录的是像素高度，恢复时**原样使用**：只有装不下才削，装得下就补尾部，
         // 这样同一窗口尺寸下重新打开与关闭前完全一致。
         const next = panes.map((pane, index) => {
@@ -440,11 +438,11 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
         // 恢复出来的总和可能小于可用高度（折叠块只算标题行、或记录总高大于当前）：
         // 余量给最后一个展开分区，别留成底部空白。
         const used = next.reduce((sum, value) => sum + value, 0)
-        // 恢复存档时**不补空白**：记录多少就是多少，剩下就空着。
-        // 只有用户自己调整后（restoring 已清）才把余量给最后一个展开分区。
+        // 按记录值铺完再用「自适应」收口：多出来的给最后一个展开分区，
+        // 不足的由上面的削减循环从最高块往下让——不按比例缩放。
         const openOrderSaved = order.filter((index) => collapsed[index] !== true)
         const tailSaved = openOrderSaved[openOrderSaved.length - 1]
-        if (restoring.current !== true && tailSaved !== undefined && avail.current - used > 0.5) {
+        if (tailSaved !== undefined && avail.current - used > 0.5) {
           next[tailSaved] += avail.current - used
         }
         panes.forEach((pane, index) => {

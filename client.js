@@ -2242,10 +2242,8 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
       });
       const saved = pendingSizes.current;
       if (saved) {
-        const storedTotal = pendingTotal.current;
         pendingSizes.current = null;
         pendingTotal.current = void 0;
-        void storedTotal;
         const next2 = panes.map((pane, index) => {
           if (collapsed[index]) return HEAD;
           const raw = saved[pane.key];
@@ -2271,7 +2269,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
         const used = next2.reduce((sum, value) => sum + value, 0);
         const openOrderSaved = order.filter((index) => collapsed[index] !== true);
         const tailSaved = openOrderSaved[openOrderSaved.length - 1];
-        if (restoring.current !== true && tailSaved !== void 0 && avail.current - used > 0.5) {
+        if (tailSaved !== void 0 && avail.current - used > 0.5) {
           next2[tailSaved] += avail.current - used;
         }
         panes.forEach((pane, index) => {
