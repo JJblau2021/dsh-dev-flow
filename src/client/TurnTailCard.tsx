@@ -134,6 +134,45 @@ function fromWindow(trajectory: unknown, start: number, end: number): string {
   return ''
 }
 
+
+/** 本轮窗口：从「带轮次号的助手消息」推出本轮的序号区间；结束边界取下一轮的第一条。 */
+function boundsOfTurn(trajectory: unknown, turnId: string): [number, number] | null {
+  if (trajectory === null || typeof trajectory !== 'object') return null
+  const nodes = (trajectory as AnyRecord).eventNodes
+  if (!Array.isArray(nodes)) return null
+  const mine: number[] = []
+  const later: number[] = []
+  const target = Number(turnId)
+  for (const node of nodes) {
+    if (node === null || typeof node !== 'object') continue
+    const record = node as AnyRecord
+    const turn = toNum(record.turn)
+    const seq = toNum(record.seq)
+    if (turn === null || seq === null) continue
+    if (turn === target) mine.push(seq)
+    else if (turn > target && Number.isFinite(turn)) later.push(seq)
+  }
+  if (mine.length === 0) return null
+  const start = Math.min(...mine)
+  const end = later.length === 0 ? Number.POSITIVE_INFINITY : Math.min(...later) - 1
+  return end >= start ? [start, end] : null
+}
+
+function fromBounds(trajectory: unknown, bounds: [number, number]): string {
+  if (trajectory === null || typeof trajectory !== 'object') return ''
+  const nodes = (trajectory as AnyRecord).eventNodes
+  if (!Array.isArray(nodes)) return ''
+  for (let index = nodes.length - 1; index >= 0; index -= 1) {
+    const node = nodes[index]
+    if (node === null || typeof node !== 'object') continue
+    const seq = toNum((node as AnyRecord).seq)
+    if (seq !== null && (seq < bounds[0] || seq > bounds[1])) continue
+    const text = findCardText(node)
+    if (text !== '') return text
+  }
+  return ''
+}
+
 let probed = false
 
 function probe(entry: { turnId: string, trajectory: unknown, start: number | null, end: number | null }) {
@@ -151,6 +190,7 @@ function probe(entry: { turnId: string, trajectory: unknown, start: number | nul
   console.warn('[dev-flow] turn card probe v5', {
     turnId: entry.turnId,
     window: [entry.start, entry.end],
+    bounds: boundsOfTurn(entry.trajectory, entry.turnId),
     nodeCount: nodes.length,
     seqRange: seqs.length === 0 ? null : [Math.min(...seqs), Math.max(...seqs)],
     markers,
@@ -165,7 +205,9 @@ export function TurnTailCard(props: TailProps) {
   const trajectory = callHook(props, 'useTrajectory')
   const start = toNum((turn as Record<string, unknown>).start)
   const end = toNum((turn as Record<string, unknown>).end)
+  const bounds = boundsOfTurn(trajectory, turnId)
   const fromTurn = fromTrajectory(trajectory, turnId)
+    || (bounds === null ? '' : fromBounds(trajectory, bounds))
     || (start !== null && end !== null && end >= start ? fromWindow(trajectory, start, end) : '')
   const direct = findCardText(props.turn) || fromTurn
   const text = direct !== '' ? direct : cardInTurn(sessionId, turnId)

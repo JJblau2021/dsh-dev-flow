@@ -4303,6 +4303,41 @@ function fromWindow(trajectory, start, end) {
   }
   return "";
 }
+function boundsOfTurn(trajectory, turnId) {
+  if (trajectory === null || typeof trajectory !== "object") return null;
+  const nodes = trajectory.eventNodes;
+  if (!Array.isArray(nodes)) return null;
+  const mine = [];
+  const later = [];
+  const target = Number(turnId);
+  for (const node of nodes) {
+    if (node === null || typeof node !== "object") continue;
+    const record = node;
+    const turn = toNum(record.turn);
+    const seq = toNum(record.seq);
+    if (turn === null || seq === null) continue;
+    if (turn === target) mine.push(seq);
+    else if (turn > target && Number.isFinite(turn)) later.push(seq);
+  }
+  if (mine.length === 0) return null;
+  const start = Math.min(...mine);
+  const end = later.length === 0 ? Number.POSITIVE_INFINITY : Math.min(...later) - 1;
+  return end >= start ? [start, end] : null;
+}
+function fromBounds(trajectory, bounds) {
+  if (trajectory === null || typeof trajectory !== "object") return "";
+  const nodes = trajectory.eventNodes;
+  if (!Array.isArray(nodes)) return "";
+  for (let index = nodes.length - 1; index >= 0; index -= 1) {
+    const node = nodes[index];
+    if (node === null || typeof node !== "object") continue;
+    const seq = toNum(node.seq);
+    if (seq !== null && (seq < bounds[0] || seq > bounds[1])) continue;
+    const text = findCardText(node);
+    if (text !== "") return text;
+  }
+  return "";
+}
 var probed = false;
 function probe(entry) {
   if (probed) return;
@@ -4313,6 +4348,7 @@ function probe(entry) {
   console.warn("[dev-flow] turn card probe v5", {
     turnId: entry.turnId,
     window: [entry.start, entry.end],
+    bounds: boundsOfTurn(entry.trajectory, entry.turnId),
     nodeCount: nodes.length,
     seqRange: seqs.length === 0 ? null : [Math.min(...seqs), Math.max(...seqs)],
     markers
@@ -4325,7 +4361,8 @@ function TurnTailCard(props) {
   const trajectory = callHook(props, "useTrajectory");
   const start = toNum(turn.start);
   const end = toNum(turn.end);
-  const fromTurn = fromTrajectory(trajectory, turnId) || (start !== null && end !== null && end >= start ? fromWindow(trajectory, start, end) : "");
+  const bounds = boundsOfTurn(trajectory, turnId);
+  const fromTurn = fromTrajectory(trajectory, turnId) || (bounds === null ? "" : fromBounds(trajectory, bounds)) || (start !== null && end !== null && end >= start ? fromWindow(trajectory, start, end) : "");
   const direct = findCardText(props.turn) || fromTurn;
   const text = direct !== "" ? direct : cardInTurn(sessionId, turnId);
   if (text === "") {
