@@ -2228,7 +2228,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
       collapsed: collapsedRef.current[index] === true
     }));
     const sum = next.reduce((total, value) => total + value, 0);
-    console.debug("[dev-flow] layout", groupKey, {
+    console.log("[dev-flow] layout", groupKey, {
       source,
       available,
       sum,

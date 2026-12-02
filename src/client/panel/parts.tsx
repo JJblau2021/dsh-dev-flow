@@ -400,7 +400,8 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
       collapsed: collapsedRef.current[index] === true,
     }))
     const sum = next.reduce((total, value) => total + value, 0)
-    console.debug('[dev-flow] layout', groupKey, {
+    // 用 console.log：console.debug 属于 Verbose 级别，Chrome 默认面板不显示。
+    console.log('[dev-flow] layout', groupKey, {
       source,
       available,
       sum,
