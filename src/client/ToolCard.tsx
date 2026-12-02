@@ -139,9 +139,7 @@ function ToolCardBody(props: AnyProps) {
   const args = readArgs(props)
   if (phase === 'result') {
     // 按「会话 + 轮次」登记：末尾卡片用同一个轮次号取回，跨轮不会串。
-    const sessionId = sessionOf(props)
-    const turn = turnOf(props)
-    if (sessionId !== '' && turn !== '') recordCard(sessionId, turn, resultText)
+    recordCard(sessionOf(props), resultText)
   }
   const extra = props as {
     openTask?: (taskId: string) => void

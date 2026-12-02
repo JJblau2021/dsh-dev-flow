@@ -1,29 +1,24 @@
 /**
- * 会话里「本轮任务卡」的索引。
+ * 会话里「最近一次任务卡」的索引。
  *
- * 工具视图（会话内）拿得到 sessionId 与所在轮次（`tool/call.data.turn`），
- * 末尾卡片（turnTail）拿得到 sessionId 与本轮的轮次号。两边用「会话 + 轮次」
- * 这把钥匙对上：不依赖宿主内部的事件集合结构，也不会像按时间取最近一条那样
- * 把上一轮的卡错挂到本轮。
+ * 工具视图能直接拿到结果文本，末尾插槽拿不到（宿主只给轮次身份，不给工具载荷），
+ * 而工具视图又拿不到轮次号，两边找不到共同的键。这里退一步：按会话记「最近一张卡」，
+ * 末尾插槽只在确认本轮确实调用过 `dev_flow` 时才取用它。
  */
-const store = new Map<string, Map<string, string>>()
-/** 每个会话最多留这么多轮，避免长会话无限增长。 */
+const latest = new Map<string, string>()
 const KEEP = 40
 
-export function recordCard(sessionId: string, turn: string, text: string) {
-  if (sessionId === '' || turn === '' || text === '') return
-  const byTurn = store.get(sessionId) ?? new Map<string, string>()
-  byTurn.set(turn, text)
-  if (byTurn.size > KEEP) {
-    const oldest = byTurn.keys().next()
-    if (!oldest.done) byTurn.delete(oldest.value)
+export function recordCard(sessionId: string, text: string) {
+  if (sessionId === '' || text === '') return
+  latest.delete(sessionId)
+  latest.set(sessionId, text)
+  if (latest.size > KEEP) {
+    const oldest = latest.keys().next()
+    if (!oldest.done) latest.delete(oldest.value)
   }
-  store.set(sessionId, byTurn)
 }
 
-export function cardInTurn(sessionId: string, turn: string): string {
-  if (sessionId === '' || turn === '') return ''
-  return store.get(sessionId)?.get(turn) ?? ''
+export function latestCard(sessionId: string): string {
+  if (sessionId === '') return ''
+  return latest.get(sessionId) ?? ''
 }
-
-export const __debugTools = () => [...store.keys()]

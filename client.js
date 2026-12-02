@@ -152,14 +152,14 @@ function storage() {
   }
 }
 function readPaneLayout(group) {
-  const store2 = storage();
-  if (!store2) return null;
+  const store = storage();
+  if (!store) return null;
   try {
-    const raw = store2.getItem(PREFIX + group);
+    const raw = store.getItem(PREFIX + group);
     if (!raw) return null;
     const value = JSON.parse(raw);
     if (!value || !Array.isArray(value.order) || value.version !== VERSION) {
-      store2.removeItem(PREFIX + group);
+      store.removeItem(PREFIX + group);
       return null;
     }
     return {
@@ -174,10 +174,10 @@ function readPaneLayout(group) {
   }
 }
 function writePaneLayout(group, layout) {
-  const store2 = storage();
-  if (!store2) return;
+  const store = storage();
+  if (!store) return;
   try {
-    store2.setItem(PREFIX + group, JSON.stringify({ ...layout, version: VERSION }));
+    store.setItem(PREFIX + group, JSON.stringify({ ...layout, version: VERSION }));
   } catch {
   }
 }
@@ -3884,21 +3884,20 @@ var React3 = __toESM(require("react"), 1);
 var import_react5 = require("react");
 
 // src/client/tool-store.ts
-var store = /* @__PURE__ */ new Map();
+var latest = /* @__PURE__ */ new Map();
 var KEEP = 40;
-function recordCard(sessionId, turn, text) {
-  if (sessionId === "" || turn === "" || text === "") return;
-  const byTurn = store.get(sessionId) ?? /* @__PURE__ */ new Map();
-  byTurn.set(turn, text);
-  if (byTurn.size > KEEP) {
-    const oldest = byTurn.keys().next();
-    if (!oldest.done) byTurn.delete(oldest.value);
+function recordCard(sessionId, text) {
+  if (sessionId === "" || text === "") return;
+  latest.delete(sessionId);
+  latest.set(sessionId, text);
+  if (latest.size > KEEP) {
+    const oldest = latest.keys().next();
+    if (!oldest.done) latest.delete(oldest.value);
   }
-  store.set(sessionId, byTurn);
 }
-function cardInTurn(sessionId, turn) {
-  if (sessionId === "" || turn === "") return "";
-  return store.get(sessionId)?.get(turn) ?? "";
+function latestCard(sessionId) {
+  if (sessionId === "") return "";
+  return latest.get(sessionId) ?? "";
 }
 
 // src/client/tool-card.module.css
@@ -3994,9 +3993,7 @@ function ToolCardBody(props) {
   if (action === "") return null;
   const args = readArgs(props);
   if (phase === "result") {
-    const sessionId = sessionOf(props);
-    const turn = turnOf(props);
-    if (sessionId !== "" && turn !== "") recordCard(sessionId, turn, resultText);
+    recordCard(sessionOf(props), resultText);
   }
   const extra = props;
   return /* @__PURE__ */ React3.createElement(
@@ -4271,37 +4268,10 @@ function findCardText(value, depth = 0) {
   }
   return "";
 }
-function fromTrajectory(trajectory, turnId) {
-  if (turnId === "" || trajectory === null || typeof trajectory !== "object") return "";
-  const nodes = trajectory.eventNodes;
-  if (!Array.isArray(nodes)) return "";
-  for (let index = nodes.length - 1; index >= 0; index -= 1) {
-    const node = nodes[index];
-    if (node === null || typeof node !== "object") continue;
-    if (String(node.turn ?? "") !== turnId) continue;
-    const text = findCardText(node);
-    if (text !== "") return text;
-  }
-  return "";
-}
 function toNum(value) {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))) return Number(value);
   return null;
-}
-function fromWindow(trajectory, start, end) {
-  if (trajectory === null || typeof trajectory !== "object") return "";
-  const nodes = trajectory.eventNodes;
-  if (!Array.isArray(nodes)) return "";
-  for (let index = nodes.length - 1; index >= 0; index -= 1) {
-    const node = nodes[index];
-    if (node === null || typeof node !== "object") continue;
-    const seq = toNum(node.seq);
-    if (seq !== null && (seq < start || seq > end)) continue;
-    const text = findCardText(node);
-    if (text !== "") return text;
-  }
-  return "";
 }
 function boundsOfTurn(trajectory, turnId) {
   if (trajectory === null || typeof trajectory !== "object") return null;
@@ -4338,37 +4308,30 @@ function fromBounds(trajectory, bounds) {
   }
   return "";
 }
-var probed = false;
-function probe(entry) {
-  if (probed) return;
-  probed = true;
-  const nodes = Array.isArray(entry.trajectory?.eventNodes) ? entry.trajectory.eventNodes : [];
-  const seqs = nodes.map((node) => toNum(node !== null && typeof node === "object" ? node.seq : void 0)).filter((value) => value !== null);
-  const markers = nodes.map((node, index) => ({ index, seq: toNum(node !== null && typeof node === "object" ? node.seq : void 0), turn: String(node !== null && typeof node === "object" ? node.turn ?? "" : ""), text: findCardText(node) })).filter((item) => item.text !== "").slice(-6);
-  console.warn("[dev-flow] turn card probe v5", {
-    turnId: entry.turnId,
-    window: [entry.start, entry.end],
-    bounds: boundsOfTurn(entry.trajectory, entry.turnId),
-    nodeCount: nodes.length,
-    seqRange: seqs.length === 0 ? null : [Math.min(...seqs), Math.max(...seqs)],
-    markers
-  });
+function turnHasDevFlow(trajectory, bounds) {
+  if (trajectory === null || typeof trajectory !== "object") return false;
+  const nodes = trajectory.eventNodes;
+  if (!Array.isArray(nodes)) return false;
+  for (const node of nodes) {
+    if (node === null || typeof node !== "object") continue;
+    const seq = toNum(node.seq);
+    if (bounds !== null && seq !== null && (seq < bounds[0] || seq > bounds[1])) continue;
+    if (JSON.stringify(node).includes("dev_flow")) {
+      return typeof node.content !== "undefined" || typeof node.blocks !== "undefined" || Array.isArray(node);
+    }
+  }
+  return false;
 }
 function TurnTailCard(props) {
   const sessionId = sessionOf(props);
   const turn = props.turn ?? {};
   const turnId = typeof turn.turn === "number" || typeof turn.turn === "string" ? String(turn.turn) : turnOf(props);
   const trajectory = callHook(props, "useTrajectory");
-  const start = toNum(turn.start);
-  const end = toNum(turn.end);
   const bounds = boundsOfTurn(trajectory, turnId);
-  const fromTurn = fromTrajectory(trajectory, turnId) || (bounds === null ? "" : fromBounds(trajectory, bounds)) || (start !== null && end !== null && end >= start ? fromWindow(trajectory, start, end) : "");
-  const direct = findCardText(props.turn) || fromTurn;
-  const text = direct !== "" ? direct : cardInTurn(sessionId, turnId);
-  if (text === "") {
-    probe({ turnId, trajectory, start, end });
-    return null;
-  }
+  const inBounds = bounds === null ? "" : fromBounds(trajectory, bounds);
+  const direct = findCardText(props.turn) || inBounds;
+  const text = direct !== "" ? direct : turnHasDevFlow(trajectory, bounds) ? latestCard(sessionId) : "";
+  if (text === "") return null;
   const action = text.includes("\u9A8C\u6536") ? "accept_pass" : "status";
   const pass = props;
   return /* @__PURE__ */ React4.createElement(

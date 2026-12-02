@@ -5,7 +5,7 @@
  */
 import * as React from 'react'
 import { CardBody, sessionOf, turnOf } from './ToolCard'
-import { cardInTurn } from './tool-store'
+import { latestCard } from './tool-store'
 
 type TurnLike = { turn?: number | string }
 
@@ -173,28 +173,21 @@ function fromBounds(trajectory: unknown, bounds: [number, number]): string {
   return ''
 }
 
-let probed = false
 
-function probe(entry: { turnId: string, trajectory: unknown, start: number | null, end: number | null }) {
-  if (probed) return
-  probed = true
-  const nodes = Array.isArray((entry.trajectory as AnyRecord | undefined)?.eventNodes)
-    ? (entry.trajectory as AnyRecord).eventNodes as unknown[]
-    : []
-  const seqs = nodes.map((node) => toNum((node !== null && typeof node === 'object' ? (node as AnyRecord).seq : undefined))).filter((value): value is number => value !== null)
-  const markers = nodes
-    .map((node, index) => ({ index, seq: toNum((node !== null && typeof node === 'object' ? (node as AnyRecord).seq : undefined)), turn: String((node !== null && typeof node === 'object' ? (node as AnyRecord).turn ?? '' : '')), text: findCardText(node) }))
-    .filter((item) => item.text !== '')
-    .slice(-6)
-  // eslint-disable-next-line no-console
-  console.warn('[dev-flow] turn card probe v5', {
-    turnId: entry.turnId,
-    window: [entry.start, entry.end],
-    bounds: boundsOfTurn(entry.trajectory, entry.turnId),
-    nodeCount: nodes.length,
-    seqRange: seqs.length === 0 ? null : [Math.min(...seqs), Math.max(...seqs)],
-    markers,
-  })
+/** 本轮是否出现过 dev_flow 调用：查本轮区间内的事件里有没有这个工具名。 */
+function turnHasDevFlow(trajectory: unknown, bounds: [number, number] | null): boolean {
+  if (trajectory === null || typeof trajectory !== 'object') return false
+  const nodes = (trajectory as AnyRecord).eventNodes
+  if (!Array.isArray(nodes)) return false
+  for (const node of nodes) {
+    if (node === null || typeof node !== 'object') continue
+    const seq = toNum((node as AnyRecord).seq)
+    if (bounds !== null && seq !== null && (seq < bounds[0] || seq > bounds[1])) continue
+    if (JSON.stringify(node).includes('dev_flow')) {
+      return typeof (node as AnyRecord).content !== 'undefined' || typeof (node as AnyRecord).blocks !== 'undefined' || Array.isArray(node)
+    }
+  }
+  return false
 }
 
 export function TurnTailCard(props: TailProps) {
@@ -203,18 +196,13 @@ export function TurnTailCard(props: TailProps) {
   const turnId = typeof turn.turn === 'number' || typeof turn.turn === 'string' ? String(turn.turn) : turnOf(props)
   // 结尾插槽只给「哪一轮」；轨迹里能查到本轮，但必须只取本轮那一份，否则会复用到别的轮次。
   const trajectory = callHook(props, 'useTrajectory')
-  const start = toNum((turn as Record<string, unknown>).start)
-  const end = toNum((turn as Record<string, unknown>).end)
   const bounds = boundsOfTurn(trajectory, turnId)
-  const fromTurn = fromTrajectory(trajectory, turnId)
-    || (bounds === null ? '' : fromBounds(trajectory, bounds))
-    || (start !== null && end !== null && end >= start ? fromWindow(trajectory, start, end) : '')
-  const direct = findCardText(props.turn) || fromTurn
-  const text = direct !== '' ? direct : cardInTurn(sessionId, turnId)
-  if (text === '') {
-    probe({ turnId, trajectory, start, end })
-    return null
-  }
+  const inBounds = bounds === null ? '' : fromBounds(trajectory, bounds)
+  const direct = findCardText(props.turn) || inBounds
+  // 结果文本可能还在流式写入、尚未进入客户端可见的事件集；这时只要本轮确实调用过
+  // dev_flow，就先用最近一张卡顶上，避免整轮空着。
+  const text = direct !== '' ? direct : (turnHasDevFlow(trajectory, bounds) ? latestCard(sessionId) : '')
+  if (text === '') return null
   const action = text.includes('验收') ? 'accept_pass' : 'status'
   const pass = props as {
     openTask?: (taskId: string) => void
