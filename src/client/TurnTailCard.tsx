@@ -46,33 +46,46 @@ function pathsOf(value: unknown, hit: string, path = '', out: string[] = [], dep
   return out
 }
 
-let probed = false
+type TailProps = Record<string, unknown>
 
-function probeTail(props: TailProps) {
-  if (probed) return
-  probed = true
-  const turn = props.turn
-  const shape = turn !== null && typeof turn === 'object' ? Object.keys(turn as Record<string, unknown>) : typeof turn
-  // eslint-disable-next-line no-console
-  console.warn('[dev-flow] turn card probe', {
-    propKeys: Object.keys(props),
-    turnKeys: shape,
-    devFlowAt: pathsOf(turn, 'dev_flow'),
-    markerAt: pathsOf(turn, '<!--dev-flow'),
-  })
+function callHook(props: TailProps, name: string): unknown {
+  const hook = props[name]
+  if (typeof hook !== 'function') return undefined
+  try {
+    return (hook as () => unknown)()
+  } catch {
+    return undefined
+  }
 }
 
-type TailProps = Record<string, unknown>
+let probed = false
+
+function probe(sources: Record<string, unknown>) {
+  if (probed) return
+  probed = true
+  const report: Record<string, unknown> = {}
+  for (const [name, value] of Object.entries(sources)) {
+    const keys = value !== null && typeof value === 'object' ? Object.keys(value as Record<string, unknown>).slice(0, 8) : typeof value
+    report[name] = { keys, devFlowAt: pathsOf(value, 'dev_flow'), markerAt: pathsOf(value, '<!--dev-flow') }
+  }
+  // eslint-disable-next-line no-console
+  console.warn('[dev-flow] turn card probe v2', report)
+}
 
 export function TurnTailCard(props: TailProps) {
   const sessionId = sessionOf(props)
   const turn = (props.turn ?? {}) as TurnLike
   const turnId = typeof turn.turn === 'number' || typeof turn.turn === 'string' ? String(turn.turn) : turnOf(props)
-  probeTail(props)
-  // 首选：直接在本轮数据里搜带标记的结果文本（宿主把工具结果挂在轮次上）。
-  const direct = findMarked(props.turn)
+  // 结尾插槽只给「哪一轮」，工具结果要去可用的数据源里找：优先本轮，再退整条轨迹与会话。
+  const trajectory = callHook(props, 'useTrajectory')
+  const chat = callHook(props, 'useChat')
+  const sources = { turn: props.turn, trajectory, chat }
+  const direct = findMarked(props.turn) || findMarked(trajectory) || findMarked(chat)
   const text = direct !== '' ? direct : cardInTurn(sessionId, turnId)
-  if (text === '') return null
+  if (text === '') {
+    probe(sources)
+    return null
+  }
   const action = text.includes('验收') ? 'accept_pass' : 'status'
   const pass = props as {
     openTask?: (taskId: string) => void

@@ -4265,27 +4265,39 @@ function pathsOf(value, hit, path = "", out = [], depth = 0) {
   }
   return out;
 }
+function callHook(props, name) {
+  const hook = props[name];
+  if (typeof hook !== "function") return void 0;
+  try {
+    return hook();
+  } catch {
+    return void 0;
+  }
+}
 var probed = false;
-function probeTail(props) {
+function probe(sources) {
   if (probed) return;
   probed = true;
-  const turn = props.turn;
-  const shape = turn !== null && typeof turn === "object" ? Object.keys(turn) : typeof turn;
-  console.warn("[dev-flow] turn card probe", {
-    propKeys: Object.keys(props),
-    turnKeys: shape,
-    devFlowAt: pathsOf(turn, "dev_flow"),
-    markerAt: pathsOf(turn, "<!--dev-flow")
-  });
+  const report = {};
+  for (const [name, value] of Object.entries(sources)) {
+    const keys = value !== null && typeof value === "object" ? Object.keys(value).slice(0, 8) : typeof value;
+    report[name] = { keys, devFlowAt: pathsOf(value, "dev_flow"), markerAt: pathsOf(value, "<!--dev-flow") };
+  }
+  console.warn("[dev-flow] turn card probe v2", report);
 }
 function TurnTailCard(props) {
   const sessionId = sessionOf(props);
   const turn = props.turn ?? {};
   const turnId = typeof turn.turn === "number" || typeof turn.turn === "string" ? String(turn.turn) : turnOf(props);
-  probeTail(props);
-  const direct = findMarked(props.turn);
+  const trajectory = callHook(props, "useTrajectory");
+  const chat = callHook(props, "useChat");
+  const sources = { turn: props.turn, trajectory, chat };
+  const direct = findMarked(props.turn) || findMarked(trajectory) || findMarked(chat);
   const text = direct !== "" ? direct : cardInTurn(sessionId, turnId);
-  if (text === "") return null;
+  if (text === "") {
+    probe(sources);
+    return null;
+  }
   const action = text.includes("\u9A8C\u6536") ? "accept_pass" : "status";
   const pass = props;
   return /* @__PURE__ */ React4.createElement(
