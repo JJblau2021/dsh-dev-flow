@@ -233,7 +233,9 @@ function turnHasDevFlow(trajectory: unknown, bounds: [number, number] | null): b
     if (node === null || typeof node !== 'object') continue
     const seq = toNum((node as AnyRecord).seq)
     if (bounds !== null && seq !== null && (seq < bounds[0] || seq > bounds[1])) continue
-    if (JSON.stringify(node).includes('dev_flow')) {
+    const blob = JSON.stringify(node)
+    // 注入的技能文本里也含 `dev_flow` 字样，只有带工具调用参数的节点才是真的调用。
+    if (blob.includes('dev_flow') && blob.includes('"action"')) {
       return typeof (node as AnyRecord).content !== 'undefined' || typeof (node as AnyRecord).blocks !== 'undefined' || Array.isArray(node)
     }
   }

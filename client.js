@@ -4332,7 +4332,8 @@ function turnHasDevFlow(trajectory, bounds) {
     if (node === null || typeof node !== "object") continue;
     const seq = toNum(node.seq);
     if (bounds !== null && seq !== null && (seq < bounds[0] || seq > bounds[1])) continue;
-    if (JSON.stringify(node).includes("dev_flow")) {
+    const blob = JSON.stringify(node);
+    if (blob.includes("dev_flow") && blob.includes('"action"')) {
       return typeof node.content !== "undefined" || typeof node.blocks !== "undefined" || Array.isArray(node);
     }
   }
