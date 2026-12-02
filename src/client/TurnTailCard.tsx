@@ -60,6 +60,30 @@ function callHook(props: TailProps, name: string): unknown {
   }
 }
 
+
+/** 在轨迹快照里找到「本轮」那个节点，只在这一轮的内容里搜，避免拿到其它轮的结果。 */
+function findTurnNode(value: unknown, turnId: string, depth = 0): unknown {
+  if (turnId === '' || depth > 8 || value === null || typeof value !== 'object') return undefined
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const hit = findTurnNode(item, turnId, depth + 1)
+      if (hit !== undefined) return hit
+    }
+    return undefined
+  }
+  const node = value as Record<string, unknown>
+  const key = node.turn ?? node.id ?? node.turnId
+  if ((typeof key === 'string' || typeof key === 'number') && String(key) === turnId) {
+    if (Array.isArray(node.steps) || Array.isArray(node.children) || findMarked(node) !== '') return node
+  }
+  for (const item of Object.values(node)) {
+    if (item === null || typeof item !== 'object') continue
+    const hit = findTurnNode(item, turnId, depth + 1)
+    if (hit !== undefined) return hit
+  }
+  return undefined
+}
+
 let probed = false
 
 function probe(sources: Record<string, unknown>) {
@@ -78,11 +102,11 @@ export function TurnTailCard(props: TailProps) {
   const sessionId = sessionOf(props)
   const turn = (props.turn ?? {}) as TurnLike
   const turnId = typeof turn.turn === 'number' || typeof turn.turn === 'string' ? String(turn.turn) : turnOf(props)
-  // 结尾插槽只给「哪一轮」，工具结果要去可用的数据源里找：优先本轮，再退整条轨迹与会话。
+  // 结尾插槽只给「哪一轮」；轨迹里能查到本轮，但必须只取本轮那一份，否则会复用到别的轮次。
   const trajectory = callHook(props, 'useTrajectory')
-  const chat = callHook(props, 'useChat')
-  const sources = { turn: props.turn, trajectory, chat }
-  const direct = findMarked(props.turn) || findMarked(trajectory) || findMarked(chat)
+  const mine = findTurnNode(trajectory, turnId)
+  const sources = { turn: props.turn, mine, trajectoryKeys: trajectory }
+  const direct = findMarked(props.turn) || findMarked(mine)
   const text = direct !== '' ? direct : cardInTurn(sessionId, turnId)
   if (text === '') {
     probe(sources)

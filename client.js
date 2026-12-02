@@ -4275,6 +4275,27 @@ function callHook(props, name) {
     return void 0;
   }
 }
+function findTurnNode(value, turnId, depth = 0) {
+  if (turnId === "" || depth > 8 || value === null || typeof value !== "object") return void 0;
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const hit = findTurnNode(item, turnId, depth + 1);
+      if (hit !== void 0) return hit;
+    }
+    return void 0;
+  }
+  const node = value;
+  const key = node.turn ?? node.id ?? node.turnId;
+  if ((typeof key === "string" || typeof key === "number") && String(key) === turnId) {
+    if (Array.isArray(node.steps) || Array.isArray(node.children) || findMarked(node) !== "") return node;
+  }
+  for (const item of Object.values(node)) {
+    if (item === null || typeof item !== "object") continue;
+    const hit = findTurnNode(item, turnId, depth + 1);
+    if (hit !== void 0) return hit;
+  }
+  return void 0;
+}
 var probed = false;
 function probe(sources) {
   if (probed) return;
@@ -4291,9 +4312,9 @@ function TurnTailCard(props) {
   const turn = props.turn ?? {};
   const turnId = typeof turn.turn === "number" || typeof turn.turn === "string" ? String(turn.turn) : turnOf(props);
   const trajectory = callHook(props, "useTrajectory");
-  const chat = callHook(props, "useChat");
-  const sources = { turn: props.turn, trajectory, chat };
-  const direct = findMarked(props.turn) || findMarked(trajectory) || findMarked(chat);
+  const mine = findTurnNode(trajectory, turnId);
+  const sources = { turn: props.turn, mine, trajectoryKeys: trajectory };
+  const direct = findMarked(props.turn) || findMarked(mine);
   const text = direct !== "" ? direct : cardInTurn(sessionId, turnId);
   if (text === "") {
     probe(sources);
