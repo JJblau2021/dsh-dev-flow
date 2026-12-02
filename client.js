@@ -2236,6 +2236,19 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
       panes: rows
     });
   };
+  const logged = (0, import_react2.useRef)("");
+  (0, import_react2.useEffect)(() => {
+    if (sizes.length !== panes.length) return;
+    const signature = JSON.stringify({
+      saved: savedSizes,
+      sizes,
+      collapsed,
+      available: avail.current
+    });
+    if (signature === logged.current) return;
+    logged.current = signature;
+    logLayout(sizes, avail.current, "update");
+  }, [savedSizes, sizes, collapsed]);
   (0, import_react2.useLayoutEffect)(() => {
     const host = panels.current[order[0]]?.parentElement;
     if (!host) return;
