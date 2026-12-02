@@ -299,7 +299,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   }
   // 标题左侧读数：持久化高度 / 当前高度（px）。只用于观察，不参与布局计算。
   const [sizes, setSizes] = useState<number[]>(() => {
-    if (boot === null || boot === undefined) return []
+    if (boot === null || boot === undefined) return panes.map(() => 0)
     return panes.map((pane) => {
       const shut = boot.collapsed[pane.key] ?? pane.collapsed === true
       if (shut) return HEAD
@@ -335,6 +335,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
 
   // 分区数量变化（比如选中任务后多出「详情」）时，补齐折叠/高度状态，新分区默认展开。
   useEffect(() => {
+    if (collapsed.length === panes.length && sizes.length === panes.length) return
     setCollapsed((prev) => (prev.length === panes.length
       ? prev
       : panes.map((pane, index) => prev[index] ?? pane.collapsed === true)))
@@ -396,7 +397,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
 
   // 排障用：把每块「记录 / 当前 / 是否折叠」和面板可用高度打到控制台。
   // 过滤 `[dev-flow] layout` 即可，正式使用时不影响任何逻辑。
-  const logLayout = (next: number[], available: number, source: 'restore' | 'split' | 'update') => {
+  const logLayout = (next: number[], available: number, source: 'restore' | 'update') => {
     // 隐藏页（切到别的页签）宿主高度为 0，这时的布局没有意义，不打日志。
     if (available <= 0) return
     const rows = panes.map((pane, index) => ({
@@ -450,53 +451,43 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
         instantRef.current = false
         requestAnimationFrame(() => requestAnimationFrame(() => setInstant(false)))
       }
-      // 首帧直接用记录值（渲染时已由存档初始化），这里只按可用高度收口：
+      // 唯一的一套布局：按当前高度收口。没有有效高度（首次打开、分区数变了）
+      // 的块按剩余空间平均补——兜底值本身就是平分，所以不需要第二套算法。
+      const next = panes.map((_, index) => {
+        if (collapsedRef.current[index] === true) return HEAD
+        const value = sizesRef.current[index]
+        return typeof value === 'number' && value > HEAD ? Math.round(value) : 0
+      })
+      const openOrderNow = order.filter((index) => collapsedRef.current[index] !== true)
+      const missing = openOrderNow.filter((index) => next[index] === 0)
+      if (missing.length > 0) {
+        const known = next.reduce((sum, value) => sum + value, 0)
+        const room = Math.max(HEAD + MIN_BODY, Math.round((avail.current - known) / missing.length))
+        for (const index of missing) next[index] = room
+      }
       // 多了从最高的展开块往下削，少了补给最后一个展开分区。
-      if (seeded.current) {
-        seeded.current = false
-        const next = panes.map((_, index) => (collapsedRef.current[index] === true
-          ? HEAD
-          : Math.max(HEAD + MIN_BODY, Math.round(sizesRef.current[index] ?? HEAD + MIN_BODY))))
-        let excess = next.reduce((sum, value) => sum + value, 0) - avail.current
-        while (excess > 0.5) {
-          let widest = -1
-          let room = 0
-          for (let index = 0; index < next.length; index += 1) {
-            if (collapsedRef.current[index] === true) continue
-            const spare = next[index] - (HEAD + 20)
-            if (spare > room) { room = spare; widest = index }
-          }
-          if (widest < 0 || room <= 0) break
-          const cut = Math.min(room, excess)
-          next[widest] -= cut
-          excess -= cut
+      let excess = next.reduce((sum, value) => sum + value, 0) - avail.current
+      while (excess > 0.5) {
+        let widest = -1
+        let room = 0
+        for (let index = 0; index < next.length; index += 1) {
+          if (collapsedRef.current[index] === true) continue
+          const spare = next[index] - (HEAD + 20)
+          if (spare > room) { room = spare; widest = index }
         }
-        const used = next.reduce((sum, value) => sum + value, 0)
-        const openOrderSaved = order.filter((index) => collapsedRef.current[index] !== true)
-        const tailSaved = openOrderSaved[openOrderSaved.length - 1]
-        if (tailSaved !== undefined && avail.current - used > 0.5) next[tailSaved] += avail.current - used
-        panes.forEach((pane, index) => {
-          if (collapsedRef.current[index] !== true && next[index] > HEAD) remembered.current[pane.key] = next[index]
-        })
-        logLayout(next, avail.current, 'restore')
-        setSizes(next)
-        return
+        if (widest < 0 || room <= 0) break
+        const cut = Math.min(room, excess)
+        next[widest] -= cut
+        excess -= cut
       }
-      // 没有存档（首次打开、或分区数量刚变过）时，平分可用高度：
-      // 不再按内容量猜「这片列表需要多高」——那会在恢复后二次重排时把
-      // 用户调好的比例覆盖掉。
-      const openOrder = order.filter((index) => collapsed[index] !== true)
-      if (openOrder.length === 0) {
-        const next = panes.map(() => HEAD)
-        logLayout(next, avail.current, 'split')
-        setSizes(next)
-        return
-      }
-      const room = Math.max(HEAD + MIN_BODY, (avail.current - HEAD * (panes.length - openOrder.length)) / openOrder.length)
-      const next = panes.map((_, index) => (collapsed[index] ? HEAD : Math.round(room)))
-      logLayout(next, avail.current, 'split')
+      const used = next.reduce((sum, value) => sum + value, 0)
+      const tailIndex = openOrderNow[openOrderNow.length - 1]
+      if (tailIndex !== undefined && avail.current - used > 0.5) next[tailIndex] += avail.current - used
+      panes.forEach((pane, index) => {
+        if (collapsedRef.current[index] !== true && next[index] > HEAD) remembered.current[pane.key] = next[index]
+      })
+      logLayout(next, avail.current, 'restore')
       setSizes(next)
-      return
     })
     return () => cancelAnimationFrame(frame)
     // eslint-disable-next-line react-hooks/exhaustive-deps

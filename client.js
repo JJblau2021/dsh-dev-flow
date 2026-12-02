@@ -2147,7 +2147,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     return next;
   };
   const [sizes, setSizes] = (0, import_react2.useState)(() => {
-    if (boot === null || boot === void 0) return [];
+    if (boot === null || boot === void 0) return panes.map(() => 0);
     return panes.map((pane) => {
       const shut = boot.collapsed[pane.key] ?? pane.collapsed === true;
       if (shut) return HEAD;
@@ -2178,6 +2178,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
   sizesRef.current = sizes;
   collapsedRef.current = collapsed;
   (0, import_react2.useEffect)(() => {
+    if (collapsed.length === panes.length && sizes.length === panes.length) return;
     setCollapsed((prev) => prev.length === panes.length ? prev : panes.map((pane, index) => prev[index] ?? pane.collapsed === true));
     setSizes((prev) => prev.length === panes.length ? prev : []);
     setLayoutTick((value) => value + 1);
@@ -2263,49 +2264,43 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
         instantRef.current = false;
         requestAnimationFrame(() => requestAnimationFrame(() => setInstant(false)));
       }
-      if (seeded.current) {
-        seeded.current = false;
-        const next2 = panes.map((_, index) => collapsedRef.current[index] === true ? HEAD : Math.max(HEAD + MIN_BODY, Math.round(sizesRef.current[index] ?? HEAD + MIN_BODY)));
-        let excess = next2.reduce((sum, value) => sum + value, 0) - avail.current;
-        while (excess > 0.5) {
-          let widest = -1;
-          let room2 = 0;
-          for (let index = 0; index < next2.length; index += 1) {
-            if (collapsedRef.current[index] === true) continue;
-            const spare = next2[index] - (HEAD + 20);
-            if (spare > room2) {
-              room2 = spare;
-              widest = index;
-            }
+      const next = panes.map((_, index) => {
+        if (collapsedRef.current[index] === true) return HEAD;
+        const value = sizesRef.current[index];
+        return typeof value === "number" && value > HEAD ? Math.round(value) : 0;
+      });
+      const openOrderNow = order.filter((index) => collapsedRef.current[index] !== true);
+      const missing = openOrderNow.filter((index) => next[index] === 0);
+      if (missing.length > 0) {
+        const known = next.reduce((sum, value) => sum + value, 0);
+        const room = Math.max(HEAD + MIN_BODY, Math.round((avail.current - known) / missing.length));
+        for (const index of missing) next[index] = room;
+      }
+      let excess = next.reduce((sum, value) => sum + value, 0) - avail.current;
+      while (excess > 0.5) {
+        let widest = -1;
+        let room = 0;
+        for (let index = 0; index < next.length; index += 1) {
+          if (collapsedRef.current[index] === true) continue;
+          const spare = next[index] - (HEAD + 20);
+          if (spare > room) {
+            room = spare;
+            widest = index;
           }
-          if (widest < 0 || room2 <= 0) break;
-          const cut = Math.min(room2, excess);
-          next2[widest] -= cut;
-          excess -= cut;
         }
-        const used = next2.reduce((sum, value) => sum + value, 0);
-        const openOrderSaved = order.filter((index) => collapsedRef.current[index] !== true);
-        const tailSaved = openOrderSaved[openOrderSaved.length - 1];
-        if (tailSaved !== void 0 && avail.current - used > 0.5) next2[tailSaved] += avail.current - used;
-        panes.forEach((pane, index) => {
-          if (collapsedRef.current[index] !== true && next2[index] > HEAD) remembered.current[pane.key] = next2[index];
-        });
-        logLayout(next2, avail.current, "restore");
-        setSizes(next2);
-        return;
+        if (widest < 0 || room <= 0) break;
+        const cut = Math.min(room, excess);
+        next[widest] -= cut;
+        excess -= cut;
       }
-      const openOrder = order.filter((index) => collapsed[index] !== true);
-      if (openOrder.length === 0) {
-        const next2 = panes.map(() => HEAD);
-        logLayout(next2, avail.current, "split");
-        setSizes(next2);
-        return;
-      }
-      const room = Math.max(HEAD + MIN_BODY, (avail.current - HEAD * (panes.length - openOrder.length)) / openOrder.length);
-      const next = panes.map((_, index) => collapsed[index] ? HEAD : Math.round(room));
-      logLayout(next, avail.current, "split");
+      const used = next.reduce((sum, value) => sum + value, 0);
+      const tailIndex = openOrderNow[openOrderNow.length - 1];
+      if (tailIndex !== void 0 && avail.current - used > 0.5) next[tailIndex] += avail.current - used;
+      panes.forEach((pane, index) => {
+        if (collapsedRef.current[index] !== true && next[index] > HEAD) remembered.current[pane.key] = next[index];
+      });
+      logLayout(next, avail.current, "restore");
       setSizes(next);
-      return;
     });
     return () => cancelAnimationFrame(frame);
   }, [keys, layoutTick]);
