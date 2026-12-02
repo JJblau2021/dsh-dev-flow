@@ -368,6 +368,10 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
       if (measured > 0) remembered.current[pane.key] = measured
       return measured
     })
+    // 有块量不到高度（面板正在隐藏、DOM 还没落位）时整次放弃：
+    // 只写一部分会让「记录总和 ≠ 可用高度」，恢复时就凭空多出空白。
+    const available = panels.current[orderRef.current[0]]?.parentElement?.clientHeight ?? 0
+    if (available > 0 && heights.some((height) => height <= 0)) return
     let total = 0
     panes.forEach((pane, index) => {
       const shut = collapsedRef.current[index] === true
@@ -382,6 +386,8 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
         total += height
       }
     })
+    // 再兜一层：总和与可用高度差得多，说明这次测量不完整，保留旧存档。
+    if (available > 0 && Math.abs(total - available) > 8) return
     layout.total = total
     writePaneLayout(groupKey, layout)
     setSavedSizes(layout.sizes)

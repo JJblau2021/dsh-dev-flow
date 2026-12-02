@@ -2203,6 +2203,8 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
       if (measured > 0) remembered.current[pane.key] = measured;
       return measured;
     });
+    const available = panels.current[orderRef.current[0]]?.parentElement?.clientHeight ?? 0;
+    if (available > 0 && heights.some((height) => height <= 0)) return;
     let total = 0;
     panes.forEach((pane, index) => {
       const shut = collapsedRef.current[index] === true;
@@ -2216,6 +2218,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
         total += height;
       }
     });
+    if (available > 0 && Math.abs(total - available) > 8) return;
     layout.total = total;
     writePaneLayout(groupKey, layout);
     setSavedSizes(layout.sizes);
