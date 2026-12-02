@@ -30,12 +30,45 @@ function findMarked(value: unknown, depth = 0): string {
   return ''
 }
 
+
+function pathsOf(value: unknown, hit: string, path = '', out: string[] = [], depth = 0): string[] {
+  if (out.length >= 6 || depth > 8) return out
+  if (typeof value === 'string') {
+    if (value.includes(hit)) out.push(path)
+    return out
+  }
+  if (value === null || typeof value !== 'object') return out
+  const entries = Array.isArray(value) ? value.map((item, index) => [String(index), item]) : Object.entries(value as Record<string, unknown>)
+  for (const [key, item] of entries as [string, unknown][]) {
+    pathsOf(item, hit, path === '' ? key : `${path}.${key}`, out, depth + 1)
+    if (out.length >= 6) break
+  }
+  return out
+}
+
+let probed = false
+
+function probeTail(props: TailProps) {
+  if (probed) return
+  probed = true
+  const turn = props.turn
+  const shape = turn !== null && typeof turn === 'object' ? Object.keys(turn as Record<string, unknown>) : typeof turn
+  // eslint-disable-next-line no-console
+  console.warn('[dev-flow] turn card probe', {
+    propKeys: Object.keys(props),
+    turnKeys: shape,
+    devFlowAt: pathsOf(turn, 'dev_flow'),
+    markerAt: pathsOf(turn, '<!--dev-flow'),
+  })
+}
+
 type TailProps = Record<string, unknown>
 
 export function TurnTailCard(props: TailProps) {
   const sessionId = sessionOf(props)
   const turn = (props.turn ?? {}) as TurnLike
   const turnId = typeof turn.turn === 'number' || typeof turn.turn === 'string' ? String(turn.turn) : turnOf(props)
+  probeTail(props)
   // 首选：直接在本轮数据里搜带标记的结果文本（宿主把工具结果挂在轮次上）。
   const direct = findMarked(props.turn)
   const text = direct !== '' ? direct : cardInTurn(sessionId, turnId)

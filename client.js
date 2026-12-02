@@ -4251,10 +4251,38 @@ function findMarked(value, depth = 0) {
   }
   return "";
 }
+function pathsOf(value, hit, path = "", out = [], depth = 0) {
+  if (out.length >= 6 || depth > 8) return out;
+  if (typeof value === "string") {
+    if (value.includes(hit)) out.push(path);
+    return out;
+  }
+  if (value === null || typeof value !== "object") return out;
+  const entries = Array.isArray(value) ? value.map((item, index) => [String(index), item]) : Object.entries(value);
+  for (const [key, item] of entries) {
+    pathsOf(item, hit, path === "" ? key : `${path}.${key}`, out, depth + 1);
+    if (out.length >= 6) break;
+  }
+  return out;
+}
+var probed = false;
+function probeTail(props) {
+  if (probed) return;
+  probed = true;
+  const turn = props.turn;
+  const shape = turn !== null && typeof turn === "object" ? Object.keys(turn) : typeof turn;
+  console.warn("[dev-flow] turn card probe", {
+    propKeys: Object.keys(props),
+    turnKeys: shape,
+    devFlowAt: pathsOf(turn, "dev_flow"),
+    markerAt: pathsOf(turn, "<!--dev-flow")
+  });
+}
 function TurnTailCard(props) {
   const sessionId = sessionOf(props);
   const turn = props.turn ?? {};
   const turnId = typeof turn.turn === "number" || typeof turn.turn === "string" ? String(turn.turn) : turnOf(props);
+  probeTail(props);
   const direct = findMarked(props.turn);
   const text = direct !== "" ? direct : cardInTurn(sessionId, turnId);
   if (text === "") return null;
