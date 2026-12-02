@@ -2203,8 +2203,6 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
       if (measured > 0) remembered.current[pane.key] = measured;
       return measured;
     });
-    const available = panels.current[orderRef.current[0]]?.parentElement?.clientHeight ?? 0;
-    if (available > 0 && heights.some((height) => height <= 0)) return;
     let total = 0;
     panes.forEach((pane, index) => {
       const shut = collapsedRef.current[index] === true;
@@ -2218,10 +2216,25 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
         total += height;
       }
     });
-    if (available > 0 && Math.abs(total - available) > 8) return;
     layout.total = total;
     writePaneLayout(groupKey, layout);
     setSavedSizes(layout.sizes);
+  };
+  const logLayout = (next, available, source) => {
+    const rows = panes.map((pane, index) => ({
+      key: pane.key,
+      record: savedSizes[pane.key] ?? null,
+      current: next[index] ?? 0,
+      collapsed: collapsedRef.current[index] === true
+    }));
+    const sum = next.reduce((total, value) => total + value, 0);
+    console.debug("[dev-flow] layout", groupKey, {
+      source,
+      available,
+      sum,
+      gap: available - sum,
+      panes: rows
+    });
   };
   (0, import_react2.useLayoutEffect)(() => {
     const host = panels.current[order[0]]?.parentElement;
@@ -2278,6 +2291,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
         panes.forEach((pane, index) => {
           if (collapsed[index] !== true && next2[index] > HEAD) remembered.current[pane.key] = next2[index];
         });
+        logLayout(next2, avail.current, "restore");
         setSizes(next2);
         return;
       }
@@ -2293,6 +2307,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
         if (tailIndex !== void 0 && collapsed[tailIndex] !== true) {
           next2[tailIndex] += Math.max(0, avail.current - open);
         }
+        logLayout(next2, avail.current, "content");
         setSizes(next2);
         return;
       }
@@ -2305,6 +2320,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
         else next[index] = Math.max(HEAD + MIN_BODY, Math.floor(avail.current * content[index] / total / 38) * 38);
         remain -= next[index];
       }
+      logLayout(next, avail.current, "content");
       let excess = next.reduce((sum, value) => sum + value, 0) - avail.current;
       while (excess > 0.5) {
         let widest = -1;

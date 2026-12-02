@@ -368,10 +368,6 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
       if (measured > 0) remembered.current[pane.key] = measured
       return measured
     })
-    // 有块量不到高度（面板正在隐藏、DOM 还没落位）时整次放弃：
-    // 只写一部分会让「记录总和 ≠ 可用高度」，恢复时就凭空多出空白。
-    const available = panels.current[orderRef.current[0]]?.parentElement?.clientHeight ?? 0
-    if (available > 0 && heights.some((height) => height <= 0)) return
     let total = 0
     panes.forEach((pane, index) => {
       const shut = collapsedRef.current[index] === true
@@ -386,13 +382,30 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
         total += height
       }
     })
-    // 再兜一层：总和与可用高度差得多，说明这次测量不完整，保留旧存档。
-    if (available > 0 && Math.abs(total - available) > 8) return
     layout.total = total
     writePaneLayout(groupKey, layout)
     setSavedSizes(layout.sizes)
   }
 
+
+  // 排障用：把每块「记录 / 当前 / 是否折叠」和面板可用高度打到控制台。
+  // 过滤 `[dev-flow] layout` 即可，正式使用时不影响任何逻辑。
+  const logLayout = (next: number[], available: number, source: 'restore' | 'content') => {
+    const rows = panes.map((pane, index) => ({
+      key: pane.key,
+      record: savedSizes[pane.key] ?? null,
+      current: next[index] ?? 0,
+      collapsed: collapsedRef.current[index] === true,
+    }))
+    const sum = next.reduce((total, value) => total + value, 0)
+    console.debug('[dev-flow] layout', groupKey, {
+      source,
+      available,
+      sum,
+      gap: available - sum,
+      panes: rows,
+    })
+  }
 
   useLayoutEffect(() => {
     const host = panels.current[order[0]]?.parentElement
@@ -454,6 +467,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
         panes.forEach((pane, index) => {
           if (collapsed[index] !== true && next[index] > HEAD) remembered.current[pane.key] = next[index]
         })
+        logLayout(next, avail.current, 'restore')
         setSizes(next)
         return
       }
@@ -470,6 +484,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
         if (tailIndex !== undefined && collapsed[tailIndex] !== true) {
           next[tailIndex] += Math.max(0, avail.current - open)
         }
+        logLayout(next, avail.current, 'content')
         setSizes(next)
         return
       }
@@ -482,6 +497,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
         else next[index] = Math.max(HEAD + MIN_BODY, Math.floor((avail.current * content[index]) / total / 38) * 38)
         remain -= next[index]
       }
+      logLayout(next, avail.current, 'content')
       // 兜底：夹完之后若仍然超出可用高度，从最高的分区往下削，保证整组不会把外层撑出滚动条。
       let excess = next.reduce((sum, value) => sum + value, 0) - avail.current
       while (excess > 0.5) {
