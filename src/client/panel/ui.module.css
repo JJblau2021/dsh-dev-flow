@@ -412,6 +412,8 @@
 .panelBody {
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow: auto;
   /* 无论有没有滚动条，右侧都预留同样宽度：内容右缘不会因为滚动条出现/消失而跳动 */
   scrollbar-gutter: stable;
@@ -699,6 +701,8 @@
 }
 
 .empty {
+  /* 占满内容区，让图与文案在竖直方向居中；min-height 只是兜底 */
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
