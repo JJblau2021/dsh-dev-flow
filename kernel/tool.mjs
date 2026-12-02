@@ -29,6 +29,7 @@ export const DEV_FLOW_TOOL = 'dev_flow'
 
 const ACTIONS = [
   'status',
+  'present',
   'create_task',
   'accept_start',
   'accept_pass',
@@ -193,10 +194,34 @@ export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFo
     const after = () => snapshot(workspace, sessionId, settings)
     // 开关关闭时不允许通过工具创建/修改任何东西：之前只挡了派发，任务和槽位照样建出来，
     // 看起来就像「关了开关还是被派发」。
-    if (action !== 'status' && !sessionEnabled(workspace, sessionId)) {
+    if (action !== 'status' && action !== 'present' && !sessionEnabled(workspace, sessionId)) {
       throw new FlowError('当前会话没有打开工作流开关，不能创建或修改任务', 'disabled')
     }
 
+
+    if (action === 'present') {
+      // 只读：专门用来「给用户看」。可一次展示多条，段落之间空行分隔，
+      // 每段自带标记，客户端按段渲染成多张卡。
+      const data = after()
+      const ids = Array.isArray(args.ids) && args.ids.length > 0
+        ? args.ids.map((value) => String(value))
+        : (id === undefined ? [] : [id])
+      if (ids.length === 0) {
+        throw new FlowError('present 需要 id 或 ids', 'invalid')
+      }
+      const blocks = []
+      const missing = []
+      for (const target of ids) {
+        const row = rowOf(data, target)
+        if (row === undefined) { missing.push(target); continue }
+        blocks.push(withDetail(statusLine(row), row, workspace, data))
+      }
+      if (blocks.length === 0) {
+        return { kind: 'snapshot', text: `没有找到 ${ids.join('、')}`, meta: { kind: 'task', row: null } }
+      }
+      const suffix = missing.length === 0 ? '' : `\n\n没有找到 ${missing.join('、')}`
+      return { kind: 'task', text: blocks.join('\n\n') + suffix, meta: { kind: 'task', row: null } }
+    }
 
     if (action === 'status') {
       const data = after()
@@ -300,7 +325,8 @@ export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFo
       additionalProperties: false,
       required: ['action'],
       properties: {
-        action: { type: 'string', enum: ACTIONS, description: '要执行的动作。' },
+        action: { type: 'string', enum: ACTIONS, description: '要执行的动作。向用户展示任务信息时用 present。' },
+        ids: { type: 'array', items: { type: 'string' }, description: 'present 要展示的任务或批次 id，可多条。' },
         id: { type: 'string', description: '任务 id、批次 id 或调度 id；status 传了就只返回这一条。' },
         title: { type: 'string', description: 'create_task 时的任务标题。' },
         repos: { type: 'array', items: { type: 'string' }, description: 'create_task 涉及的仓库名。' },

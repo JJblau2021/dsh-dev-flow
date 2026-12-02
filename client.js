@@ -4230,6 +4230,30 @@ function CardBody({ text, action, phase = "", titleHint = "", openDiff, openTask
 }
 
 // src/client/TurnTailCard.tsx
+function splitCards(text) {
+  const parts = text.split(/\n\s*\n/);
+  const cards = parts.filter((part) => markerPayload(part) !== null);
+  if (cards.length > 0) return cards;
+  const single = cards.length === 0 && markerPayload(text) !== null ? [text] : [];
+  return single;
+}
+function findCardTexts(value, depth = 0, out = []) {
+  if (depth > 8 || out.length >= 3) return out;
+  if (typeof value === "string") {
+    if (markerPayload(value) !== null) for (const card of splitCards(value)) out.push(card);
+    return out;
+  }
+  if (value === null || typeof value !== "object") return out;
+  if (Array.isArray(value)) {
+    for (let index = value.length - 1; index >= 0 && out.length < 3; index -= 1) findCardTexts(value[index], depth + 1, out);
+    return out;
+  }
+  for (const item of Object.values(value)) {
+    if (out.length >= 3) break;
+    findCardTexts(item, depth + 1, out);
+  }
+  return out;
+}
 var IDENTITY = (state) => state;
 function callHook(props, name) {
   const hook = props[name];
@@ -4250,23 +4274,6 @@ function markerPayload(text) {
   } catch {
     return null;
   }
-}
-function findCardText(value, depth = 0) {
-  if (depth > 8) return "";
-  if (typeof value === "string") return markerPayload(value) === null ? "" : value;
-  if (value === null || typeof value !== "object") return "";
-  if (Array.isArray(value)) {
-    for (let index = value.length - 1; index >= 0; index -= 1) {
-      const hit = findCardText(value[index], depth + 1);
-      if (hit !== "") return hit;
-    }
-    return "";
-  }
-  for (const item of Object.values(value)) {
-    const hit = findCardText(item, depth + 1);
-    if (hit !== "") return hit;
-  }
-  return "";
 }
 function toNum(value) {
   if (typeof value === "number" && Number.isFinite(value)) return value;
@@ -4294,19 +4301,25 @@ function boundsOfTurn(trajectory, turnId) {
   const end = later.length === 0 ? Number.POSITIVE_INFINITY : Math.min(...later) - 1;
   return end >= start ? [start, end] : null;
 }
-function fromBounds(trajectory, bounds) {
-  if (trajectory === null || typeof trajectory !== "object") return "";
+function findCardTextsInBounds(trajectory, bounds) {
+  if (trajectory === null || typeof trajectory !== "object") return [];
   const nodes = trajectory.eventNodes;
-  if (!Array.isArray(nodes)) return "";
-  for (let index = nodes.length - 1; index >= 0; index -= 1) {
+  if (!Array.isArray(nodes)) return [];
+  const out = [];
+  for (let index = nodes.length - 1; index >= 0 && out.length < 3; index -= 1) {
     const node = nodes[index];
     if (node === null || typeof node !== "object") continue;
     const seq = toNum(node.seq);
     if (seq !== null && (seq < bounds[0] || seq > bounds[1])) continue;
-    const text = findCardText(node);
-    if (text !== "") return text;
+    const found = findCardTexts(node);
+    for (const card of found) {
+      const id = markerPayload(card)?.id;
+      if (typeof id !== "string") continue;
+      if (out.some((item) => markerPayload(item)?.id === id)) continue;
+      out.push(card);
+    }
   }
-  return "";
+  return out;
 }
 function turnHasDevFlow(trajectory, bounds) {
   if (trajectory === null || typeof trajectory !== "object") return false;
@@ -4328,17 +4341,27 @@ function TurnTailCard(props) {
   const turnId = typeof turn.turn === "number" || typeof turn.turn === "string" ? String(turn.turn) : turnOf(props);
   const trajectory = callHook(props, "useTrajectory");
   const bounds = boundsOfTurn(trajectory, turnId);
-  const inBounds = bounds === null ? "" : fromBounds(trajectory, bounds);
-  const direct = findCardText(props.turn) || inBounds;
-  const text = direct !== "" ? direct : turnHasDevFlow(trajectory, bounds) ? latestCard(sessionId) : "";
-  if (text === "") return null;
-  const action = text.includes("\u9A8C\u6536") ? "accept_pass" : "status";
+  const cards = [
+    ...findCardTexts(props.turn),
+    ...bounds === null ? [] : findCardTextsInBounds(trajectory, bounds)
+  ];
+  const unique = [];
+  for (const card of cards) {
+    const id = markerPayload(card)?.id;
+    if (typeof id !== "string") continue;
+    if (unique.some((item) => markerPayload(item)?.id === id)) continue;
+    unique.push(card);
+  }
+  const fallback = unique.length === 0 && turnHasDevFlow(trajectory, bounds) ? latestCard(sessionId) : "";
+  const shown = unique.length > 0 ? unique : fallback === "" ? [] : [fallback];
+  if (shown.length === 0) return null;
   const pass = props;
-  return /* @__PURE__ */ React4.createElement(
+  return /* @__PURE__ */ React4.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 8 } }, shown.map((text, index) => /* @__PURE__ */ React4.createElement(
     CardBody,
     {
+      key: `${markerPayload(text)?.id ?? "card"}-${index}`,
       text,
-      action,
+      action: text.includes("\u9A8C\u6536") ? "accept_pass" : "status",
       openTask: pass.openTask,
       openDiff: pass.openDiff,
       call: pass.call,
@@ -4346,7 +4369,7 @@ function TurnTailCard(props) {
       t: pass.t,
       sessionId
     }
-  );
+  )));
 }
 
 // src/client/plugin.tsx

@@ -46,6 +46,34 @@ function pathsOf(value: unknown, hit: string, path = '', out: string[] = [], dep
   return out
 }
 
+
+/** 把一段结果文本按空行切成多张卡（每段都必须带合法标记）。 */
+function splitCards(text: string): string[] {
+  const parts = text.split(/\n\s*\n/)
+  const cards = parts.filter((part) => markerPayload(part) !== null)
+  if (cards.length > 0) return cards
+  const single = cards.length === 0 && markerPayload(text) !== null ? [text] : []
+  return single
+}
+
+function findCardTexts(value: unknown, depth = 0, out: string[] = []): string[] {
+  if (depth > 8 || out.length >= 3) return out
+  if (typeof value === 'string') {
+    if (markerPayload(value) !== null) for (const card of splitCards(value)) out.push(card)
+    return out
+  }
+  if (value === null || typeof value !== 'object') return out
+  if (Array.isArray(value)) {
+    for (let index = value.length - 1; index >= 0 && out.length < 3; index -= 1) findCardTexts(value[index], depth + 1, out)
+    return out
+  }
+  for (const item of Object.values(value as Record<string, unknown>)) {
+    if (out.length >= 3) break
+    findCardTexts(item, depth + 1, out)
+  }
+  return out
+}
+
 type TailProps = Record<string, unknown>
 
 const IDENTITY = (state: unknown) => state
@@ -175,6 +203,28 @@ function fromBounds(trajectory: unknown, bounds: [number, number]): string {
 
 
 /** 本轮是否出现过 dev_flow 调用：查本轮区间内的事件里有没有这个工具名。 */
+
+function findCardTextsInBounds(trajectory: unknown, bounds: [number, number]): string[] {
+  if (trajectory === null || typeof trajectory !== 'object') return []
+  const nodes = (trajectory as AnyRecord).eventNodes
+  if (!Array.isArray(nodes)) return []
+  const out: string[] = []
+  for (let index = nodes.length - 1; index >= 0 && out.length < 3; index -= 1) {
+    const node = nodes[index]
+    if (node === null || typeof node !== 'object') continue
+    const seq = toNum((node as AnyRecord).seq)
+    if (seq !== null && (seq < bounds[0] || seq > bounds[1])) continue
+    const found = findCardTexts(node)
+    for (const card of found) {
+      const id = markerPayload(card)?.id
+      if (typeof id !== 'string') continue
+      if (out.some((item) => markerPayload(item)?.id === id)) continue
+      out.push(card)
+    }
+  }
+  return out
+}
+
 function turnHasDevFlow(trajectory: unknown, bounds: [number, number] | null): boolean {
   if (trajectory === null || typeof trajectory !== 'object') return false
   const nodes = (trajectory as AnyRecord).eventNodes
@@ -194,16 +244,22 @@ export function TurnTailCard(props: TailProps) {
   const sessionId = sessionOf(props)
   const turn = (props.turn ?? {}) as TurnLike
   const turnId = typeof turn.turn === 'number' || typeof turn.turn === 'string' ? String(turn.turn) : turnOf(props)
-  // 结尾插槽只给「哪一轮」；轨迹里能查到本轮，但必须只取本轮那一份，否则会复用到别的轮次。
   const trajectory = callHook(props, 'useTrajectory')
   const bounds = boundsOfTurn(trajectory, turnId)
-  const inBounds = bounds === null ? '' : fromBounds(trajectory, bounds)
-  const direct = findCardText(props.turn) || inBounds
-  // 结果文本可能还在流式写入、尚未进入客户端可见的事件集；这时只要本轮确实调用过
-  // dev_flow，就先用最近一张卡顶上，避免整轮空着。
-  const text = direct !== '' ? direct : (turnHasDevFlow(trajectory, bounds) ? latestCard(sessionId) : '')
-  if (text === '') return null
-  const action = text.includes('验收') ? 'accept_pass' : 'status'
+  const cards = [
+    ...findCardTexts(props.turn),
+    ...(bounds === null ? [] : findCardTextsInBounds(trajectory, bounds)),
+  ]
+  const unique: string[] = []
+  for (const card of cards) {
+    const id = markerPayload(card)?.id
+    if (typeof id !== 'string') continue
+    if (unique.some((item) => markerPayload(item)?.id === id)) continue
+    unique.push(card)
+  }
+  const fallback = unique.length === 0 && turnHasDevFlow(trajectory, bounds) ? latestCard(sessionId) : ''
+  const shown = unique.length > 0 ? unique : (fallback === '' ? [] : [fallback])
+  if (shown.length === 0) return null
   const pass = props as {
     openTask?: (taskId: string) => void
     openDiff?: (taskId: string, title: string, index: number) => void
@@ -212,15 +268,20 @@ export function TurnTailCard(props: TailProps) {
     t?: unknown
   }
   return (
-    <CardBody
-      text={text}
-      action={action}
-      openTask={pass.openTask}
-      openDiff={pass.openDiff}
-      call={pass.call as never}
-      ui={pass.ui as never}
-      t={pass.t as never}
-      sessionId={sessionId}
-    />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {shown.map((text, index) => (
+        <CardBody
+          key={`${markerPayload(text)?.id ?? 'card'}-${index}`}
+          text={text}
+          action={text.includes('验收') ? 'accept_pass' : 'status'}
+          openTask={pass.openTask}
+          openDiff={pass.openDiff}
+          call={pass.call as never}
+          ui={pass.ui as never}
+          t={pass.t as never}
+          sessionId={sessionId}
+        />
+      ))}
+    </div>
   )
 }
