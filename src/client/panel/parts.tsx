@@ -336,6 +336,10 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   }, [groupKey])
 
   const persist = () => {
+    // 面板被关掉 / 切走时，DOM 已经脱离布局，此时量到的都是 0；
+    // 让这种读数覆盖存档，下次打开就会掉回默认比例——宁可不记。
+    const hostNode = panels.current[orderRef.current[0]]?.parentElement
+    if (hostNode === undefined || hostNode === null || hostNode.clientHeight === 0) return
     const layout = {
       order: orderRef.current.map((index) => panes[index].key),
       sizes: {} as Record<string, number>,
@@ -562,6 +566,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
           total += height
         }
       })
+      if (total <= 0) return
       layout.total = total
       writePaneLayout(groupKey, layout)
     }

@@ -2178,6 +2178,8 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     setLayoutTick((value) => value + 1);
   }, [groupKey]);
   const persist = () => {
+    const hostNode = panels.current[orderRef.current[0]]?.parentElement;
+    if (hostNode === void 0 || hostNode === null || hostNode.clientHeight === 0) return;
     const layout = {
       order: orderRef.current.map((index) => panes[index].key),
       sizes: {},
@@ -2380,6 +2382,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
           total += height;
         }
       });
+      if (total <= 0) return;
       layout.total = total;
       writePaneLayout(groupKey, layout);
     }
