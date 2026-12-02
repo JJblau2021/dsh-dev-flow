@@ -2265,94 +2265,18 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
         instantRef.current = false;
         requestAnimationFrame(() => requestAnimationFrame(() => setInstant(false)));
       }
-      const content = panes.map((_, index) => {
-        if (collapsed[index]) return HEAD;
-        const inner = bodies.current[index]?.scrollHeight ?? 0;
-        const raw = HEAD + inner;
-        return Math.max(HEAD + 20, raw > HEAD + 76 ? Math.ceil(raw / 38) * 38 : raw);
-      });
-      const saved = pendingSizes.current;
-      if (saved) {
-        pendingSizes.current = null;
-        pendingTotal.current = void 0;
-        const next2 = panes.map((pane, index) => {
-          if (collapsed[index]) return HEAD;
-          const raw = saved[pane.key];
-          if (typeof raw !== "number" || raw <= 0) return content[index];
-          return Math.max(HEAD + 20, Math.round(raw));
-        });
-        let excess2 = next2.reduce((sum, value) => sum + value, 0) - avail.current;
-        while (excess2 > 0.5) {
-          let widest = -1;
-          let room = 0;
-          for (let index = 0; index < next2.length; index += 1) {
-            const spare = next2[index] - (HEAD + 20);
-            if (!collapsed[index] && spare > room) {
-              room = spare;
-              widest = index;
-            }
-          }
-          if (widest < 0 || room <= 0) break;
-          const cut = Math.min(room, excess2);
-          next2[widest] -= cut;
-          excess2 -= cut;
-        }
-        const used = next2.reduce((sum, value) => sum + value, 0);
-        const openOrderSaved = order.filter((index) => collapsed[index] !== true);
-        const tailSaved = openOrderSaved[openOrderSaved.length - 1];
-        if (tailSaved !== void 0 && avail.current - used > 0.5) {
-          next2[tailSaved] += avail.current - used;
-        }
-        panes.forEach((pane, index) => {
-          if (collapsed[index] !== true && next2[index] > HEAD) remembered.current[pane.key] = next2[index];
-        });
-        logLayout(next2, avail.current, "restore");
-        setSizes(next2);
-        return;
-      }
-      const total = content.reduce((sum, value) => sum + value, 0);
       const openOrder = order.filter((index) => collapsed[index] !== true);
-      const tailIndex = openOrder[openOrder.length - 1];
-      if (total <= avail.current) {
-        const next2 = content.slice();
-        for (let index = 0; index < next2.length; index += 1) {
-          if (collapsed[index] === true) next2[index] = HEAD;
-        }
-        const open = next2.reduce((sum, value, index) => collapsed[index] ? sum : sum + value, 0);
-        if (tailIndex !== void 0 && collapsed[tailIndex] !== true) {
-          next2[tailIndex] += Math.max(0, avail.current - open);
-        }
-        logLayout(next2, avail.current, "content");
+      if (openOrder.length === 0) {
+        const next2 = panes.map(() => HEAD);
+        logLayout(next2, avail.current, "split");
         setSizes(next2);
         return;
       }
-      let remain = avail.current;
-      const next = content.slice();
-      for (let k = 0; k < order.length; k += 1) {
-        const index = order[k];
-        if (index === tailIndex) next[index] = Math.max(HEAD + 20, remain);
-        else if (collapsed[index] === true) next[index] = HEAD;
-        else next[index] = Math.max(HEAD + MIN_BODY, Math.floor(avail.current * content[index] / total / 38) * 38);
-        remain -= next[index];
-      }
-      logLayout(next, avail.current, "content");
-      let excess = next.reduce((sum, value) => sum + value, 0) - avail.current;
-      while (excess > 0.5) {
-        let widest = -1;
-        let room = 0;
-        for (let k = 0; k < next.length; k += 1) {
-          const spare = next[k] - (HEAD + (collapsed[k] ? 0 : 20));
-          if (spare > room) {
-            room = spare;
-            widest = k;
-          }
-        }
-        if (widest < 0 || room <= 0) break;
-        const cut = Math.min(room, excess);
-        next[widest] -= cut;
-        excess -= cut;
-      }
+      const room = Math.max(HEAD + MIN_BODY, (avail.current - HEAD * (panes.length - openOrder.length)) / openOrder.length);
+      const next = panes.map((_, index) => collapsed[index] ? HEAD : Math.round(room));
+      logLayout(next, avail.current, "split");
       setSizes(next);
+      return;
     });
     return () => cancelAnimationFrame(frame);
   }, [keys, layoutTick]);
