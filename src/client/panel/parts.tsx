@@ -390,8 +390,6 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   }
 
 
-  const logged = useRef('')
-
   // 排障用：把每块「记录 / 当前 / 是否折叠」和面板可用高度打到控制台。
   // 过滤 `[dev-flow] layout` 即可，正式使用时不影响任何逻辑。
   const logLayout = (next: number[], available: number, source: 'restore' | 'content' | 'update') => {
@@ -402,10 +400,6 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
       collapsed: collapsedRef.current[index] === true,
     }))
     const sum = next.reduce((total, value) => total + value, 0)
-    // 同一次布局可能被「计算」和「读数更新」两条路径各触发一次，按内容去重。
-    const signature = JSON.stringify({ available, rows })
-    if (signature === logged.current) return
-    logged.current = signature
     // 用 console.log：console.debug 属于 Verbose 级别，Chrome 默认面板不显示。
     console.log('[dev-flow] layout', groupKey, {
       source,
@@ -417,8 +411,47 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   }
 
   // 标题右侧读数（记录 / 当前）一变就打一条日志：包括折叠、拖动、写盘完成。
+  const logged = useRef('')
+  const logTimer = useRef<number | null>(null)
+
+  // 排障用：把每块「记录 / 当前 / 是否折叠」和面板可用高度打到控制台。
+  // 过滤 `[dev-flow] layout` 即可；连续变化（拖动分隔条）只打最后一条。
+  const logLayout = (next: number[], available: number, source: 'restore' | 'content' | 'update') => {
+    const rows = panes.map((pane, index) => ({
+      key: pane.key,
+      record: savedSizes[pane.key] ?? null,
+      current: next[index] ?? 0,
+      collapsed: collapsedRef.current[index] === true,
+    }))
+    const sum = next.reduce((total, value) => total + value, 0)
+    const signature = JSON.stringify({ available, rows })
+    if (signature === logged.current) return
+    logged.current = signature
+    // 防抖：拖动时每帧都会重排，等手停下来再打一条。
+    if (logTimer.current !== null) window.clearTimeout(logTimer.current)
+    logTimer.current = window.setTimeout(() => {
+      logTimer.current = null
+      // 用 console.log：console.debug 属于 Verbose 级别，Chrome 默认面板不显示。
+      console.log('[dev-flow] layout', groupKey, {
+        source,
+        available,
+        sum,
+        gap: available - sum,
+        panes: rows,
+      })
+    }, 160)
+  }
+
   useEffect(() => {
     if (sizes.length !== panes.length) return
+    const signature = JSON.stringify({
+      saved: savedSizes,
+      sizes,
+      collapsed,
+      available: avail.current,
+    })
+    if (signature === logged.current) return
+    logged.current = signature
     logLayout(sizes, avail.current, 'update')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [savedSizes, sizes, collapsed])

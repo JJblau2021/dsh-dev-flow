@@ -2220,7 +2220,6 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     writePaneLayout(groupKey, layout);
     setSavedSizes(layout.sizes);
   };
-  const logged = (0, import_react2.useRef)("");
   const logLayout = (next, available, source) => {
     const rows = panes.map((pane, index) => ({
       key: pane.key,
@@ -2229,9 +2228,6 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
       collapsed: collapsedRef.current[index] === true
     }));
     const sum = next.reduce((total, value) => total + value, 0);
-    const signature = JSON.stringify({ available, rows });
-    if (signature === logged.current) return;
-    logged.current = signature;
     console.log("[dev-flow] layout", groupKey, {
       source,
       available,
@@ -2240,8 +2236,17 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
       panes: rows
     });
   };
+  const logged = (0, import_react2.useRef)("");
   (0, import_react2.useEffect)(() => {
     if (sizes.length !== panes.length) return;
+    const signature = JSON.stringify({
+      saved: savedSizes,
+      sizes,
+      collapsed,
+      available: avail.current
+    });
+    if (signature === logged.current) return;
+    logged.current = signature;
     logLayout(sizes, avail.current, "update");
   }, [savedSizes, sizes, collapsed]);
   (0, import_react2.useLayoutEffect)(() => {
