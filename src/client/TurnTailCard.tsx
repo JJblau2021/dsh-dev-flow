@@ -61,27 +61,48 @@ function callHook(props: TailProps, name: string): unknown {
 }
 
 
-/** 在轨迹快照里找到「本轮」那个节点，只在这一轮的内容里搜，避免拿到其它轮的结果。 */
-function findTurnNode(value: unknown, turnId: string, depth = 0): unknown {
-  if (turnId === '' || depth > 8 || value === null || typeof value !== 'object') return undefined
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      const hit = findTurnNode(item, turnId, depth + 1)
-      if (hit !== undefined) return hit
+type AnyRecord = Record<string, unknown>
+
+function pickLocation(locations: unknown, node: AnyRecord, index: number): AnyRecord | undefined {
+  if (locations === null || typeof locations !== 'object') return undefined
+  if (Array.isArray(locations)) return locations[index] as AnyRecord | undefined
+  const map = locations as AnyRecord
+  const keys = [node.id, node.key, node.eventId, String(index), `#${index}`]
+  for (const key of keys) {
+    if (typeof key === 'string' || typeof key === 'number') {
+      const hit = map[String(key)]
+      if (hit !== null && typeof hit === 'object') return hit as AnyRecord
     }
-    return undefined
-  }
-  const node = value as Record<string, unknown>
-  const key = node.turn ?? node.id ?? node.turnId
-  if ((typeof key === 'string' || typeof key === 'number') && String(key) === turnId) {
-    if (Array.isArray(node.steps) || Array.isArray(node.children) || findMarked(node) !== '') return node
-  }
-  for (const item of Object.values(node)) {
-    if (item === null || typeof item !== 'object') continue
-    const hit = findTurnNode(item, turnId, depth + 1)
-    if (hit !== undefined) return hit
   }
   return undefined
+}
+
+function turnOfNode(node: AnyRecord, index: number, locations: unknown): string {
+  const direct = node.turn ?? node.turnId ?? (node.location as AnyRecord | undefined)?.turn
+  if (typeof direct === 'string' || typeof direct === 'number') return String(direct)
+  const location = pickLocation(locations, node, index)
+  const fromLocation = location?.turn ?? location?.turnId
+  if (typeof fromLocation === 'string' || typeof fromLocation === 'number') return String(fromLocation)
+  return ''
+}
+
+/** 轨迹只提供事件节点，按「轮次」筛出本轮节点后，只在这些节点里找结果标记。 */
+function fromTrajectory(trajectory: unknown, turnId: string): string {
+  if (turnId === '' || trajectory === null || typeof trajectory !== 'object') return ''
+  const nodes = (trajectory as AnyRecord).eventNodes
+  if (!Array.isArray(nodes)) return ''
+  const locations = (trajectory as AnyRecord).eventLocations
+  let fallback = ''
+  for (let index = nodes.length - 1; index >= 0; index -= 1) {
+    const node = nodes[index]
+    if (node === null || typeof node !== 'object') continue
+    const text = findMarked(node)
+    if (text === '') continue
+    const owner = turnOfNode(node as AnyRecord, index, locations)
+    if (owner === turnId) return text
+    if (owner === '' && fallback === '') fallback = text
+  }
+  return ''
 }
 
 let probed = false
@@ -104,9 +125,9 @@ export function TurnTailCard(props: TailProps) {
   const turnId = typeof turn.turn === 'number' || typeof turn.turn === 'string' ? String(turn.turn) : turnOf(props)
   // 结尾插槽只给「哪一轮」；轨迹里能查到本轮，但必须只取本轮那一份，否则会复用到别的轮次。
   const trajectory = callHook(props, 'useTrajectory')
-  const mine = findTurnNode(trajectory, turnId)
-  const sources = { turn: props.turn, mine, trajectoryKeys: trajectory }
-  const direct = findMarked(props.turn) || findMarked(mine)
+  const fromTurn = fromTrajectory(trajectory, turnId)
+  const sources = { turn: props.turn, trajectoryKeys: trajectory, turnId }
+  const direct = findMarked(props.turn) || fromTurn
   const text = direct !== '' ? direct : cardInTurn(sessionId, turnId)
   if (text === '') {
     probe(sources)
