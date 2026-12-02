@@ -169,7 +169,7 @@ export function DiffTab({
   ui: UiKit
   useTabInfo?: () => TabInfo
   /** 由宿主侧边栏服务实现：把 `dsh-resource://file/…` 地址作为文件资源打开。 */
-  openFile?: (address: string) => void
+  openFile?: (address: string) => boolean
   /** 系统里能打开这个文件的应用（内核 sessionController 提供）；桌面端才有。 */
   openApps?: (path: string) => Promise<OpenApp[]>
   /** 用指定应用打开，或只让访达显示文件。 */
@@ -262,7 +262,14 @@ export function DiffTab({
       }
       const absolute = `${base.replace(/\/+$/u, '')}/${file.path}`
       // 用绝对作用域：宿主 document 预览按绝对路径解析，session 作用域在 mock 槽位下会解析失败。
-      openFileAt(absolute)
+      // 宿主的文件 tab 只认会话工作区内的地址；槽位在工作区外时侧边栏不接受，
+      // 这时退回「用默认应用打开」，至少让这颗键有反馈。
+      const opened = openFileAt(absolute)
+      if (opened === false && openPath !== undefined) {
+        void openPath(absolute, 'open').then((ok) => {
+          if (!ok) console.info('[dev-flow] 文件既进不了侧边栏，也打不开默认应用', absolute)
+        })
+      }
     }).catch((error) => console.info('[dev-flow] 打不开文件：读取快照失败', error))
   }
   const pathOf = (entry: TaskDiffFile) => `${entry.repo}/${entry.path}`

@@ -122,18 +122,25 @@ export function apply(ctx: ClientContext) {
         }
       },
       // 「在侧边栏打开整个文件」：优先用本 tab 的动作，拿不到时退回插件的 sidebar 服务。
+      // 返回 true 表示已在侧边栏打开。宿主的文件 tab 只认会话工作区内的地址，
+      // 槽位目录在别处时会抛「no registered tab type claims …」，调用方据此降级。
       openFile: (path: string) => {
         const address = absoluteFileAddress(path)
-        // 优先用插件的 sidebar 服务：宿主给的 handle.actions 可能绑定在别的
-        // tab 类型上，调用后静默无效（表现为「点了没反应」）。
         try {
           ctx.sidebarRight.openResource(address)
-          return
+          return true
         } catch (error) {
-          console.info('[dev-flow] openResource 失败，改用动作句柄', address, error)
+          console.info('[dev-flow] sidebar 打不开，改用动作句柄', address, error)
         }
-        if (typeof handle?.actions?.openResource === 'function') handle.actions.openResource(address)
-        else console.info('[dev-flow] 没有可用的打开方式', address)
+        try {
+          if (typeof handle?.actions?.openResource === 'function') {
+            handle.actions.openResource(address)
+            return true
+          }
+        } catch (error) {
+          console.info('[dev-flow] 动作句柄也打不开', address, error)
+        }
+        return false
       },
     })
     // 不声明 children：宿主对 children 的 owner 校验失败会让整块 tab 失效。

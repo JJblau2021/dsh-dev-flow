@@ -513,7 +513,12 @@ function DiffTab({
         return;
       }
       const absolute = `${base.replace(/\/+$/u, "")}/${file.path}`;
-      openFileAt(absolute);
+      const opened = openFileAt(absolute);
+      if (opened === false && openPath !== void 0) {
+        void openPath(absolute, "open").then((ok) => {
+          if (!ok) console.info("[dev-flow] \u6587\u4EF6\u65E2\u8FDB\u4E0D\u4E86\u4FA7\u8FB9\u680F\uFF0C\u4E5F\u6253\u4E0D\u5F00\u9ED8\u8BA4\u5E94\u7528", absolute);
+        });
+      }
     }).catch((error) => console.info("[dev-flow] \u6253\u4E0D\u5F00\u6587\u4EF6\uFF1A\u8BFB\u53D6\u5FEB\u7167\u5931\u8D25", error));
   };
   const pathOf = (entry) => `${entry.repo}/${entry.path}`;
@@ -4337,16 +4342,25 @@ function apply(ctx) {
         }
       },
       // 「在侧边栏打开整个文件」：优先用本 tab 的动作，拿不到时退回插件的 sidebar 服务。
+      // 返回 true 表示已在侧边栏打开。宿主的文件 tab 只认会话工作区内的地址，
+      // 槽位目录在别处时会抛「no registered tab type claims …」，调用方据此降级。
       openFile: (path) => {
         const address = absoluteFileAddress(path);
         try {
           ctx.sidebarRight.openResource(address);
-          return;
+          return true;
         } catch (error) {
-          console.info("[dev-flow] openResource \u5931\u8D25\uFF0C\u6539\u7528\u52A8\u4F5C\u53E5\u67C4", address, error);
+          console.info("[dev-flow] sidebar \u6253\u4E0D\u5F00\uFF0C\u6539\u7528\u52A8\u4F5C\u53E5\u67C4", address, error);
         }
-        if (typeof handle?.actions?.openResource === "function") handle.actions.openResource(address);
-        else console.info("[dev-flow] \u6CA1\u6709\u53EF\u7528\u7684\u6253\u5F00\u65B9\u5F0F", address);
+        try {
+          if (typeof handle?.actions?.openResource === "function") {
+            handle.actions.openResource(address);
+            return true;
+          }
+        } catch (error) {
+          console.info("[dev-flow] \u52A8\u4F5C\u53E5\u67C4\u4E5F\u6253\u4E0D\u5F00", address, error);
+        }
+        return false;
       }
     });
     return ctx.slots.register({ ...base, inject: inject2 }, DiffTab);
