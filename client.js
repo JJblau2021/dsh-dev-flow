@@ -2161,6 +2161,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
   const restored = (0, import_react2.useRef)(null);
   const pendingSizes = (0, import_react2.useRef)(null);
   const pendingTotal = (0, import_react2.useRef)(void 0);
+  const restoring = (0, import_react2.useRef)(false);
   (0, import_react2.useEffect)(() => {
     if (restored.current === groupKey) return;
     restored.current = groupKey;
@@ -2179,6 +2180,9 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     setCollapsed(panes.map((pane) => saved.collapsed[pane.key] ?? pane.collapsed === true));
     pendingSizes.current = saved.sizes;
     pendingTotal.current = saved.total;
+    restoring.current = true;
+    instantRef.current = true;
+    setInstant(true);
     setLayoutTick((value) => value + 1);
   }, [groupKey]);
   const persist = () => {
@@ -2233,14 +2237,12 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
         const storedTotal = pendingTotal.current;
         pendingSizes.current = null;
         pendingTotal.current = void 0;
-        const pixelTotal = panes.reduce((sum, pane) => sum + (saved[pane.key] ?? 0), 0);
-        const base = storedTotal !== void 0 && storedTotal > 0 ? storedTotal : pixelTotal;
-        const factor = base > 0 ? avail.current / base : 1;
+        void storedTotal;
         const next2 = panes.map((pane, index) => {
           if (collapsed[index]) return HEAD;
           const raw = saved[pane.key];
           if (typeof raw !== "number" || raw <= 0) return content[index];
-          return Math.max(HEAD + 20, Math.round(raw * factor));
+          return Math.max(HEAD + 20, Math.round(raw));
         });
         let excess2 = next2.reduce((sum, value) => sum + value, 0) - avail.current;
         while (excess2 > 0.5) {
@@ -2313,6 +2315,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
   }, [keys, layoutTick]);
   const floorOf = (index) => HEAD + (collapsed[index] ? 0 : MIN_BODY);
   const toggle = (index) => {
+    restoring.current = false;
     const closing = collapsed[index] !== true;
     setSizes((prev) => {
       if (prev.length !== panes.length) return prev;
@@ -2369,6 +2372,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     return () => observer.disconnect();
   }, [panes.length]);
   (0, import_react2.useEffect)(() => {
+    if (restoring.current) return void 0;
     if (sizes.length === panes.length) {
       const layout = {
         order: orderRef.current.map((index) => panes[index].key),
@@ -2392,6 +2396,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     return () => window.clearTimeout(timer);
   }, [sizes]);
   (0, import_react2.useEffect)(() => {
+    if (restoring.current) return void 0;
     const timer = window.setTimeout(persist, 260);
     return () => window.clearTimeout(timer);
   }, [collapsed]);
@@ -2409,6 +2414,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     return false;
   };
   const beginResize = (top, bottom, event) => {
+    restoring.current = false;
     if (event.button !== 0) return;
     event.preventDefault();
     const snapshot = [...sizesRef.current];
@@ -2456,6 +2462,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     window.addEventListener("pointercancel", onUp);
   };
   const beginMove = (index, event) => {
+    restoring.current = false;
     if (event.button !== 0) return;
     if (event.target?.closest("[data-pane-actions]") !== null) return;
     const button = event.currentTarget;

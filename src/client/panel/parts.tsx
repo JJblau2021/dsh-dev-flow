@@ -319,6 +319,8 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   const restored = useRef<string | null>(null)
   const pendingSizes = useRef<Record<string, number> | null>(null)
   const pendingTotal = useRef<number | undefined>(undefined)
+  // 恢复存档期间不改写存档，也不做过渡：打开面板时直接按记录值落位。
+  const restoring = useRef(false)
   useEffect(() => {
     if (restored.current === groupKey) return
     restored.current = groupKey
@@ -337,6 +339,9 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     setCollapsed(panes.map((pane) => saved.collapsed[pane.key] ?? pane.collapsed === true))
     pendingSizes.current = saved.sizes
     pendingTotal.current = saved.total
+    restoring.current = true
+    instantRef.current = true
+    setInstant(true)
     setLayoutTick((value) => value + 1)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupKey])
@@ -400,14 +405,14 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
         const storedTotal = pendingTotal.current
         pendingSizes.current = null
         pendingTotal.current = undefined
-        const pixelTotal = panes.reduce((sum, pane) => sum + (saved[pane.key] ?? 0), 0)
-        const base = storedTotal !== undefined && storedTotal > 0 ? storedTotal : pixelTotal
-        const factor = base > 0 ? avail.current / base : 1
+        void storedTotal
+        // 记录的是像素高度，恢复时**原样使用**：只有装不下才削，装得下就补尾部，
+        // 这样同一窗口尺寸下重新打开与关闭前完全一致。
         const next = panes.map((pane, index) => {
           if (collapsed[index]) return HEAD
           const raw = saved[pane.key]
           if (typeof raw !== 'number' || raw <= 0) return content[index]
-          return Math.max(HEAD + 20, Math.round(raw * factor))
+          return Math.max(HEAD + 20, Math.round(raw))
         })
         let excess = next.reduce((sum, value) => sum + value, 0) - avail.current
         while (excess > 0.5) {
@@ -486,6 +491,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
    * 展开：先吃留白，不够则「由下到上」缩下方的展开分区，最后才向上借。
    */
   const toggle = (index: number) => {
+    restoring.current = false
     const closing = collapsed[index] !== true
     setSizes((prev) => {
       if (prev.length !== panes.length) return prev
@@ -553,6 +559,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   // 高度一变（折叠、展开、拖拽、被相邻块挤压）立刻按分配值记录一次，
   // 再在 180ms 过渡结束后按 DOM 实测校准一次。
   useEffect(() => {
+    if (restoring.current) return undefined
     if (sizes.length === panes.length) {
       const layout = {
         order: orderRef.current.map((index) => panes[index].key),
@@ -580,6 +587,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   // 折叠状态一变（不论从哪条路径：标题、箭头、外部展开），等过渡结束再重存一次。
   // toggle 里的定时器只覆盖“点箭头”这一条路径，这里兜住其余入口。
   useEffect(() => {
+    if (restoring.current) return undefined
     const timer = window.setTimeout(persist, 260)
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -605,6 +613,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   }
 
   const beginResize = (top: number, bottom: number, event: React.PointerEvent) => {
+    restoring.current = false
     if (event.button !== 0) return
     event.preventDefault()
     const snapshot = [...sizesRef.current]
@@ -665,6 +674,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
    * 松手才重排（Esc / pointercancel 取消）。
    */
   const beginMove = (index: number, event: React.PointerEvent) => {
+    restoring.current = false
     if (event.button !== 0) return
     // 标题右侧功能区里的按钮属于操作，不是「标题」：按在它们上面不折叠、也不起拖
     if ((event.target as HTMLElement | null)?.closest('[data-pane-actions]') !== null) return
