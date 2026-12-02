@@ -888,9 +888,6 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
               <span className={css.panelChev}>{Chevron()}</span>
               <span className={css.panelTitle}>{pane.title}</span>
               {pane.count === undefined ? null : <span className={css.panelCount}>{pane.count}</span>}
-              <span className={css.panelDebug}>
-                记录 {Math.round(savedSizes[pane.key] ?? 0)} / 当前 {Math.round(sizes[index] ?? 0)}
-              </span>
               <span className={css.panelTail} data-pane-actions>{pane.actions}</span>
             </button>
             <div
