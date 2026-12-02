@@ -137,8 +137,8 @@ function ToolCardBody(props: AnyProps) {
   const action = orderAction(props)
   if (action === '') return null
   const args = readArgs(props)
-  if (phase === 'result') {
-    // 按「会话 + 轮次」登记：末尾卡片用同一个轮次号取回，跨轮不会串。
+  if (phase === 'result' && resultText.includes('<!--dev-flow ')) {
+    // 只登记带标记的任务卡；全局快照（没有标记）既不该出现在末尾，也不该顶掉上一张。
     recordCard(sessionOf(props), resultText)
   }
   const extra = props as {
@@ -353,6 +353,10 @@ export function CardBody({ text, action, phase = '', titleHint = '', openDiff, o
 
   const raw = text.split('\n').map((line) => line.trim()).filter((line) => line.length > 0)
   const markerLine = raw.find((line) => line.startsWith('<!--dev-flow '))
+  if (markerLine === undefined && !running) {
+    // 没有任务标记的结果（全局快照、错误说明）不当卡片渲染，避免出现「项目 5 / 调度 85」这种错位标题。
+    return <div className={css.plain}>{text.trim() || '—'}</div>
+  }
   let marker: { id?: string, title?: string, kind?: string, children?: { id?: string, title?: string }[] } = {}
   if (markerLine !== undefined) {
     try {

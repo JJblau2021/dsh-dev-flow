@@ -276,3 +276,11 @@ button.titleAction {
 @media (hover: hover) {
   button.titleAction:hover { text-decoration: underline; text-underline-offset: 2px; }
 }
+
+/* 没有任务标记的工具结果：按普通文本显示，不套卡片外壳。 */
+.plain {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+  white-space: pre-wrap;
+}
