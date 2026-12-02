@@ -4265,11 +4265,12 @@ function pathsOf(value, hit, path = "", out = [], depth = 0) {
   }
   return out;
 }
+var IDENTITY = (state) => state;
 function callHook(props, name) {
   const hook = props[name];
   if (typeof hook !== "function") return void 0;
   try {
-    return hook();
+    return hook(IDENTITY);
   } catch {
     return void 0;
   }

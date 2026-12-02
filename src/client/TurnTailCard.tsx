@@ -48,11 +48,13 @@ function pathsOf(value: unknown, hit: string, path = '', out: string[] = [], dep
 
 type TailProps = Record<string, unknown>
 
+const IDENTITY = (state: unknown) => state
+
 function callHook(props: TailProps, name: string): unknown {
   const hook = props[name]
   if (typeof hook !== 'function') return undefined
   try {
-    return (hook as () => unknown)()
+    return (hook as (selector: unknown) => unknown)(IDENTITY)
   } catch {
     return undefined
   }
