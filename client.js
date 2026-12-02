@@ -2128,24 +2128,40 @@ function Pairs({ items }) {
 var HEAD = 30;
 var MIN_BODY = 88;
 function SplitGroup({ panes, footer, expandKey, expandSignal }) {
+  const keys = panes.map((pane) => pane.key).join("|");
+  const groupKey = `group:${keys}`;
+  const booted = (0, import_react2.useRef)(null);
+  if (booted.current === null || booted.current.key !== groupKey) {
+    booted.current = { key: groupKey, layout: readPaneLayout(groupKey) };
+  }
+  const boot = booted.current.layout;
+  const bootOrder = () => {
+    if (boot === null || boot === void 0) return panes.map((_, index) => index);
+    const byKey = new Map(panes.map((pane, index) => [pane.key, index]));
+    const next = [];
+    for (const key of boot.order) {
+      const index = byKey.get(key);
+      if (index !== void 0 && !next.includes(index)) next.push(index);
+    }
+    for (let index = 0; index < panes.length; index += 1) if (!next.includes(index)) next.push(index);
+    return next;
+  };
   const [sizes, setSizes] = (0, import_react2.useState)([]);
   const [layoutTick, setLayoutTick] = (0, import_react2.useState)(0);
-  const [collapsed, setCollapsed] = (0, import_react2.useState)(() => panes.map((pane) => pane.collapsed === true));
-  const [order, setOrder] = (0, import_react2.useState)(() => panes.map((_, index) => index));
+  const [collapsed, setCollapsed] = (0, import_react2.useState)(() => panes.map((pane, index) => {
+    if (boot === null || boot === void 0) return pane.collapsed === true;
+    return boot.collapsed[pane.key] ?? pane.collapsed === true;
+  }));
+  const [order, setOrder] = (0, import_react2.useState)(bootOrder);
   const bodies = (0, import_react2.useRef)([]);
   const panels = (0, import_react2.useRef)([]);
   const expanded = (0, import_react2.useRef)({});
   const avail = (0, import_react2.useRef)(0);
   const [resizing, setResizing] = (0, import_react2.useState)(-1);
   const [instant, setInstant] = (0, import_react2.useState)(true);
-  const [savedSizes, setSavedSizes] = (0, import_react2.useState)({});
+  const [savedSizes, setSavedSizes] = (0, import_react2.useState)(() => boot?.sizes ?? {});
   const [gutter, setGutter] = (0, import_react2.useState)(0);
   const [moving, setMoving] = (0, import_react2.useState)(null);
-  const keys = panes.map((pane) => pane.key).join("|");
-  const groupKey = `group:${keys}`;
-  (0, import_react2.useEffect)(() => {
-    setSavedSizes(readPaneLayout(groupKey)?.sizes ?? {});
-  }, [groupKey]);
   const instantRef = (0, import_react2.useRef)(true);
   const orderRef = (0, import_react2.useRef)(order);
   const sizesRef = (0, import_react2.useRef)(sizes);
@@ -2158,11 +2174,13 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     setSizes((prev) => prev.length === panes.length ? prev : []);
     setLayoutTick((value) => value + 1);
   }, [panes.length]);
-  const restored = (0, import_react2.useRef)(null);
-  const pendingSizes = (0, import_react2.useRef)(null);
-  const pendingTotal = (0, import_react2.useRef)(void 0);
-  const restoring = (0, import_react2.useRef)(false);
-  const remembered = (0, import_react2.useRef)({});
+  const restored = (0, import_react2.useRef)(boot === null || boot === void 0 ? null : groupKey);
+  const pendingSizes = (0, import_react2.useRef)(boot?.sizes ?? null);
+  const pendingTotal = (0, import_react2.useRef)(boot?.total);
+  const restoring = (0, import_react2.useRef)(boot !== null && boot !== void 0);
+  const remembered = (0, import_react2.useRef)(
+    boot === null || boot === void 0 ? {} : Object.fromEntries(panes.map((pane) => [pane.key, boot.expanded?.[pane.key] ?? boot.sizes[pane.key]]).filter((entry) => typeof entry[1] === "number" && entry[1] > 0))
+  );
   (0, import_react2.useEffect)(() => {
     if (restored.current === groupKey) return;
     restored.current = groupKey;

@@ -1,6 +1,7 @@
 import * as React from 'react'
 import type { UiKit } from '../ui'
 import { cloneElement, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { PaneLayout } from './store'
 import { readPaneLayout, writePaneLayout } from './store'
 import css from './ui.module.css'
 
@@ -275,11 +276,35 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   expandKey?: string
   expandSignal?: number
 }) {
+  const keys = panes.map((pane) => pane.key).join('|')
+  const groupKey = `group:${keys}`
+  // 存档必须在**首帧渲染时**就读到：布局在 useLayoutEffect 里跑，早于 useEffect，
+  // 否则首帧会先按「没有存档」平分一份，再靠 effect 触发第二次重排，视觉上跳一下、
+  // 读数也会先显示 record: null。
+  const booted = useRef<{ key: string, layout: PaneLayout | null } | null>(null)
+  if (booted.current === null || booted.current.key !== groupKey) {
+    booted.current = { key: groupKey, layout: readPaneLayout(groupKey) }
+  }
+  const boot = booted.current.layout
+  const bootOrder = (): number[] => {
+    if (boot === null || boot === undefined) return panes.map((_, index) => index)
+    const byKey = new Map(panes.map((pane, index) => [pane.key, index]))
+    const next: number[] = []
+    for (const key of boot.order) {
+      const index = byKey.get(key)
+      if (index !== undefined && !next.includes(index)) next.push(index)
+    }
+    for (let index = 0; index < panes.length; index += 1) if (!next.includes(index)) next.push(index)
+    return next
+  }
   // 标题左侧读数：持久化高度 / 当前高度（px）。只用于观察，不参与布局计算。
   const [sizes, setSizes] = useState<number[]>([])
   const [layoutTick, setLayoutTick] = useState(0)
-  const [collapsed, setCollapsed] = useState<boolean[]>(() => panes.map((pane) => pane.collapsed === true))
-  const [order, setOrder] = useState<number[]>(() => panes.map((_, index) => index))
+  const [collapsed, setCollapsed] = useState<boolean[]>(() => panes.map((pane, index) => {
+    if (boot === null || boot === undefined) return pane.collapsed === true
+    return boot.collapsed[pane.key] ?? pane.collapsed === true
+  }))
+  const [order, setOrder] = useState<number[]>(bootOrder)
   const bodies = useRef<(HTMLDivElement | null)[]>([])
   const panels = useRef<(HTMLElement | null)[]>([])
   const expanded = useRef<Record<number, number>>({})
@@ -288,16 +313,10 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   // 首帧（含切页签回来后的重挂）不播高度过渡，避免面板“飞入”。
   const [instant, setInstant] = useState(true)
   // 排障用读数：存档里这条分区的高度，以及当前分配值（标题行右侧展示）。
-  const [savedSizes, setSavedSizes] = useState<Record<string, number>>({})
+  const [savedSizes, setSavedSizes] = useState<Record<string, number>>(() => boot?.sizes ?? {})
   // 内容区为滚动条预留的宽度：标题行右侧要补同样一段，功能区才会和列表行右缘对齐
   const [gutter, setGutter] = useState(0)
   const [moving, setMoving] = useState<{ index: number, at: number, x: number, y: number, lineTop: number, box: { left: number, top: number, width: number, height: number } } | null>(null)
-  const keys = panes.map((pane) => pane.key).join('|')
-  const groupKey = `group:${keys}`
-  // 读数初值：groupKey 在上面才定义，只能在挂载后回填一次。
-  useEffect(() => {
-    setSavedSizes(readPaneLayout(groupKey)?.sizes ?? {})
-  }, [groupKey])
   const instantRef = useRef(true)
   const orderRef = useRef(order)
   const sizesRef = useRef(sizes)
@@ -316,14 +335,21 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   }, [panes.length])
 
   // 恢复上次的顺序 / 高度比例 / 折叠状态；只恢复一次，之后以用户操作为准。
-  const restored = useRef<string | null>(null)
-  const pendingSizes = useRef<Record<string, number> | null>(null)
-  const pendingTotal = useRef<number | undefined>(undefined)
+  // 首帧已把存档读进 state/refs 的组，不再走挂载后的恢复流程。
+  const restored = useRef<string | null>(boot === null || boot === undefined ? null : groupKey)
+  const pendingSizes = useRef<Record<string, number> | null>(boot?.sizes ?? null)
+  const pendingTotal = useRef<number | undefined>(boot?.total)
   // 恢复存档期间不改写存档，也不做过渡：打开面板时直接按记录值落位。
-  const restoring = useRef(false)
+  const restoring = useRef(boot !== null && boot !== undefined)
   // 每块「展开时」的高度。折叠块只占标题行，但它原本占的高度仍然属于它；
   // 存盘要存展开高度，否则「标题行 + 其它块」会小于可用高度，重开就多出空白。
-  const remembered = useRef<Record<string, number>>({})
+  const remembered = useRef<Record<string, number>>(
+    boot === null || boot === undefined
+      ? {}
+      : Object.fromEntries(panes
+        .map((pane) => [pane.key, boot.expanded?.[pane.key] ?? boot.sizes[pane.key]] as const)
+        .filter((entry): entry is readonly [string, number] => typeof entry[1] === 'number' && entry[1] > 0)),
+  )
   useEffect(() => {
     if (restored.current === groupKey) return
     restored.current = groupKey
