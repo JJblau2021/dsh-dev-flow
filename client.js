@@ -488,23 +488,6 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     writePaneLayout(groupKey, layout);
     setSavedSizes(layout.sizes);
   };
-  const logLayout = (next, available, source) => {
-    if (available <= 0) return;
-    const rows = panes.map((pane, index) => ({
-      key: pane.key,
-      record: savedSizes[pane.key] ?? null,
-      current: next[index] ?? 0,
-      collapsed: collapsedRef.current[index] === true
-    }));
-    const sum = next.reduce((total, value) => total + value, 0);
-    console.log("[dev-flow] layout", groupKey, {
-      source,
-      available,
-      sum,
-      gap: available - sum,
-      panes: rows
-    });
-  };
   const logged = (0, import_react.useRef)("");
   (0, import_react.useEffect)(() => {
     if (sizes.length !== panes.length) return;
@@ -516,7 +499,6 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     });
     if (signature === logged.current) return;
     logged.current = signature;
-    logLayout(sizes, avail.current, "update");
   }, [savedSizes, sizes, collapsed]);
   (0, import_react.useLayoutEffect)(() => {
     const host = panels.current[order[0]]?.parentElement;
@@ -568,7 +550,6 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
       panes.forEach((pane, index) => {
         if (collapsedRef.current[index] !== true && next[index] > HEAD) remembered.current[pane.key] = next[index];
       });
-      logLayout(next, avail.current, "restore");
       setSizes(next);
     });
     return () => cancelAnimationFrame(frame);

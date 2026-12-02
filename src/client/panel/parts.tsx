@@ -395,27 +395,6 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
   }
 
 
-  // 排障用：把每块「记录 / 当前 / 是否折叠」和面板可用高度打到控制台。
-  // 过滤 `[dev-flow] layout` 即可，正式使用时不影响任何逻辑。
-  const logLayout = (next: number[], available: number, source: 'restore' | 'update') => {
-    // 隐藏页（切到别的页签）宿主高度为 0，这时的布局没有意义，不打日志。
-    if (available <= 0) return
-    const rows = panes.map((pane, index) => ({
-      key: pane.key,
-      record: savedSizes[pane.key] ?? null,
-      current: next[index] ?? 0,
-      collapsed: collapsedRef.current[index] === true,
-    }))
-    const sum = next.reduce((total, value) => total + value, 0)
-    // 用 console.log：console.debug 属于 Verbose 级别，Chrome 默认面板不显示。
-    console.log('[dev-flow] layout', groupKey, {
-      source,
-      available,
-      sum,
-      gap: available - sum,
-      panes: rows,
-    })
-  }
 
   // 标题右侧读数（记录 / 当前）一变就打一条日志：包括折叠、拖动、写盘完成。
   const logged = useRef('')
@@ -429,7 +408,6 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     })
     if (signature === logged.current) return
     logged.current = signature
-    logLayout(sizes, avail.current, 'update')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [savedSizes, sizes, collapsed])
 
@@ -486,7 +464,6 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
       panes.forEach((pane, index) => {
         if (collapsedRef.current[index] !== true && next[index] > HEAD) remembered.current[pane.key] = next[index]
       })
-      logLayout(next, avail.current, 'restore')
       setSizes(next)
     })
     return () => cancelAnimationFrame(frame)
