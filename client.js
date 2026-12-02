@@ -2221,6 +2221,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     setSavedSizes(layout.sizes);
   };
   const logLayout = (next, available, source) => {
+    if (available <= 0) return;
     const rows = panes.map((pane, index) => ({
       key: pane.key,
       record: savedSizes[pane.key] ?? null,
@@ -2252,6 +2253,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
   (0, import_react2.useLayoutEffect)(() => {
     const host = panels.current[order[0]]?.parentElement;
     if (!host) return;
+    if (host.clientHeight === 0) return;
     const frame = requestAnimationFrame(() => {
       avail.current = host.clientHeight;
       const firstBody = bodies.current[0];
