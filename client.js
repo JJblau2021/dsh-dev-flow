@@ -2364,8 +2364,14 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     const observer = new ResizeObserver(() => {
       const height = host.clientHeight;
       if (height > 0 && Math.abs(height - avail.current) > 1) {
+        if (avail.current === 0) {
+          instantRef.current = true;
+          setInstant(true);
+        }
         avail.current = height;
         setLayoutTick((value) => value + 1);
+      } else if (height === 0) {
+        avail.current = 0;
       }
     });
     observer.observe(host);

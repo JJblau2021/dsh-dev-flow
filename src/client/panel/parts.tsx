@@ -547,8 +547,17 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     const observer = new ResizeObserver(() => {
       const height = host.clientHeight
       if (height > 0 && Math.abs(height - avail.current) > 1) {
+        // 从「不可见」变为「可见」（切页签、重开面板）时，这一次重排是首帧，
+        // 必须无过渡：否则会看到分区从旧高度撑开的动画。
+        if (avail.current === 0) {
+          instantRef.current = true
+          setInstant(true)
+        }
         avail.current = height
         setLayoutTick((value) => value + 1)
+      } else if (height === 0) {
+        // 页面被 hidden 掉：记下「当前不可见」，下次可见时按首帧处理。
+        avail.current = 0
       }
     })
     observer.observe(host)
