@@ -2199,8 +2199,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     const heights = panes.map((pane, index) => {
       const node = panels.current[index];
       const measured = node === void 0 || node === null ? 0 : node.getBoundingClientRect().height;
-      if (collapsedRef.current[index] === true) return remembered.current[pane.key] ?? HEAD;
-      if (measured > 0) remembered.current[pane.key] = measured;
+      if (collapsedRef.current[index] !== true && measured > 0) remembered.current[pane.key] = measured;
       return measured;
     });
     let total = 0;
@@ -2209,7 +2208,7 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
       layout.collapsed[pane.key] = shut;
       const node = panels.current[index];
       const measured = node === void 0 || node === null ? 0 : node.getBoundingClientRect().height;
-      const live = shut ? heights[index] : measured > 0 ? measured : heights[index] ?? 0;
+      const live = measured > 0 ? measured : heights[index] ?? 0;
       const height = Math.round(live > 0 ? live : 0);
       if (height > 0) {
         layout.sizes[pane.key] = height;

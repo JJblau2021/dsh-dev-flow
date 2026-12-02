@@ -361,11 +361,12 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     }
     // 记录**每一块**的像素高度：折叠块记标题行高，展开块记实际高度。
     // 高度从 DOM 读，避免 state 还没提交时记到旧值。
+    // 记录**当前渲染高度**：折叠块就是标题行 30，这样各块记录之和才等于可用高度。
+    // 折叠前的高度只留在 remembered 里，供本次会话内再次展开使用，不进存档。
     const heights = panes.map((pane, index) => {
       const node = panels.current[index]
       const measured = node === undefined || node === null ? 0 : node.getBoundingClientRect().height
-      if (collapsedRef.current[index] === true) return remembered.current[pane.key] ?? HEAD
-      if (measured > 0) remembered.current[pane.key] = measured
+      if (collapsedRef.current[index] !== true && measured > 0) remembered.current[pane.key] = measured
       return measured
     })
     let total = 0
@@ -375,7 +376,7 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
       // 展开块现场量 DOM（state 可能滞后），折叠块用记住的展开高度。
       const node = panels.current[index]
       const measured = node === undefined || node === null ? 0 : node.getBoundingClientRect().height
-      const live = shut ? heights[index] : (measured > 0 ? measured : heights[index] ?? 0)
+      const live = measured > 0 ? measured : heights[index] ?? 0
       const height = Math.round(live > 0 ? live : 0)
       if (height > 0) {
         layout.sizes[pane.key] = height
