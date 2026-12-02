@@ -107,16 +107,29 @@ function fromTrajectory(trajectory: unknown, turnId: string): string {
 
 let probed = false
 
-function probe(sources: Record<string, unknown>) {
+function probe(entry: { turnId: string, trajectory: unknown }) {
   if (probed) return
   probed = true
-  const report: Record<string, unknown> = {}
-  for (const [name, value] of Object.entries(sources)) {
-    const keys = value !== null && typeof value === 'object' ? Object.keys(value as Record<string, unknown>).slice(0, 8) : typeof value
-    report[name] = { keys, devFlowAt: pathsOf(value, 'dev_flow'), markerAt: pathsOf(value, '<!--dev-flow') }
+  const trajectory = entry.trajectory as AnyRecord | undefined
+  const nodes = Array.isArray(trajectory?.eventNodes) ? trajectory?.eventNodes as unknown[] : []
+  const locations = trajectory?.eventLocations
+  let markerIndex = -1
+  for (let index = nodes.length - 1; index >= 0; index -= 1) {
+    if (findMarked(nodes[index]) !== '') { markerIndex = index; break }
   }
+  const node = markerIndex >= 0 ? (nodes[markerIndex] as AnyRecord) : undefined
+  const locationKeys = locations === null || typeof locations !== 'object'
+    ? String(typeof locations)
+    : (Array.isArray(locations) ? `array(${locations.length})` : Object.keys(locations as AnyRecord).slice(0, 5))
   // eslint-disable-next-line no-console
-  console.warn('[dev-flow] turn card probe v2', report)
+  console.warn('[dev-flow] turn card probe v3', {
+    turnId: entry.turnId,
+    markerIndex,
+    nodeKeys: node === undefined ? null : Object.keys(node).slice(0, 12),
+    nodeLocation: node?.location ?? null,
+    locationKeys,
+    locationForMarker: markerIndex >= 0 ? (pickLocation(locations, node ?? {}, markerIndex) ?? null) : null,
+  })
 }
 
 export function TurnTailCard(props: TailProps) {
@@ -126,11 +139,10 @@ export function TurnTailCard(props: TailProps) {
   // 结尾插槽只给「哪一轮」；轨迹里能查到本轮，但必须只取本轮那一份，否则会复用到别的轮次。
   const trajectory = callHook(props, 'useTrajectory')
   const fromTurn = fromTrajectory(trajectory, turnId)
-  const sources = { turn: props.turn, trajectoryKeys: trajectory, turnId }
   const direct = findMarked(props.turn) || fromTurn
   const text = direct !== '' ? direct : cardInTurn(sessionId, turnId)
   if (text === '') {
-    probe(sources)
+    probe({ turnId, trajectory })
     return null
   }
   const action = text.includes('验收') ? 'accept_pass' : 'status'

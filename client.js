@@ -4251,20 +4251,6 @@ function findMarked(value, depth = 0) {
   }
   return "";
 }
-function pathsOf(value, hit, path = "", out = [], depth = 0) {
-  if (out.length >= 6 || depth > 8) return out;
-  if (typeof value === "string") {
-    if (value.includes(hit)) out.push(path);
-    return out;
-  }
-  if (value === null || typeof value !== "object") return out;
-  const entries = Array.isArray(value) ? value.map((item, index) => [String(index), item]) : Object.entries(value);
-  for (const [key, item] of entries) {
-    pathsOf(item, hit, path === "" ? key : `${path}.${key}`, out, depth + 1);
-    if (out.length >= 6) break;
-  }
-  return out;
-}
 var IDENTITY = (state) => state;
 function callHook(props, name) {
   const hook = props[name];
@@ -4314,15 +4300,29 @@ function fromTrajectory(trajectory, turnId) {
   return "";
 }
 var probed = false;
-function probe(sources) {
+function probe(entry) {
   if (probed) return;
   probed = true;
-  const report = {};
-  for (const [name, value] of Object.entries(sources)) {
-    const keys = value !== null && typeof value === "object" ? Object.keys(value).slice(0, 8) : typeof value;
-    report[name] = { keys, devFlowAt: pathsOf(value, "dev_flow"), markerAt: pathsOf(value, "<!--dev-flow") };
+  const trajectory = entry.trajectory;
+  const nodes = Array.isArray(trajectory?.eventNodes) ? trajectory?.eventNodes : [];
+  const locations = trajectory?.eventLocations;
+  let markerIndex = -1;
+  for (let index = nodes.length - 1; index >= 0; index -= 1) {
+    if (findMarked(nodes[index]) !== "") {
+      markerIndex = index;
+      break;
+    }
   }
-  console.warn("[dev-flow] turn card probe v2", report);
+  const node = markerIndex >= 0 ? nodes[markerIndex] : void 0;
+  const locationKeys = locations === null || typeof locations !== "object" ? String(typeof locations) : Array.isArray(locations) ? `array(${locations.length})` : Object.keys(locations).slice(0, 5);
+  console.warn("[dev-flow] turn card probe v3", {
+    turnId: entry.turnId,
+    markerIndex,
+    nodeKeys: node === void 0 ? null : Object.keys(node).slice(0, 12),
+    nodeLocation: node?.location ?? null,
+    locationKeys,
+    locationForMarker: markerIndex >= 0 ? pickLocation(locations, node ?? {}, markerIndex) ?? null : null
+  });
 }
 function TurnTailCard(props) {
   const sessionId = sessionOf(props);
@@ -4330,11 +4330,10 @@ function TurnTailCard(props) {
   const turnId = typeof turn.turn === "number" || typeof turn.turn === "string" ? String(turn.turn) : turnOf(props);
   const trajectory = callHook(props, "useTrajectory");
   const fromTurn = fromTrajectory(trajectory, turnId);
-  const sources = { turn: props.turn, trajectoryKeys: trajectory, turnId };
   const direct = findMarked(props.turn) || fromTurn;
   const text = direct !== "" ? direct : cardInTurn(sessionId, turnId);
   if (text === "") {
-    probe(sources);
+    probe({ turnId, trajectory });
     return null;
   }
   const action = text.includes("\u9A8C\u6536") ? "accept_pass" : "status";
