@@ -3905,16 +3905,20 @@ var import_react5 = require("react");
 
 // src/client/tool-store.ts
 var store = /* @__PURE__ */ new Map();
-function recordCard(sessionId, seq, text) {
-  if (text === "" || !Number.isFinite(seq)) return;
-  store.set(sessionId, { seq, text });
+var KEEP = 40;
+function recordCard(sessionId, turn, text) {
+  if (sessionId === "" || turn === "" || text === "") return;
+  const byTurn = store.get(sessionId) ?? /* @__PURE__ */ new Map();
+  byTurn.set(turn, text);
+  if (byTurn.size > KEEP) {
+    const oldest = byTurn.keys().next();
+    if (!oldest.done) byTurn.delete(oldest.value);
+  }
+  store.set(sessionId, byTurn);
 }
-function cardInTurn(sessionId, start, end) {
-  const entry = store.get(sessionId);
-  if (entry === void 0) return "";
-  if (entry.seq < start) return "";
-  if (end !== void 0 && Number.isFinite(end) && entry.seq > end) return "";
-  return entry.text;
+function cardInTurn(sessionId, turn) {
+  if (sessionId === "" || turn === "") return "";
+  return store.get(sessionId)?.get(turn) ?? "";
 }
 
 // src/client/tool-card.module.css
@@ -3978,6 +3982,13 @@ function State({ status }) {
   const tone = toneOf(status);
   return /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.state }, /* @__PURE__ */ React3.createElement("span", { className: `${tool_card_default.lamp} ${LAMP[tone] ?? tool_card_default.lampIdle}`, "aria-hidden": "true" }), /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.stateText }, STATUS_LABEL[status] ?? status));
 }
+function turnOf(props) {
+  const block = props.block ?? {};
+  const location = block.location ?? {};
+  const candidates = [location.turn, block.turn, props.turn, block.call?.turn];
+  for (const value of candidates) if (typeof value === "string" || typeof value === "number") return String(value);
+  return "";
+}
 function ToolCard(props) {
   try {
     return /* @__PURE__ */ React3.createElement(ToolCardBody, { ...props });
@@ -3993,10 +4004,8 @@ function ToolCardBody(props) {
   if (action === "") return null;
   const args = readArgs(props);
   if (phase === "result") {
-    const seq = Number(props.seq ?? props.block?.seq);
     const sessionId = String(props.sessionId ?? "");
-    recordCard(sessionId, Number.isFinite(seq) ? seq : Number.NaN, resultText);
-    console.info("[dev-flow] card recorded", { sessionId, seq, keys: Object.keys(props).slice(0, 12) });
+    recordCard(sessionId, turnOf(props), resultText);
   }
   const extra = props;
   return /* @__PURE__ */ React3.createElement(
@@ -4233,15 +4242,11 @@ function CardBody({ text, action, phase = "", titleHint = "", openDiff, openTask
 }
 
 // src/client/TurnTailCard.tsx
-function numberOr(value, fallback) {
-  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
-}
 function TurnTailCard(props) {
   const sessionId = typeof props.sessionId === "string" ? props.sessionId : "";
   const turn = props.turn ?? {};
-  const start = numberOr(turn.start, Number.NEGATIVE_INFINITY);
-  const end = typeof turn.end === "number" && Number.isFinite(turn.end) ? turn.end : void 0;
-  const text = cardInTurn(sessionId, start, end);
+  const turnId = typeof turn.turn === "number" || typeof turn.turn === "string" ? String(turn.turn) : "";
+  const text = cardInTurn(sessionId, turnId);
   if (text === "") return null;
   const action = text.includes("\u9A8C\u6536") ? "accept_pass" : "status";
   const pass = props;

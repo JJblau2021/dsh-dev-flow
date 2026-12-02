@@ -7,19 +7,14 @@ import * as React from 'react'
 import { CardBody } from './ToolCard'
 import { cardInTurn } from './tool-store'
 
-type TurnLike = { start?: number, end?: number }
+type TurnLike = { turn?: number | string }
 type TailProps = Record<string, unknown>
-
-function numberOr(value: unknown, fallback: number): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback
-}
 
 export function TurnTailCard(props: TailProps) {
   const sessionId = typeof props.sessionId === 'string' ? props.sessionId : ''
   const turn = (props.turn ?? {}) as TurnLike
-  const start = numberOr(turn.start, Number.NEGATIVE_INFINITY)
-  const end = typeof turn.end === 'number' && Number.isFinite(turn.end) ? turn.end : undefined
-  const text = cardInTurn(sessionId, start, end)
+  const turnId = typeof turn.turn === 'number' || typeof turn.turn === 'string' ? String(turn.turn) : ''
+  const text = cardInTurn(sessionId, turnId)
   if (text === '') return null
   const action = text.includes('验收') ? 'accept_pass' : 'status'
   const pass = props as {

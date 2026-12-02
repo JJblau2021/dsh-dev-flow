@@ -11,7 +11,6 @@ import panelCss from './panel/ui.module.css'
 import css from './tool-card.module.css'
 import { toneOf } from './panel/status'
 import { IconAcceptTask, IconDevTask } from './panel/parts'
-import { recordTailCard } from './tool-store'
 import type { TaskDiff, TaskDiffFile, TaskRow } from './types'
 
 type AnyProps = Record<string, unknown>
@@ -126,10 +125,9 @@ function ToolCardBody(props: AnyProps) {
   if (action === '') return null
   const args = readArgs(props)
   if (phase === 'result') {
-    const seq = Number((props as { seq?: unknown }).seq ?? (props as { block?: { seq?: unknown } }).block?.seq)
+    // 按「会话 + 轮次」登记：末尾卡片用同一个轮次号取回，跨轮不会串。
     const sessionId = String((props as { sessionId?: unknown }).sessionId ?? '')
-    recordCard(sessionId, Number.isFinite(seq) ? seq : Number.NaN, resultText)
-    console.info('[dev-flow] card recorded', { sessionId, seq, keys: Object.keys(props).slice(0, 12) })
+    recordCard(sessionId, turnOf(props), resultText)
   }
   const extra = props as {
     openTask?: (taskId: string) => void
