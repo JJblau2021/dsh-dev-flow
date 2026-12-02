@@ -700,6 +700,11 @@
   box-sizing: border-box;
 }
 
+/* 内容区是纵向 flex：列表项必须保持自身高度，不能被压缩 */
+.panelBody > * {
+  flex-shrink: 0;
+}
+
 .empty {
   /* 占满内容区，让图与文案在竖直方向居中；min-height 只是兜底 */
   flex: 1 0 auto;
