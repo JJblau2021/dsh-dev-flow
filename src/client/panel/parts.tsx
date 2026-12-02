@@ -430,9 +430,11 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
         // 恢复出来的总和可能小于可用高度（折叠块只算标题行、或记录总高大于当前）：
         // 余量给最后一个展开分区，别留成底部空白。
         const used = next.reduce((sum, value) => sum + value, 0)
+        // 恢复存档时**不补空白**：记录多少就是多少，剩下就空着。
+        // 只有用户自己调整后（restoring 已清）才把余量给最后一个展开分区。
         const openOrderSaved = order.filter((index) => collapsed[index] !== true)
         const tailSaved = openOrderSaved[openOrderSaved.length - 1]
-        if (tailSaved !== undefined && avail.current - used > 0.5) {
+        if (restoring.current !== true && tailSaved !== undefined && avail.current - used > 0.5) {
           next[tailSaved] += avail.current - used
         }
         setSizes(next)
