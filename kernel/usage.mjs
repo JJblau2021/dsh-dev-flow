@@ -117,7 +117,9 @@ export function inferActiveTask(state, session) {
     .filter((task) => task.agentStatus === 'running' && !task.agentSessionId)
     .filter((task) => {
       const schedule = task.scheduleId ? state.schedules?.[task.scheduleId] : undefined;
-      return schedule === undefined || schedule.sessionId === parent;
+      if (schedule === undefined) return true
+      // 老数据的 schedule 记的是代理名（如 'lead'）而不是会话 id，按宽松匹配兼容。
+      return schedule.sessionId === parent || schedule.sessionId === '' || schedule.sessionId === 'lead';
     })
     .sort((left, right) => String(left.createdAt ?? '').localeCompare(String(right.createdAt ?? '')));
   if (running.length === 0) return null;

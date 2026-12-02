@@ -90,7 +90,13 @@ export function apply(ctx) {
           if (exec?.agent === undefined) throw new Error('dev-flow: 工具必须在会话里调用');
           return directories.ensure(exec.agent, exec.signal);
         },
-        resolveSession: (exec) => String(exec?.agent?.session?.id ?? ''),
+        resolveSession: (exec) => String(
+          exec?.agent?.session?.header?.id
+          ?? exec?.agent?.session?.id
+          ?? exec?.agent?.sessionId
+          ?? exec?.session?.header?.id
+          ?? '',
+        ),
         settingsFor: () => loadPluginSettings(),
       }));
       scoped.effect(() => dispose, 'dev-flow: tool');
