@@ -112,11 +112,18 @@ export function snapshot(workspace, sessionId, settingsOverride) {
     bases,
     baseGroups,
     tasks: [
-      ...Object.values(state.tasks).map((task) => ({
+      ...Object.values(state.tasks).map((task) => {
+        // 已进入验收批次、而且批次正在验收时，开发任务显示「验收中」，
+        // 否则会一直停在「待验收」，看不出验收已经在跑。
+        const batch = task.batchId == null ? undefined : state.batches?.[task.batchId]
+        const status = task.status === 'pending-acceptance' && batch?.status === 'accepting'
+          ? 'accepting'
+          : task.status
+        return {
         id: task.id,
         title: task.title,
         kind: 'dev',
-        status: task.status,
+        status,
         agentStatus: task.agentStatus ?? 'idle',
         batchId: task.batchId,
         base: task.base ?? Object.values(task.slots ?? {})[0]?.target ?? null,
@@ -132,7 +139,8 @@ export function snapshot(workspace, sessionId, settingsOverride) {
         dependsOn: (task.dependsOn ?? []).map((depId) => dependencyView(state, task, depId)),
         selectable: task.status === 'pending-acceptance' && task.batchId == null && repoHasFreeAcceptSlot(state, task),
         deletable: deletableTask(state, task),
-      })),
+        }
+      }),
       ...Object.values(state.batches).map((batch) => ({
         id: batch.id,
         title: `批次 ${batch.id}`,
