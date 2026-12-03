@@ -211,9 +211,21 @@ export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFo
       }
       const blocks = []
       const missing = []
+      const picked = []
       for (const target of ids) {
         const row = rowOf(data, target)
         if (row === undefined) { missing.push(target); continue }
+        picked.push(row)
+      }
+      // 验收批次已经把覆盖的开发任务列在卡片里了；同一轮再单独展示这些任务会重复，
+      // 所以在出现批次时，把属于它的开发任务剔除。
+      const covered = new Set()
+      for (const row of picked) {
+        if (row.kind !== 'accept') continue
+        for (const taskId of row.taskIds ?? []) covered.add(String(taskId))
+      }
+      for (const row of picked) {
+        if (row.kind !== 'accept' && covered.has(String(row.id))) continue
         blocks.push(withDetail(statusLine(row), row, workspace, data))
       }
       if (blocks.length === 0) {
