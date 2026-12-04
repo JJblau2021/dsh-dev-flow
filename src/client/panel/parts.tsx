@@ -1285,6 +1285,23 @@ export function IconCircleX() {
 }
 
 /** 取消选择：Lucide `x`。 */
+export function IconSearch({ size = 16 }: { size?: number } = {}) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="7.2" cy="7.2" r="4.2" />
+      <path d="M10.4 10.4 13.6 13.6" />
+    </svg>
+  )
+}
+
+export function IconClose({ size = 16 }: { size?: number } = {}) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4.2 4.2 11.8 11.8M11.8 4.2 4.2 11.8" />
+    </svg>
+  )
+}
+
 export function IconCancel() {
   return (
     <Svg viewBox="0 0 24 24" strokeWidth={1.5}>

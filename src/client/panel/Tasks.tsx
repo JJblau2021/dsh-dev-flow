@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { UiKit } from '../ui'
 import type { Call, ScheduleRow, Snapshot, TaskDiff, TaskDiffFile, TaskRow, Translate, TokenUsage } from '../types'
 import { TaskItem } from './TaskItem'
-import { notify, Alert, Empty, IconAcceptTask, IconAction, IconBadgeCheck, IconCancel, IconCheck, IconCircleCheck, IconCircleX, IconDevTask, IconMerge, IconPause, IconPlay, IconSchedule, IconSelectAll, IconStop, IconTrash, Item, SplitGroup, Status } from './parts'
+import { notify, Alert, Empty, IconAcceptTask, IconAction, IconBadgeCheck, IconCancel, IconCheck, IconCircleCheck, IconCircleX, IconClose, IconDevTask, IconMerge, IconPause, IconPlay, IconSchedule, IconSearch, IconSelectAll, IconStop, IconTrash, Item, SplitGroup, Status } from './parts'
 import type { PaneDef } from './parts'
 import { branchText, DiffPreview, slotText, timeText, usageText, AcceptCard, ScheduleCard, TaskCard } from './cards'
 import { openTaskOrder, statusText, toneOf } from './status'
@@ -166,6 +166,33 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
     ? tasks.find((task) => task.id === pickedTask.batchId && task.status === 'accepting')
     : undefined
 
+  // 分区标题上的搜索：打开后把标题右侧功能区换成输入框，按标题或分支过滤行。
+  const [searching, setSearching] = useState(false)
+  const [query, setQuery] = useState('')
+  const needle = query.trim().toLowerCase()
+  const matches = (task: ITask) => {
+    if (needle === '') return true
+    const branches = Object.values(task.slots ?? {}).map((slot) => slot.branch ?? '')
+    return [task.title ?? '', ...branches, ...(task.repos ?? [])]
+      .some((text) => String(text).toLowerCase().includes(needle))
+  }
+  const closeSearch = () => { setSearching(false); setQuery('') }
+  const searchAction = () => (searching
+    ? (
+      <span className={css.searchBox}>
+        <input
+          autoFocus
+          className={css.searchInput}
+          value={query}
+          placeholder={t('search.placeholder')}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => { if (event.key === 'Escape') closeSearch() }}
+        />
+        <IconAction ui={ui} label={t('action.clear')} icon={<IconClose />} onClick={closeSearch} />
+      </span>
+    )
+    : <IconAction ui={ui} label={t('action.search')} icon={<IconSearch />} onClick={() => setSearching(true)} />)
+
   /** 选择模式的工具条：空闲时给「发起验收 / 批量删除」，选择中给「取消 / 全选 / 执行」。 */
   // 批量操作放在子面板标题右侧的「功能区」里；收起分区时整块功能区不展示。
   const barActions = (at: 'dev' | 'accept' | 'schedule', pickable: string[]) => {
@@ -220,6 +247,7 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
               label={`${t('fact.concurrency')} ${data.counts.activeAgents}/${data.counts.agentLimit}`}
             />
           </span>
+          {searchAction()}
           {barActions('schedule', schedules.map((schedule) => schedule.id))}
         </>
       ),
@@ -244,12 +272,14 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
       key: 'dev',
       title: t('section.devTasks'),
       count: dev.length,
-      actions: barActions('dev', dev.filter((task) => task.deletable === true).map((task) => task.id)),
+      actions: <>{searchAction()}{barActions('dev', dev.filter((task) => task.deletable === true).map((task) => task.id))}</>,
       content: (
         <>
           {dev.length === 0
             ? <Empty text={t('section.emptyDev')} />
-            : dev.map((task) => (
+            : dev.filter(matches).length === 0
+              ? <Empty text={t('search.empty')} />
+              : dev.filter(matches).map((task) => (
               <TaskItem
                 key={task.id}
                 task={task}
@@ -277,12 +307,14 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
       key: 'accept',
       title: t('section.acceptTasks'),
       count: accept.length,
-      actions: barActions('accept', accept.filter((batch) => batch.status !== 'accepting').map((batch) => batch.id)),
+      actions: <>{searchAction()}{barActions('accept', accept.filter((batch) => batch.status !== 'accepting').map((batch) => batch.id))}</>,
       content: (
         <>
           {accept.length === 0
             ? <Empty text={t('section.emptyAccept')} />
-            : accept.map((batch) => (
+            : accept.filter(matches).length === 0
+              ? <Empty text={t('search.empty')} />
+              : accept.filter(matches).map((batch) => (
           <TaskItem
             key={batch.id}
             task={batch}
