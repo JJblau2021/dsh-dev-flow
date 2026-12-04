@@ -635,24 +635,25 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     setResizing(bottom)
     top = anchor
     document.body.classList.add('df-resizing')
-    // 拖动分隔条时的高度分配：不能只跟紧邻的一块换高度，否则紧邻那块到了
-    // 最小高度就彻底拖不动。这里按「就近顺延」在链上分配——
+    // 拖动分隔条时的高度分配：按「就近顺延」在链上分配——
     // 往大拖：先从下方最近的展开块取高度，取到下限再顺延到更下方的展开块；
     // 往小拖：先从上方最近的展开块取，取到下限再顺延到更上方的展开块。
-    const sequence = () => {
-      const order = orderRef.current
-      const at = order.indexOf(bottom)
-      const up: string[] = []
-      for (let i = at - 1; i >= 0; i -= 1) {
-        const key = order[i]
-        if (collapsedRef.current[key] !== true) up.push(key)
-      }
-      const down: string[] = []
-      for (let i = at; i < order.length; i += 1) {
-        const key = order[i]
-        if (collapsedRef.current[key] !== true) down.push(key)
-      }
+    // 相邻关系用 DOM 矩形的实际位置求，避免重排后索引与顺序不一致时算错对象。
+    const chains = (() => {
+      const rects = panes.map((_, index) => panels.current[index]?.getBoundingClientRect() ?? null)
+      const ordered = panes
+        .map((_, index) => index)
+        .filter((index) => rects[index] !== null)
+        .sort((a, b) => (rects[a]?.top ?? 0) - (rects[b]?.top ?? 0))
+      const above = ordered.filter((index) => index !== bottom && (rects[index]?.bottom ?? 0) <= startY + 8)
+      const below = ordered.filter((index) => (rects[index]?.top ?? 0) >= startY - 8)
+      const up = above.filter((index) => collapsedRef.current[index] !== true).reverse()
+      const down = below.filter((index) => collapsedRef.current[index] !== true)
       return { up, down }
+    })()
+    if (chains.up.length === 0 || chains.down.length === 0) {
+      setResizing(-1)
+      return
     }
     const onMove = (moveEvent: PointerEvent) => {
       const next = [...snapshot]
@@ -660,30 +661,30 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
       const total = snapshot.reduce((sum, value) => sum + value, 0)
       // 容器里还没被分配出去的空白，同样可以当额度用。
       const spare = Math.max(0, avail.current - total)
-      const { up, down } = sequence()
+      const { up, down } = chains
       if (delta > 0) {
         // 往大拖：下方链由近到远让出高度，最多让到各自下限。
         let want = delta
-        for (const key of down) {
+        for (const index of down) {
           if (want <= 0) break
-          const take = Math.min(want, next[key] - floorOfRef(key))
+          const take = Math.min(want, next[index] - floorOfRef(index))
           if (take <= 0) continue
-          next[key] -= take
+          next[index] -= take
           want -= take
         }
         const granted = delta - want + Math.min(want, spare)
-        if (granted > 0 && up.length > 0) next[up[0]] += granted
+        if (granted > 0) next[up[0]] += granted
       } else if (delta < 0) {
         let want = -delta
-        for (const key of up) {
+        for (const index of up) {
           if (want <= 0) break
-          const take = Math.min(want, next[key] - floorOfRef(key))
+          const take = Math.min(want, next[index] - floorOfRef(index))
           if (take <= 0) continue
-          next[key] -= take
+          next[index] -= take
           want -= take
         }
-        const granted = -delta - want + Math.min(want, spare)
-        if (granted > 0 && down.length > 0) next[down[0]] += granted
+        const grow = (-delta - want) + Math.min(want, spare)
+        if (grow > 0) next[down[0]] += grow
       } else {
         return
       }

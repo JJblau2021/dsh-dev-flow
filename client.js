@@ -685,49 +685,47 @@ function SplitGroup({ panes, footer, expandKey, expandSignal }) {
     setResizing(bottom);
     top = anchor;
     document.body.classList.add("df-resizing");
-    const sequence = () => {
-      const order3 = orderRef.current;
-      const at2 = order3.indexOf(bottom);
-      const up = [];
-      for (let i = at2 - 1; i >= 0; i -= 1) {
-        const key = order3[i];
-        if (collapsedRef.current[key] !== true) up.push(key);
-      }
-      const down = [];
-      for (let i = at2; i < order3.length; i += 1) {
-        const key = order3[i];
-        if (collapsedRef.current[key] !== true) down.push(key);
-      }
+    const chains = (() => {
+      const rects = panes.map((_, index) => panels.current[index]?.getBoundingClientRect() ?? null);
+      const ordered = panes.map((_, index) => index).filter((index) => rects[index] !== null).sort((a, b) => (rects[a]?.top ?? 0) - (rects[b]?.top ?? 0));
+      const above = ordered.filter((index) => index !== bottom && (rects[index]?.bottom ?? 0) <= startY + 8);
+      const below = ordered.filter((index) => (rects[index]?.top ?? 0) >= startY - 8);
+      const up = above.filter((index) => collapsedRef.current[index] !== true).reverse();
+      const down = below.filter((index) => collapsedRef.current[index] !== true);
       return { up, down };
-    };
+    })();
+    if (chains.up.length === 0 || chains.down.length === 0) {
+      setResizing(-1);
+      return;
+    }
     const onMove = (moveEvent) => {
       const next = [...snapshot];
       const delta = moveEvent.clientY - startY;
       const total = snapshot.reduce((sum, value) => sum + value, 0);
       const spare = Math.max(0, avail.current - total);
-      const { up, down } = sequence();
+      const { up, down } = chains;
       if (delta > 0) {
         let want = delta;
-        for (const key of down) {
+        for (const index of down) {
           if (want <= 0) break;
-          const take = Math.min(want, next[key] - floorOfRef(key));
+          const take = Math.min(want, next[index] - floorOfRef(index));
           if (take <= 0) continue;
-          next[key] -= take;
+          next[index] -= take;
           want -= take;
         }
         const granted = delta - want + Math.min(want, spare);
-        if (granted > 0 && up.length > 0) next[up[0]] += granted;
+        if (granted > 0) next[up[0]] += granted;
       } else if (delta < 0) {
         let want = -delta;
-        for (const key of up) {
+        for (const index of up) {
           if (want <= 0) break;
-          const take = Math.min(want, next[key] - floorOfRef(key));
+          const take = Math.min(want, next[index] - floorOfRef(index));
           if (take <= 0) continue;
-          next[key] -= take;
+          next[index] -= take;
           want -= take;
         }
-        const granted = -delta - want + Math.min(want, spare);
-        if (granted > 0 && down.length > 0) next[down[0]] += granted;
+        const grow = -delta - want + Math.min(want, spare);
+        if (grow > 0) next[down[0]] += grow;
       } else {
         return;
       }
