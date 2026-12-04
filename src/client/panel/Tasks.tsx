@@ -197,6 +197,45 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
       </div>
     )
     : undefined)
+  const barActions = (at: 'dev' | 'accept' | 'schedule', pickable: string[]) => {
+    const deleting = mode === 'delete' && scope === at
+    const accepting = mode === 'accept' && scope === at
+    const barCount = deleting || accepting ? chosen.length : 0
+    const active = deleting || accepting
+    const hint = active ? `${t('note.selected')} ${barCount}` : ''
+    return (
+      <>
+        {hint === '' ? null : <span className={css.tailText}>{hint}</span>}
+        {active
+          ? (
+            <>
+              <IconAction ui={ui} label={t('action.cancel')} icon={<IconCancel />} onClick={() => { setMode(null); setChosen([]) }} />
+              <IconAction ui={ui} label={t('action.selectAll')} icon={<IconSelectAll />} onClick={() => setChosen(pickable)} />
+              <IconAction
+                ui={ui}
+                label={busy
+                  ? (deleting ? t('action.deleting') : t('action.working'))
+                  : `${deleting ? t('action.batchDelete') : t('action.accept')} ${barCount}`}
+                icon={deleting ? <IconTrash /> : <IconBadgeCheck />}
+                disabled={busy || barCount === 0}
+                tone={deleting ? 'danger' : 'primary'}
+                onClick={confirmBatch}
+              />
+            </>
+          )
+          : (
+            <>
+              {at === 'dev'
+                ? <IconAction ui={ui} label={t('action.accept')} icon={<IconBadgeCheck />} onClick={() => startMode('accept', 'dev')} />
+                : null}
+              {/* 进入批量删除模式只是「选择」，不直接删；红色留给真正执行删除的那颗 */}
+              <IconAction ui={ui} label={t('action.batchDelete')} icon={<IconTrash />} onClick={() => startMode('delete', at)} />
+            </>
+          )}
+      </>
+    )
+  }
+
   // 普通态：标题右侧功能区先是搜索键、再是批量操作；搜索态整行换成搜索行。
   const chrome = (actions: React.ReactNode) => (searching
     ? { header: searchRow() }
@@ -222,7 +261,6 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
               label={`${t('fact.concurrency')} ${data.counts.activeAgents}/${data.counts.agentLimit}`}
             />
           </span>
-          {searchAction()}
           {barActions('schedule', schedules.map((schedule) => schedule.id))}
         </>
       ),

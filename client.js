@@ -1097,6 +1097,12 @@ function IconSearch({ size = 16 } = {}) {
 function IconClose({ size = 16 } = {}) {
   return /* @__PURE__ */ React2.createElement("svg", { width: size, height: size, viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: "1", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React2.createElement("path", { d: "M4.2 4.2 11.8 11.8M11.8 4.2 4.2 11.8" }));
 }
+function IconCancel() {
+  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M18 6 6 18" }), /* @__PURE__ */ React2.createElement("path", { d: "m6 6 12 12" }));
+}
+function IconSelectAll() {
+  return /* @__PURE__ */ React2.createElement(Svg, { viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "m3 17 2 2 4-4" }), /* @__PURE__ */ React2.createElement("path", { d: "m3 7 2 2 4-4" }), /* @__PURE__ */ React2.createElement("path", { d: "M13 6h8" }), /* @__PURE__ */ React2.createElement("path", { d: "M13 12h8" }), /* @__PURE__ */ React2.createElement("path", { d: "M13 18h8" }));
+}
 function IconWarning() {
   return /* @__PURE__ */ React2.createElement(Svg, { size: 16, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" }), /* @__PURE__ */ React2.createElement("path", { d: "M12 9v4" }), /* @__PURE__ */ React2.createElement("path", { d: "M12 17h.01" }));
 }
@@ -3195,6 +3201,27 @@ function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }) {
       }
     }
   ), /* @__PURE__ */ React.createElement("button", { type: "button", className: ui_default.searchClose, "aria-label": t("action.clear"), onClick: closeSearch }, IconClose({ size: 16 }))) : void 0;
+  const barActions = (at, pickable) => {
+    const deleting = mode === "delete" && scope === at;
+    const accepting = mode === "accept" && scope === at;
+    const barCount = deleting || accepting ? chosen.length : 0;
+    const active = deleting || accepting;
+    const hint = active ? `${t("note.selected")} ${barCount}` : "";
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, hint === "" ? null : /* @__PURE__ */ React.createElement("span", { className: ui_default.tailText }, hint), active ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(IconAction, { ui, label: t("action.cancel"), icon: /* @__PURE__ */ React.createElement(IconCancel, null), onClick: () => {
+      setMode(null);
+      setChosen([]);
+    } }), /* @__PURE__ */ React.createElement(IconAction, { ui, label: t("action.selectAll"), icon: /* @__PURE__ */ React.createElement(IconSelectAll, null), onClick: () => setChosen(pickable) }), /* @__PURE__ */ React.createElement(
+      IconAction,
+      {
+        ui,
+        label: busy ? deleting ? t("action.deleting") : t("action.working") : `${deleting ? t("action.batchDelete") : t("action.accept")} ${barCount}`,
+        icon: deleting ? /* @__PURE__ */ React.createElement(IconTrash, null) : /* @__PURE__ */ React.createElement(IconBadgeCheck, null),
+        disabled: busy || barCount === 0,
+        tone: deleting ? "danger" : "primary",
+        onClick: confirmBatch
+      }
+    )) : /* @__PURE__ */ React.createElement(React.Fragment, null, at === "dev" ? /* @__PURE__ */ React.createElement(IconAction, { ui, label: t("action.accept"), icon: /* @__PURE__ */ React.createElement(IconBadgeCheck, null), onClick: () => startMode("accept", "dev") }) : null, /* @__PURE__ */ React.createElement(IconAction, { ui, label: t("action.batchDelete"), icon: /* @__PURE__ */ React.createElement(IconTrash, null), onClick: () => startMode("delete", at) })));
+  };
   const chrome = (actions) => searching ? { header: searchRow() } : {
     actions: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(IconAction, { ui, label: t("action.search"), icon: /* @__PURE__ */ React.createElement(IconSearch, null), onClick: () => setSearching(true) }), actions)
   };
@@ -3210,7 +3237,7 @@ function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }) {
             tone: "ok",
             label: `${t("fact.concurrency")} ${data.counts.activeAgents}/${data.counts.agentLimit}`
           }
-        )), searchAction(), barActions("schedule", schedules.map((schedule) => schedule.id)))
+        )), barActions("schedule", schedules.map((schedule) => schedule.id)))
       ),
       content: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
         SchedulePane,
