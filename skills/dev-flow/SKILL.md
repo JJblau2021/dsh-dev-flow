@@ -20,7 +20,7 @@ description: 工作流开关打开时，主会话在任何改代码、修复、�
 
 ## 验收
 
-用户点名或面板勾选待验收任务后，用 `accept-start` 准备验收槽位、验收任务和验收分支。同一验收批次里，同一个仓库的任务必须基于同一条基线分支，否则拆成两批。不要默认启动服务。
+用户点名或面板勾选待验收任务后，用 `dev_flow { action: 'accept_start', id, tasks }` 准备验收槽位、验收任务和验收分支。发起验收 MUST 走这个工具：只有工具调用才会在会话里渲染验收批次卡；用 `cli.mjs accept-start`（bash）发起时用户只看到一段文字、没有卡片。CLI 里的 `accept-start` 只用于工具不可用的降级场景。同一验收批次里，同一个仓库的任务必须基于同一条基线分支，否则拆成两批。不要默认启动服务。
 
 工作区根、`.dev-flow/` 或涉及仓库里如果有 `验收.md` 或 `VERIFY.md`，再 `dispatch --kind accept`，让一个子代理按说明验收。子代理发现需要启动服务时，不会自己启动，而会通知你。你在当前父会话里启动，工作目录用它给的验收槽位，端口用分配的端口，并保持运行。不要再开子代理去启动服务。什么说明都没有时，不要派验收子代理。
 
@@ -54,7 +54,7 @@ node {{DEV_FLOW_CLI}} accept-task --workspace <根> --id <批次 id> --task <任
 卡片就是给用户看的全部内容：调用成功后**不要再复述**卡片里的字段，也不要再列「基本信息 / 开发槽位」这种 Markdown 清单，最多补一句和卡片无关的结论（例如「分支还留着，要不要清掉」）。只有卡片缺少、而用户又确实需要的信息（比如提交区间、改动文件）才写成一句话。
 
 - `dev_flow { action: 'create_task', id, title, repos, dependsOn?, schedule? }` —— 建任务并立刻尝试派发（不满足依赖会停在等待）。
-- `dev_flow { action: 'accept_start', id, tasks }` —— 发起验收批次。
+- `dev_flow { action: 'accept_start', id, tasks }` —— 发起验收批次（**首选**，会话里会出批次卡；CLI 同名命令只是降级，不出卡）。
 - `dev_flow { action: 'accept_pass' | 'accept_fail', id }` —— 整批结论（务必先问过用户）。
 - `dev_flow { action: 'judge', id, task, result: 'accepted' | 'rejected' }` —— 单条判定，用于部分通过。
 - `dev_flow { action: 'task_update', id, state: 'complete' | 'fail' | 'pause' | 'resume' | 'stop' | 'abandon' }` —— 状态流转。
