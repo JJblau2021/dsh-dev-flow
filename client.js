@@ -3176,7 +3176,7 @@ function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }) {
     void run("task-delete", { ids: chosen });
   };
   const judgeBatch = pickedTask !== null && pickedTask.kind !== "accept" && typeof pickedTask.batchId === "string" ? tasks.find((task) => task.id === pickedTask.batchId && task.status === "accepting") : void 0;
-  const [searching, setSearching] = (0, import_react3.useState)(false);
+  const [searchAt, setSearchAt] = (0, import_react3.useState)(null);
   const [query, setQuery] = (0, import_react3.useState)("");
   const needle = query.trim().toLowerCase();
   const matches = (task) => {
@@ -3185,10 +3185,10 @@ function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }) {
     return [task.title ?? "", ...branches, ...task.repos ?? []].some((text) => String(text).toLowerCase().includes(needle));
   };
   const closeSearch = () => {
-    setSearching(false);
+    setSearchAt(null);
     setQuery("");
   };
-  const searchRow = () => searching ? /* @__PURE__ */ React.createElement("div", { className: ui_default.searchRow }, /* @__PURE__ */ React.createElement("span", { className: ui_default.searchIcon }, IconSearch({ size: 16 })), /* @__PURE__ */ React.createElement(
+  const searchRow = () => searchAt !== null ? /* @__PURE__ */ React.createElement("div", { className: ui_default.searchRow }, /* @__PURE__ */ React.createElement("span", { className: ui_default.searchIcon }, IconSearch({ size: 16 })), /* @__PURE__ */ React.createElement(
     "input",
     {
       autoFocus: true,
@@ -3222,8 +3222,11 @@ function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }) {
       }
     )) : /* @__PURE__ */ React.createElement(React.Fragment, null, at === "dev" ? /* @__PURE__ */ React.createElement(IconAction, { ui, label: t("action.accept"), icon: /* @__PURE__ */ React.createElement(IconBadgeCheck, null), onClick: () => startMode("accept", "dev") }) : null, /* @__PURE__ */ React.createElement(IconAction, { ui, label: t("action.batchDelete"), icon: /* @__PURE__ */ React.createElement(IconTrash, null), onClick: () => startMode("delete", at) })));
   };
-  const chrome = (actions) => searching ? { header: searchRow() } : {
-    actions: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(IconAction, { ui, label: t("action.search"), icon: /* @__PURE__ */ React.createElement(IconSearch, null), onClick: () => setSearching(true) }), actions)
+  const chrome = (at, actions) => searchAt === at ? { header: searchRow() } : {
+    actions: /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(IconAction, { ui, label: t("action.search"), icon: /* @__PURE__ */ React.createElement(IconSearch, null), onClick: () => {
+      setQuery("");
+      setSearchAt(at);
+    } }), actions)
   };
   const panes = [
     {
@@ -3231,6 +3234,7 @@ function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }) {
       title: t("section.scheduleTasks"),
       count: schedules.length,
       ...chrome(
+        "schedule",
         /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", { className: ui_default.headStatus }, /* @__PURE__ */ React.createElement(
           Status,
           {
@@ -3261,7 +3265,7 @@ function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }) {
       key: "dev",
       title: t("section.devTasks"),
       count: dev.length,
-      ...chrome(barActions("dev", dev.filter((task) => task.deletable === true).map((task) => task.id))),
+      ...chrome("dev", barActions("dev", dev.filter((task) => task.deletable === true).map((task) => task.id))),
       content: /* @__PURE__ */ React.createElement(React.Fragment, null, dev.length === 0 ? /* @__PURE__ */ React.createElement(Empty, { text: t("section.emptyDev") }) : dev.filter(matches).length === 0 ? /* @__PURE__ */ React.createElement(Empty, { text: t("search.empty") }) : dev.filter(matches).map((task) => /* @__PURE__ */ React.createElement(
         TaskItem,
         {
@@ -3287,7 +3291,7 @@ function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }) {
       key: "accept",
       title: t("section.acceptTasks"),
       count: accept.length,
-      ...chrome(barActions("accept", accept.filter((batch) => batch.status !== "accepting").map((batch) => batch.id))),
+      ...chrome("accept", barActions("accept", accept.filter((batch) => batch.status !== "accepting").map((batch) => batch.id))),
       content: /* @__PURE__ */ React.createElement(React.Fragment, null, accept.length === 0 ? /* @__PURE__ */ React.createElement(Empty, { text: t("section.emptyAccept") }) : accept.filter(matches).length === 0 ? /* @__PURE__ */ React.createElement(Empty, { text: t("search.empty") }) : accept.filter(matches).map((batch) => /* @__PURE__ */ React.createElement(
         TaskItem,
         {

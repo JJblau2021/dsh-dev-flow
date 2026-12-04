@@ -167,7 +167,7 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
     : undefined
 
   // 分区标题上的搜索：打开后把标题右侧功能区换成输入框，按标题或分支过滤行。
-  const [searching, setSearching] = useState(false)
+  const [searchAt, setSearchAt] = useState<'dev' | 'accept' | 'schedule' | null>(null)
   const [query, setQuery] = useState('')
   const needle = query.trim().toLowerCase()
   const matches = (task: ITask) => {
@@ -176,10 +176,10 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
     return [task.title ?? '', ...branches, ...(task.repos ?? [])]
       .some((text) => String(text).toLowerCase().includes(needle))
   }
-  const closeSearch = () => { setSearching(false); setQuery('') }
+  const closeSearch = () => { setSearchAt(null); setQuery('') }
   // 就地搜索：照 DSH 工作区的做法，整条标题行换成搜索行（放大镜 + 输入框 + 关闭），
   // 不再保留标题、计数和批量按钮；Esc 或关闭键回到普通标题行。
-  const searchRow = () => (searching
+  const searchRow = () => (searchAt !== null
     ? (
       <div className={css.searchRow}>
         <span className={css.searchIcon}>{IconSearch({ size: 16 })}</span>
@@ -237,12 +237,12 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
   }
 
   // 普通态：标题右侧功能区先是搜索键、再是批量操作；搜索态整行换成搜索行。
-  const chrome = (actions: React.ReactNode) => (searching
+  const chrome = (at: 'dev' | 'accept' | 'schedule', actions: React.ReactNode) => (searchAt === at
     ? { header: searchRow() }
     : {
         actions: (
           <>
-            <IconAction ui={ui} label={t('action.search')} icon={<IconSearch />} onClick={() => setSearching(true)} />
+            <IconAction ui={ui} label={t('action.search')} icon={<IconSearch />} onClick={() => { setQuery(''); setSearchAt(at) }} />
             {actions}
           </>
         ),
@@ -253,7 +253,7 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
       key: 'schedule',
       title: t('section.scheduleTasks'),
       count: schedules.length,
-      ...chrome(
+      ...chrome('schedule',
         <>
           <span className={css.headStatus}>
             <Status
@@ -285,7 +285,7 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
       key: 'dev',
       title: t('section.devTasks'),
       count: dev.length,
-      ...chrome(barActions('dev', dev.filter((task) => task.deletable === true).map((task) => task.id))),
+      ...chrome('dev', barActions('dev', dev.filter((task) => task.deletable === true).map((task) => task.id))),
       content: (
         <>
           {dev.length === 0
@@ -320,7 +320,7 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
       key: 'accept',
       title: t('section.acceptTasks'),
       count: accept.length,
-      ...chrome(barActions('accept', accept.filter((batch) => batch.status !== 'accepting').map((batch) => batch.id))),
+      ...chrome('accept', barActions('accept', accept.filter((batch) => batch.status !== 'accepting').map((batch) => batch.id))),
       content: (
         <>
           {accept.length === 0
