@@ -635,20 +635,59 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
     setResizing(bottom)
     top = anchor
     document.body.classList.add('df-resizing')
+    // 拖动分隔条时的高度分配：不能只跟紧邻的一块换高度，否则紧邻那块到了
+    // 最小高度就彻底拖不动。这里按「就近顺延」在链上分配——
+    // 往大拖：先从下方最近的展开块取高度，取到下限再顺延到更下方的展开块；
+    // 往小拖：先从上方最近的展开块取，取到下限再顺延到更上方的展开块。
+    const sequence = () => {
+      const order = orderRef.current
+      const at = order.indexOf(bottom)
+      const up: string[] = []
+      for (let i = at - 1; i >= 0; i -= 1) {
+        const key = order[i]
+        if (collapsedRef.current[key] !== true) up.push(key)
+      }
+      const down: string[] = []
+      for (let i = at; i < order.length; i += 1) {
+        const key = order[i]
+        if (collapsedRef.current[key] !== true) down.push(key)
+      }
+      return { up, down }
+    }
     const onMove = (moveEvent: PointerEvent) => {
-      const total = snapshot[top] + snapshot[bottom]
+      const next = [...snapshot]
       const delta = moveEvent.clientY - startY
-      // 上下各留最小高度；另外不能超过容器可用高度（否则末块会被压出可视区、看起来「盖住」前一块）。
-      const others = snapshot.reduce((sum, value, index) => (index === top || index === bottom ? sum : sum + value), 0)
-      const room = Math.max(floorOfRef(top), avail.current - others - floorOfRef(bottom))
-      const size = Math.min(Math.max(snapshot[top] + delta, floorOfRef(top)), Math.min(total - floorOfRef(bottom), room))
-      setSizes((prev) => {
-        if (prev.length !== snapshot.length) return prev
-        const next = [...prev]
-        next[top] = size
-        next[bottom] = total - size
-        return next
-      })
+      const total = snapshot.reduce((sum, value) => sum + value, 0)
+      // 容器里还没被分配出去的空白，同样可以当额度用。
+      const spare = Math.max(0, avail.current - total)
+      const { up, down } = sequence()
+      if (delta > 0) {
+        // 往大拖：下方链由近到远让出高度，最多让到各自下限。
+        let want = delta
+        for (const key of down) {
+          if (want <= 0) break
+          const take = Math.min(want, next[key] - floorOfRef(key))
+          if (take <= 0) continue
+          next[key] -= take
+          want -= take
+        }
+        const granted = delta - want + Math.min(want, spare)
+        if (granted > 0 && up.length > 0) next[up[0]] += granted
+      } else if (delta < 0) {
+        let want = -delta
+        for (const key of up) {
+          if (want <= 0) break
+          const take = Math.min(want, next[key] - floorOfRef(key))
+          if (take <= 0) continue
+          next[key] -= take
+          want -= take
+        }
+        const granted = -delta - want + Math.min(want, spare)
+        if (granted > 0 && down.length > 0) next[down[0]] += granted
+      } else {
+        return
+      }
+      setSizes((prev) => (prev.length === next.length ? next : prev))
     }
     const onUp = () => {
       setResizing(-1)
