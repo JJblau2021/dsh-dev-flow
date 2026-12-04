@@ -168,6 +168,7 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
 
   // 分区标题上的搜索：打开后把标题右侧功能区换成输入框，按标题或分支过滤行。
   const [searchAt, setSearchAt] = useState<'dev' | 'accept' | 'schedule' | null>(null)
+  const [searchClosing, setSearchClosing] = useState(false)
   const [query, setQuery] = useState('')
   const needle = query.trim().toLowerCase()
   const matches = (task: ITask) => {
@@ -176,12 +177,20 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
     return [task.title ?? '', ...branches, ...(task.repos ?? [])]
       .some((text) => String(text).toLowerCase().includes(needle))
   }
-  const closeSearch = () => { setSearchAt(null); setQuery('') }
+  // 退出也走一段动画：先标成「收起中」，动画结束再真正还原标题行。
+  const closeSearch = () => {
+    setSearchClosing(true)
+    window.setTimeout(() => {
+      setSearchAt(null)
+      setQuery('')
+      setSearchClosing(false)
+    }, 140)
+  }
   // 就地搜索：照 DSH 工作区的做法，整条标题行换成搜索行（放大镜 + 输入框 + 关闭），
   // 不再保留标题、计数和批量按钮；Esc 或关闭键回到普通标题行。
   const searchRow = () => (searchAt !== null
     ? (
-      <div className={css.searchRow}>
+      <div className={`${css.searchRow} ${searchClosing ? css.searchRowClosing : ''}`}>
         <span className={css.searchIcon}>{IconSearch({ size: 16 })}</span>
         <input
           autoFocus
@@ -242,7 +251,7 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
     : {
         actions: (
           <>
-            <IconAction ui={ui} label={t('action.search')} icon={<IconSearch />} onClick={() => { setQuery(''); setSearchAt(at) }} />
+            <IconAction ui={ui} label={t('action.search')} icon={<IconSearch />} onClick={() => { setQuery(''); setSearchClosing(false); setSearchAt(at) }} />
             {actions}
           </>
         ),
