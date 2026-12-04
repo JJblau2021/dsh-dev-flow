@@ -1567,14 +1567,24 @@
 /* 子面板标题上的排障读数：存档高度 / 当前分配高度。 */
 
 
-/* 就地搜索行：整条标题行换成输入框本体（描边圆角），放大镜与关闭键都在框内 */
+/* 搜索态下标题行不再留外边距/内边距：由输入框自己决定边界 */
+.panelHead.panelSearch {
+  margin: 0;
+  padding: 0;
+  cursor: default;
+}
+
+/* 就地搜索行：整条标题行换成输入框本体（描边圆角），放大镜与关闭键都在框内。
+   内边距刻意取 8 + 外边距 8，让放大镜与列表行图标同在 16px、关闭键右缘与列表行文字同在 16px。 */
 .searchRow {
   display: flex;
   align-items: center;
   gap: 6px;
-  width: 100%;
+  width: auto;
+  flex: 1 1 auto;
+  margin: 0 8px;
   height: 26px;
-  padding: 0 8px;
+  padding: 0 6px 0 8px;
   border: 0.5px solid var(--dsw-alias-border-l2);
   border-radius: 8px;
   background: var(--dsw-alias-bg-base);
