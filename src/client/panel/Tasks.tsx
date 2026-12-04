@@ -177,69 +177,44 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
       .some((text) => String(text).toLowerCase().includes(needle))
   }
   const closeSearch = () => { setSearching(false); setQuery('') }
-  const searchAction = () => (searching
+  // 就地搜索：照 DSH 工作区的做法，整条标题行换成搜索行（放大镜 + 输入框 + 关闭），
+  // 不再保留标题、计数和批量按钮；Esc 或关闭键回到普通标题行。
+  const searchRow = () => (searching
     ? (
-      <span className={css.searchBox}>
+      <div className={css.searchRow}>
+        <span className={css.searchIcon}>{IconSearch({ size: 16 })}</span>
         <input
           autoFocus
-          className={css.searchInput}
+          className={css.searchField}
           value={query}
           placeholder={t('search.placeholder')}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => { if (event.key === 'Escape') closeSearch() }}
         />
-        <IconAction ui={ui} label={t('action.clear')} icon={<IconClose />} onClick={closeSearch} />
-      </span>
+        <button type="button" className={css.searchClose} aria-label={t('action.clear')} onClick={closeSearch}>
+          {IconClose({ size: 16 })}
+        </button>
+      </div>
     )
-    : <IconAction ui={ui} label={t('action.search')} icon={<IconSearch />} onClick={() => setSearching(true)} />)
-
-  /** 选择模式的工具条：空闲时给「发起验收 / 批量删除」，选择中给「取消 / 全选 / 执行」。 */
-  // 批量操作放在子面板标题右侧的「功能区」里；收起分区时整块功能区不展示。
-  const barActions = (at: 'dev' | 'accept' | 'schedule', pickable: string[]) => {
-    const deleting = mode === 'delete' && scope === at
-    const accepting = mode === 'accept' && scope === at
-    const barCount = deleting || accepting ? chosen.length : 0
-    const active = deleting || accepting
-    const hint = active ? `${t('note.selected')} ${barCount}` : ''
-    return (
-      <>
-        {hint === '' ? null : <span className={css.tailText}>{hint}</span>}
-        {active
-          ? (
-            <>
-              <IconAction ui={ui} label={t('action.cancel')} icon={<IconCancel />} onClick={() => { setMode(null); setChosen([]) }} />
-              <IconAction ui={ui} label={t('action.selectAll')} icon={<IconSelectAll />} onClick={() => setChosen(pickable)} />
-              <IconAction
-                ui={ui}
-                label={busy
-                  ? (deleting ? t('action.deleting') : t('action.working'))
-                  : `${deleting ? t('action.batchDelete') : t('action.accept')} ${barCount}`}
-                icon={deleting ? <IconTrash /> : <IconBadgeCheck />}
-                disabled={busy || barCount === 0}
-                tone={deleting ? 'danger' : 'primary'}
-                onClick={confirmBatch}
-              />
-            </>
-          )
-          : (
-            <>
-              {at === 'dev'
-                ? <IconAction ui={ui} label={t('action.accept')} icon={<IconBadgeCheck />} onClick={() => startMode('accept', 'dev')} />
-                : null}
-              {/* 进入批量删除模式只是「选择」，不直接删；红色留给真正执行删除的那颗 */}
-              <IconAction ui={ui} label={t('action.batchDelete')} icon={<IconTrash />} onClick={() => startMode('delete', at)} />
-            </>
-          )}
-      </>
-    )
-  }
+    : undefined)
+  // 普通态：标题右侧功能区先是搜索键、再是批量操作；搜索态整行换成搜索行。
+  const chrome = (actions: React.ReactNode) => (searching
+    ? { header: searchRow() }
+    : {
+        actions: (
+          <>
+            <IconAction ui={ui} label={t('action.search')} icon={<IconSearch />} onClick={() => setSearching(true)} />
+            {actions}
+          </>
+        ),
+      })
 
   const panes: PaneDef[] = [
     {
       key: 'schedule',
       title: t('section.scheduleTasks'),
       count: schedules.length,
-      actions: (
+      ...chrome(
         <>
           <span className={css.headStatus}>
             <Status
@@ -272,7 +247,7 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
       key: 'dev',
       title: t('section.devTasks'),
       count: dev.length,
-      actions: <>{searchAction()}{barActions('dev', dev.filter((task) => task.deletable === true).map((task) => task.id))}</>,
+      ...chrome(barActions('dev', dev.filter((task) => task.deletable === true).map((task) => task.id))),
       content: (
         <>
           {dev.length === 0
@@ -307,7 +282,7 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
       key: 'accept',
       title: t('section.acceptTasks'),
       count: accept.length,
-      actions: <>{searchAction()}{barActions('accept', accept.filter((batch) => batch.status !== 'accepting').map((batch) => batch.id))}</>,
+      ...chrome(barActions('accept', accept.filter((batch) => batch.status !== 'accepting').map((batch) => batch.id))),
       content: (
         <>
           {accept.length === 0

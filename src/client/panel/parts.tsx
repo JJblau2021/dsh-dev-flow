@@ -264,6 +264,8 @@ export interface PaneDef {
   /** 首次布局时折叠。 */
   collapsed?: boolean
   actions?: React.ReactNode
+  /** 用一整行替换标题行（例如就地搜索）：传入后不再渲染标题/计数/功能区，也不可拖动折叠。 */
+  header?: React.ReactNode
 }
 
 const HEAD = 30   // 标题行高度：放得下 26px 图标键（26 + 上下各 2px）
@@ -896,17 +898,21 @@ export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
                 onDoubleClick={() => toggle(index)}
               />
             )}
-            <button
-              type="button"
-              className={css.panelHead}
-              aria-expanded={!isCollapsed}
-              onPointerDown={(event) => beginMove(index, event)}
-            >
-              <span className={css.panelChev}>{Chevron()}</span>
-              <span className={css.panelTitle}>{pane.title}</span>
-              {pane.count === undefined ? null : <span className={css.panelCount}>{pane.count}</span>}
-              <span className={css.panelTail} data-pane-actions>{pane.actions}</span>
-            </button>
+            {pane.header === undefined
+              ? (
+                <button
+                  type="button"
+                  className={css.panelHead}
+                  aria-expanded={!isCollapsed}
+                  onPointerDown={(event) => beginMove(index, event)}
+                >
+                  <span className={css.panelChev}>{Chevron()}</span>
+                  <span className={css.panelTitle}>{pane.title}</span>
+                  {pane.count === undefined ? null : <span className={css.panelCount}>{pane.count}</span>}
+                  <span className={css.panelTail} data-pane-actions>{pane.actions}</span>
+                </button>
+              )
+              : <div className={`${css.panelHead} ${css.panelSearch}`}>{pane.header}</div>}
             <div
               className={css.panelBody}
               ref={(node) => { bodies.current[index] = node }}

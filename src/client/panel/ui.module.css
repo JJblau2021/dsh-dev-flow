@@ -1566,32 +1566,56 @@
 
 /* 子面板标题上的排障读数：存档高度 / 当前分配高度。 */
 
-/* 分区标题上的搜索：与图标键同高，点开后就地展开输入框 */
-.searchBox {
+
+/* 就地搜索行：整条标题行换成「放大镜 + 输入框 + 关闭」，与工作区一致 */
+.searchRow {
   display: flex;
   align-items: center;
-  gap: 2px;
-  margin-left: 4px;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 0 4px 0 2px;
 }
 
-.searchInput {
-  width: 132px;
-  height: 22px;
-  padding: 0 6px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 6px;
-  background: var(--dsw-alias-bg-base);
-  color: var(--dsw-alias-label-primary);
-  font: inherit;
-  font-size: 12px;
-  line-height: 20px;
-  outline: none;
-}
-
-.searchInput::placeholder {
+.searchIcon {
+  display: inline-flex;
+  align-items: center;
   color: var(--dsw-alias-label-tertiary);
 }
 
-.searchInput:focus {
-  border-color: var(--dsw-alias-border-l3);
+.searchField {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.searchField::placeholder {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.searchClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .searchClose:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+    color: var(--dsw-alias-label-secondary);
+  }
 }

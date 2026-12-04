@@ -120,7 +120,6 @@ export const zh: Record<string, string> = {
   'fact.binaryFile': '二进制文件，无法预览',
   'fact.changeFiles': '改动文件',
   'action.expand': '展开',
-  'action.collapse': '收起',
   'section.devTasks': '开发任务',
   'section.acceptTasks': '验收任务',
   'section.emptyDev': '没有开发任务',
