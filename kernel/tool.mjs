@@ -22,7 +22,7 @@ import {
 import { loadPluginSettings } from './plugin-settings.mjs'
 import { diffTask } from './diff.mjs';
 import { FlowError } from './settings.mjs'
-import { loadState } from './state.mjs'
+import { loadState, withStateLock } from './state.mjs'
 import { snapshot } from './view.mjs'
 
 export const DEV_FLOW_TOOL = 'dev_flow'
@@ -184,8 +184,8 @@ function statusLine(row) {
  * @param {(workspace: string) => object} options.settingsFor 读插件设置
  */
 export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFor }) {
-  const run = async (exec, args) => {
-    const workspace = await resolveWorkspace(exec)
+  const run = async (exec, args, resolved) => {
+    const workspace = resolved ?? await resolveWorkspace(exec)
     const settings = settingsFor(workspace)
     const sessionId = resolveSession(exec)
     const action = String(args.action ?? '')
@@ -367,7 +367,10 @@ export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFo
     },
     timeoutMs: 120_000,
     async execute(args, exec) {
-      return run(exec, args)
+      // 与 CLI 共用同一把锁：读 state、改、写回必须在临界区内完成，
+      // 否则两边各持快照后写回会互相覆盖（曾导致刚建的任务记录被抹掉）。
+      const workspace = await resolveWorkspace(exec)
+      return withStateLock(workspace, () => run(exec, args, workspace))
     },
   }
 }

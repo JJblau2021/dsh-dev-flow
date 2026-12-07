@@ -25,7 +25,7 @@ import {
 } from './kernel/flow.mjs';
 import { snapshot } from './kernel/view.mjs';
 import { loadPluginSettings } from './kernel/plugin-settings.mjs';
-import { loadState } from './kernel/state.mjs';
+import { loadState, withStateLock } from './kernel/state.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -116,7 +116,10 @@ try {
   }
   const run = commands[command];
   if (run === undefined) throw new Error(`未知命令 ${command ?? ''}`);
-  process.stdout.write(`${JSON.stringify(run(), null, 2)}\n`);
+  // 与 dev_flow 工具共用同一把状态锁：CLI 与 DSH 主进程各持一份快照，
+  // 不加锁时后写的一方会覆盖先写的一方（曾把刚建的任务记录抹掉）。
+  const result = READ_ONLY.has(command ?? '') ? run() : withStateLock(workspace, run);
+  process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
 } catch (error) {
   process.stderr.write(`${error.message}\n`);
   process.exitCode = 1;

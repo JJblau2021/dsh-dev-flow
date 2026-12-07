@@ -1,5 +1,7 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+
+import { FlowError } from './settings.mjs';
 
 const resident = new Set();
 const pending = [];
@@ -207,6 +209,51 @@ export function initializeWorkspace(workspace) {
 }
 
 /** @param {string} workspace @param {ReturnType<typeof emptyState>} state */
+/**
+ * 跨进程串行化「读 state → 改 → 写回」。
+ *
+ * CLI 与 DSH 主进程各持一份快照，若两边都在读完快照后再整份写回，
+ * 后写的一方会把先写的一方刚加的任务覆盖掉（真实事故：CLI 建任务、
+ * dev_flow 随后用旧快照写盘，任务记录消失、槽位目录变成孤儿）。
+ * 所有写操作都必须在这把锁里完成：锁住、重新读、改、原子写。
+ */
+const held = new Set()
+
+function sleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+}
+
+export function withStateLock(workspace, fn) {
+  const file = statePath(workspace)
+  const lock = `${file}.lock`
+  if (held.has(lock)) return fn()
+  mkdirSync(path.dirname(lock), { recursive: true })
+  const deadline = Date.now() + 4000
+  for (;;) {
+    try {
+      const fd = openSync(lock, 'wx')
+      try { writeFileSync(fd, String(process.pid)) } finally { closeSync(fd) }
+      break
+    } catch (error) {
+      if (error?.code !== 'EEXIST') throw error
+      // 持有者崩溃会留下死锁文件：超过 5 秒就当它过期，清理后重试。
+      try {
+        const age = Date.now() - statSync(lock).mtimeMs
+        if (age > 5000) { unlinkSync(lock); continue }
+      } catch { /* 已被别的进程拿走，继续等 */ }
+      if (Date.now() > deadline) throw new FlowError('另一个进程正在写工作流状态，请稍后重试', 'busy')
+      sleepSync(20)
+    }
+  }
+  held.add(lock)
+  try {
+    return fn()
+  } finally {
+    held.delete(lock)
+    try { unlinkSync(lock) } catch { /* 已经不在就算了 */ }
+  }
+}
+
 export function saveState(workspace, state) {
   const file = statePath(workspace);
   const body = `${JSON.stringify(state, null, 2)}\n`;
