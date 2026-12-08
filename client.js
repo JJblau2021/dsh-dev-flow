@@ -4266,6 +4266,13 @@ function CardBody({ text, action, phase = "", titleHint = "", openDiff, openTask
     const at = item.indexOf(" ");
     return at < 0 ? { label: "", value: item } : { label: item.slice(0, at), value: item.slice(at + 1) };
   });
+  const byTitle = /* @__PURE__ */ new Map();
+  for (const item of childIds) {
+    const title2 = typeof item?.title === "string" ? item.title : "";
+    if (title2 !== "" && !byTitle.has(title2)) byTitle.set(title2, item);
+  }
+  const childQueue = [...childIds];
+  const childUsed = /* @__PURE__ */ new Set();
   const children = lines.slice(2).map((line) => {
     const body = line.replace(/^›\s*/u, "");
     const section = /^改动 (\d+) 个文件$/u.exec(body);
@@ -4310,8 +4317,16 @@ function CardBody({ text, action, phase = "", titleHint = "", openDiff, openTask
         }
       );
     }
-    const childIndex = children.slice(0, index).filter((item) => item.kind === "child").length;
-    const linked = childIds[childIndex];
+    const matched = byTitle.get(child.title);
+    if (matched?.id !== void 0) childUsed.add(matched.id);
+    let linked = matched;
+    while (linked === void 0) {
+      const next = childQueue.shift();
+      if (next === void 0) break;
+      if (next.id !== void 0 && childUsed.has(next.id)) continue;
+      linked = next;
+    }
+    if (linked?.id !== void 0) childUsed.add(linked.id);
     return /* @__PURE__ */ React3.createElement(
       CardChildRow,
       {

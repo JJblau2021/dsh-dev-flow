@@ -399,6 +399,16 @@ export function CardBody({ text, action, phase = '', titleHint = '', openDiff, o
       return at < 0 ? { label: '', value: item } : { label: item.slice(0, at), value: item.slice(at + 1) }
     })
 
+  // 子任务行的 id 按标题匹配标记里的 children：只按出现顺序对位时，
+  // 正文里多出一行（例如「还有 N 个文件」）就会整体错位，串到上一条任务上。
+  const byTitle = new Map<string, { id?: string }>()
+  for (const item of childIds) {
+    const title = typeof item?.title === 'string' ? item.title : ''
+    if (title !== '' && !byTitle.has(title)) byTitle.set(title, item)
+  }
+  const childQueue = [...childIds]
+  const childUsed = new Set<string>()
+
   const children = lines.slice(2).map((line) => {
     const body = line.replace(/^›\s*/u, '')
     const section = /^改动 (\d+) 个文件$/u.exec(body)
@@ -469,8 +479,16 @@ export function CardBody({ text, action, phase = '', titleHint = '', openDiff, o
                   />
                 )
               }
-              const childIndex = children.slice(0, index).filter((item) => item.kind === 'child').length
-              const linked = childIds[childIndex]
+              const matched = byTitle.get(child.title)
+              if (matched?.id !== undefined) childUsed.add(matched.id)
+              let linked = matched
+              while (linked === undefined) {
+                const next = childQueue.shift()
+                if (next === undefined) break
+                if (next.id !== undefined && childUsed.has(next.id)) continue
+                linked = next
+              }
+              if (linked?.id !== undefined) childUsed.add(linked.id)
               return (
                 <CardChildRow
                   key={`${child.title}-${index}`}
