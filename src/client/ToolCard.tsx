@@ -3,7 +3,7 @@
  * 数据来自工具结果文本（第一行标题·状态，第二行 kv，其余为子项），字段缺失时跳过该行。
  */
 import * as React from 'react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { branchText, DiffPreview, slotText, usageText } from './panel/cards'
 import { recordCard } from './tool-store'
 import { TaskCard } from './panel/cards'
@@ -137,10 +137,14 @@ function ToolCardBody(props: AnyProps) {
   const action = orderAction(props)
   if (action === '') return null
   const args = readArgs(props)
-  if (phase === 'result' && resultText.includes('<!--dev-flow ')) {
+  const marked = phase === 'result' && resultText.includes('<!--dev-flow ')
+  useEffect(() => {
+    if (!marked) return
     // 只登记带标记的任务卡；全局快照（没有标记）既不该出现在末尾，也不该顶掉上一张。
     recordCard(sessionOf(props), resultText)
-  }
+    // 会话里刚出的卡意味着数据刚变：让已经打开的面板顺手刷新，点进去就有详情。
+    window.dispatchEvent(new CustomEvent('dev-flow:refresh'))
+  }, [marked, resultText])
   const extra = props as {
     openTask?: (taskId: string) => void
     openDiff?: (taskId: string, title: string, index: number) => void

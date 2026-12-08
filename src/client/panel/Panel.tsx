@@ -90,12 +90,18 @@ export function Panel({ sessionId, call, t, ui, openDiff }: {
   // 会话卡片里点任务：面板可能刚被打开，先取 pending，再监听后续的聚焦请求。
   useEffect(() => {
     const focusTask = (id: string) => {
-      setFocus({ id, tick: Date.now() })
       setPage('tasks')
+      setFocus({ id, tick: Date.now() })
+      // 会话里刚建/刚改完的任务可能还没进本地快照：先拉一次再聚焦。
+      void load()
     }
     const pending = takeFocus()
     if (pending !== '') focusTask(pending)
-    return onFocus(focusTask)
+    const off = onFocus(focusTask)
+    // 会话里出了任务卡：面板若开着就顺手刷新一次，点进去就能看到最新数据。
+    const onRefresh = () => { void load() }
+    window.addEventListener('dev-flow:refresh', onRefresh)
+    return () => { off(); window.removeEventListener('dev-flow:refresh', onRefresh) }
   }, [])
 
   useEffect(() => {

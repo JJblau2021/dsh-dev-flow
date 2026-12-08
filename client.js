@@ -3101,7 +3101,7 @@ function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }) {
     if (!focus) return;
     const task = (data.tasks ?? []).find((item) => item.id === focus.id);
     if (task) pickTask(task);
-  }, [focus?.tick]);
+  }, [focus?.tick, data]);
   const judgeMany = async (batch, targets, result = "accepted") => {
     if (busy || targets.length === 0) return;
     setBusy(true);
@@ -3868,12 +3868,21 @@ function Panel({ sessionId, call, t, ui, openDiff }) {
   const reload = () => load();
   (0, import_react4.useEffect)(() => {
     const focusTask = (id) => {
-      setFocus({ id, tick: Date.now() });
       setPage("tasks");
+      setFocus({ id, tick: Date.now() });
+      void load();
     };
     const pending2 = takeFocus();
     if (pending2 !== "") focusTask(pending2);
-    return onFocus(focusTask);
+    const off = onFocus(focusTask);
+    const onRefresh = () => {
+      void load();
+    };
+    window.addEventListener("dev-flow:refresh", onRefresh);
+    return () => {
+      off();
+      window.removeEventListener("dev-flow:refresh", onRefresh);
+    };
   }, []);
   (0, import_react4.useEffect)(() => {
     const hit = lastSnapshot.get(sessionId ?? "");
@@ -4077,9 +4086,12 @@ function ToolCardBody(props) {
   const action = orderAction(props);
   if (action === "") return null;
   const args = readArgs(props);
-  if (phase === "result" && resultText.includes("<!--dev-flow ")) {
+  const marked = phase === "result" && resultText.includes("<!--dev-flow ");
+  (0, import_react5.useEffect)(() => {
+    if (!marked) return;
     recordCard(sessionOf(props), resultText);
-  }
+    window.dispatchEvent(new CustomEvent("dev-flow:refresh"));
+  }, [marked, resultText]);
   const extra = props;
   return /* @__PURE__ */ React3.createElement(
     CardBody,

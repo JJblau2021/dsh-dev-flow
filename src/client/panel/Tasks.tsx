@@ -71,12 +71,14 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
     return () => { alive = false }
   }, [pickedTask?.id, pickedTask?.kind, sessionId, call])
 
+  // 聚焦请求可能先到、数据后到（面板刚打开时快照还没回来）：
+  // 所以数据一变就再试一次，直到在快照里找到这条任务。
   useEffect(() => {
     if (!focus) return
     const task = (data.tasks ?? []).find((item) => item.id === focus.id)
     if (task) pickTask(task)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focus?.tick])
+  }, [focus?.tick, data])
 
   /** 一次性把一批开发任务统一标记（详情里的「全部通过 / 全部不通过」）。 */
   const judgeMany = async (batch: TaskRow, targets: TaskRow[], result: 'accepted' | 'rejected' = 'accepted') => {
