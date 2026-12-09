@@ -396,7 +396,11 @@ function Pairs({ items }) {
 }
 var HEAD = 30;
 var MIN_BODY = 88;
-function SplitGroup({ panes, footer, expandKey, expandSignal }) {
+function SplitGroup(props) {
+  const key = props.panes.map((pane) => pane.key).join("|");
+  return /* @__PURE__ */ React2.createElement(SplitGroupInner, { key, ...props });
+}
+function SplitGroupInner({ panes, footer, expandKey, expandSignal }) {
   const keys = panes.map((pane) => pane.key).join("|");
   const groupKey = `group:${keys}`;
   const booted = (0, import_react.useRef)(null);

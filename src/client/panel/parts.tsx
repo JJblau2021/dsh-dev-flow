@@ -271,7 +271,19 @@ export interface PaneDef {
 const HEAD = 30   // 标题行高度：放得下 26px 图标键（26 + 上下各 2px）
 const MIN_BODY = 88
 
-export function SplitGroup({ panes, footer, expandKey, expandSignal }: {
+export function SplitGroup(props: {
+  panes: PaneDef[]
+  footer?: React.ReactNode
+  expandKey?: string
+  expandSignal?: number
+}) {
+  // 分区集合一变（新建基线组、新增仓库块）就整体重挂：内部的高度/顺序都按
+  // 旧的分区数量初始化，只加一块时新块拿不到槽位，看起来像「数量没变」。
+  const key = props.panes.map((pane) => pane.key).join('|')
+  return <SplitGroupInner key={key} {...props} />
+}
+
+function SplitGroupInner({ panes, footer, expandKey, expandSignal }: {
   panes: PaneDef[]
   footer?: React.ReactNode
   /** 需要强制展开的分区 key；配 expandSignal 递增触发。 */
