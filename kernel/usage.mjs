@@ -1,4 +1,4 @@
-import { loadState, saveState } from './state.mjs';
+import { loadState, saveState, withStateLock } from './state.mjs';
 
 function count(value) {
   return Number.isSafeInteger(value) && value >= 0 ? value : null;
@@ -34,6 +34,11 @@ function sumUsage(steps) {
  * @param {{ taskId?: string, batchId?: string, scheduleId?: string, stepKey: string, usage: object }} record
  */
 export function recordUsage(workspace, record) {
+  // usage 事件很频繁，必须和建任务/完成任务共用同一把锁，否则会用旧快照把它们覆盖掉。
+  return withStateLock(workspace, () => recordUsageLocked(workspace, record))
+}
+
+function recordUsageLocked(workspace, record) {
   const sample = normalizeUsage(record.usage);
   if (sample === null || !record.stepKey) return null;
   const state = loadState(workspace);
@@ -52,6 +57,10 @@ export function recordUsage(workspace, record) {
 
 /** Remember the acceptance subagent so its later usage lands on the batch. */
 export function bindChildSession(workspace, batchId, sessionId) {
+  return withStateLock(workspace, () => bindChildSessionLocked(workspace, batchId, sessionId))
+}
+
+function bindChildSessionLocked(workspace, batchId, sessionId) {
   const state = loadState(workspace);
   const batch = state.batches[batchId];
   if (batch === undefined || !sessionId) return null;
@@ -74,12 +83,23 @@ export function findUsageTarget(state, session) {
     }
   }
   if (cwd !== '') {
+    const within = (base) => typeof base === 'string' && base !== ''
+      && (cwd === base || cwd.startsWith(`${base}/`));
+    // 先精确匹配；子代理如果把工作目录设在槽位的子目录里，再按前缀匹配。
     for (const task of Object.values(state.tasks)) {
       const hit = Object.values(task.slots ?? {}).some((slot) => slot.path === cwd);
       if (hit) return { taskId: task.id };
     }
     for (const batch of Object.values(state.batches)) {
       const hit = Object.values(batch.repos ?? {}).some((slot) => slot.path === cwd);
+      if (hit) return { batchId: batch.id };
+    }
+    for (const task of Object.values(state.tasks)) {
+      const hit = Object.values(task.slots ?? {}).some((slot) => within(slot.path));
+      if (hit) return { taskId: task.id };
+    }
+    for (const batch of Object.values(state.batches)) {
+      const hit = Object.values(batch.repos ?? {}).some((slot) => within(slot.path));
       if (hit) return { batchId: batch.id };
     }
   }

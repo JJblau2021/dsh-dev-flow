@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, realpathSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
 import { git, gitResult } from './git.mjs';
 import { assertId, branchName, FlowError, resolveSettings } from './settings.mjs';
-import { loadState, saveState } from './state.mjs';
+import { loadState, saveState, withStateLock } from './state.mjs';
 
 /** 依赖已「代码就绪」：待验收、验收通过（accepted）、待合入、已合入都算。
  *  这几个状态的代码都在任务分支上，新任务会把它们并进自己的开发槽位，
@@ -1098,6 +1098,11 @@ function noteAgent(state, kind, taskId, status) {
 /** 子代理实际在槽位里工作时补记，不依赖主会话有没有调用 dispatch。 */
 export function attachLiveAgent(workspace, taskId, sessionId) {
   if (!sessionId) return null;
+  return withStateLock(workspace, () => attachLiveAgentLocked(workspace, taskId, sessionId))
+}
+
+function attachLiveAgentLocked(workspace, taskId, sessionId) {
+  if (!sessionId) return null;
   const state = loadState(workspace);
   const task = state.tasks[taskId];
   if (task === undefined || (task.status !== 'developing' && task.status !== 'failed')) return null;
@@ -1115,6 +1120,11 @@ export function attachLiveAgent(workspace, taskId, sessionId) {
 
 /** 子代理会话结束后放开占用，任务仍停留在原状态。 */
 export function releaseLiveAgent(workspace, sessionId) {
+  if (!sessionId) return;
+  withStateLock(workspace, () => releaseLiveAgentLocked(workspace, sessionId))
+}
+
+function releaseLiveAgentLocked(workspace, sessionId) {
   if (!sessionId) return;
   const state = loadState(workspace);
   let changed = false;
@@ -1562,7 +1572,18 @@ function checkoutSlot(repo, slotPath, branch, start, reuse) {
     if (!result.ok) throw new FlowError(result.stderr, 'worktree');
     return;
   }
-  if (existsSync(slotPath)) throw new FlowError(`槽位目录已存在但未登记：${slotPath}`, 'worktree');
+  // 目录在、但登记表里没有（上一次被旧快照覆盖后留下的孤儿）：直接就地复用，
+  // 不再让「槽位目录已存在但未登记」把新建任务整个卡死。
+  if (existsSync(slotPath)) {
+    if (existsSync(path.join(slotPath, '.git'))) {
+      const reuseResult = gitResult(slotPath, ['checkout', '-f', '-B', branch, start]);
+      if (!reuseResult.ok) throw new FlowError(reuseResult.stderr, 'worktree');
+      return;
+    }
+    for (const entry of readdirSync(slotPath)) {
+      rmSync(path.join(slotPath, entry), { recursive: true, force: true });
+    }
+  }
   const added = gitResult(repo, ['worktree', 'add', '-b', branch, slotPath, start]);
   if (!added.ok) throw new FlowError(added.stderr, 'worktree');
 }
