@@ -692,3 +692,25 @@ test('a task in an accepting batch cannot be deleted until the batch closes', ()
   assert.equal(hasBranch(path.join(root, 'kit'), 'df-task/login'), false);
   rmSync(root, { recursive: true, force: true });
 });
+
+test('present 用批次卡替掉已进批次的开发任务', async () => {
+  const { createDevFlowTool } = await import('../kernel/tool.mjs');
+  const root = workspace();
+  const settings = resolveSettings({});
+  createDevTask(root, { id: 'in-batch', title: '在批次里的任务', repos: ['kit'], sessionId: 'sess', settings });
+  completeDevTask(root, 'in-batch', { settings });
+  startAcceptance(root, { id: 'batch-in', taskIds: ['in-batch'], settings });
+
+  const tool = createDevFlowTool({
+    resolveWorkspace: async () => root,
+    resolveSession: () => 'sess',
+    settingsFor: () => ({ ...settings, sessionEnforcement: false }),
+  });
+  const only = await tool.execute({ action: 'present', ids: ['in-batch'] }, {});
+  assert.match(only.text, /批次 batch-in/);
+  // 开发任务被批次卡替代：只应出现一张卡的标记。
+  assert.equal(only.text.match(/<!--dev-flow /g)?.length, 1);
+
+  const both = await tool.execute({ action: 'present', ids: ['batch-in', 'in-batch'] }, {});
+  assert.equal(both.text.match(/<!--dev-flow /g)?.length, 1);
+});

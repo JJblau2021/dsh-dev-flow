@@ -212,10 +212,22 @@ export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFo
       const blocks = []
       const missing = []
       const picked = []
+      const pushed = new Set()
+      const push = (row) => {
+        const key = `${row.kind}:${row.id}`
+        if (pushed.has(key)) return
+        pushed.add(key)
+        picked.push(row)
+      }
       for (const target of ids) {
         const row = rowOf(data, target)
         if (row === undefined) { missing.push(target); continue }
-        picked.push(row)
+        // 开发任务已经进了验收批次：卡片内容批次里都有，换成批次卡，避免重复展示。
+        if (row.kind !== 'accept' && row.batchId != null && row.batchId !== '') {
+          const batch = rowOf(data, row.batchId)
+          if (batch !== undefined) { push(batch); continue }
+        }
+        push(row)
       }
       // 验收批次已经把覆盖的开发任务列在卡片里了；同一轮再单独展示这些任务会重复，
       // 所以在出现批次时，把属于它的开发任务剔除。
@@ -296,7 +308,7 @@ export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFo
       const result = action === 'accept_pass' ? 'accepted' : 'rejected'
       finishAcceptance(workspace, id, result, settings)
       const row = rowOf(after(), id)
-      return { kind: 'batch', text: withDetail(`验收${result === 'accepted' ? '通过' : '不通过'}：${statusLine(row)}`, row, workspace, after()), meta: { kind: 'batch', row } }
+      return { kind: 'batch', text: `验收${result === 'accepted' ? '通过' : '不通过'}：${statusLine(row)}`, meta: { kind: 'batch', row } }
     }
 
     if (action === 'judge') {
@@ -319,7 +331,7 @@ export function createDevFlowTool({ resolveWorkspace, resolveSession, settingsFo
       if (call === undefined) throw new Error(`未知的任务状态：${next}`)
       call(workspace, id)
       const row = rowOf(after(), id)
-      return { kind: 'task', text: withDetail(`已更新任务：${statusLine(row)}`, row, workspace, after()), meta: { kind: 'task', row } }
+      return { kind: 'task', text: `已更新任务：${statusLine(row)}`, meta: { kind: 'task', row } }
     }
 
     throw new Error(`未知动作：${action}，可用：${ACTIONS.join(' / ')}`)
