@@ -26,7 +26,7 @@ TBD - created by archiving change refactor-plugin-ui. Update Purpose after archi
 
 **气泡与点击**
 
-- 悬浮一会儿 MUST 在该行旁边弹出详情气泡（标题、分支、状态、槽位、基线、用量），内容与「详情」分区一致；指针移进气泡 MUST 不关闭，移出后关闭。
+- 悬浮一会儿 MUST 在该行旁边弹出详情气泡（标题、分支、状态、槽位、基线、用量、模型、耗时），内容与「详情」分区一致；指针移进气泡 MUST 不关闭，移出后关闭。
 - 点行 MUST 把这条的详情显示到「详情」子面板里；MUST NOT 就地展开、MUST NOT 弹窗。
 - 拖动分区或换序期间，行 MUST NOT 响应指针（不换操作、不弹气泡）。
 

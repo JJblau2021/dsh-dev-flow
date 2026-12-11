@@ -1038,6 +1038,12 @@ export function planDispatch(workspace, sessionId, request) {
     if (runningAgents(state) >= AGENT_LIMIT) throw new FlowError('子代理已达上限', 'capacity');
     task.agentStatus = 'running';
     task.sessionId = sessionId;
+    task.agentStartedAt = task.agentStartedAt ?? new Date().toISOString();
+    task.agentModel = {
+      provider: settings.devModel?.provider || null,
+      model: settings.devModel?.model ?? null,
+      reasoningEffort: settings.devModel?.reasoningEffort ?? null,
+    };
     task.updatedAt = new Date().toISOString();
     const agentId = noteAgent(state, 'dev', task.id, 'running');
     linkScheduleAgent(state, task.scheduleId, agentId);

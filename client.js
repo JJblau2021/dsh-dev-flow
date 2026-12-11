@@ -1733,6 +1733,11 @@ var zh = {
   "fact.notMerged": "\u672A\u5E76\u5165",
   "fact.warning": "\u8B66\u544A",
   "fact.usage": "\u7528\u91CF",
+  "fact.model": "\u6A21\u578B",
+  "fact.duration": "\u8017\u65F6",
+  "effort.low": "\u4F4E",
+  "effort.medium": "\u4E2D",
+  "effort.high": "\u9AD8",
   "fact.createdAt": "\u521B\u5EFA\u4E8E",
   "time.now": "\u521A\u521A",
   "time.minutes": "{count}\u5206\u949F",
@@ -1987,6 +1992,11 @@ var en = {
   "fact.notMerged": "Not merged",
   "fact.warning": "Warning",
   "fact.usage": "Usage",
+  "fact.model": "Model",
+  "fact.duration": "Time spent",
+  "effort.low": "Low",
+  "effort.medium": "Medium",
+  "effort.high": "High",
   "fact.createdAt": "Created",
   "time.now": "just now",
   "time.minutes": "{count} min",
@@ -2964,9 +2974,24 @@ function slotText(task) {
 function Row({ label, children }) {
   return /* @__PURE__ */ React.createElement("div", { className: ui_default.cardRow }, /* @__PURE__ */ React.createElement("span", { className: ui_default.cardLabel }, label), /* @__PURE__ */ React.createElement("span", { className: ui_default.cardValue }, children));
 }
+function modelText(task, t) {
+  const model = task.agentModel?.model ?? "";
+  const effort = task.agentModel?.reasoningEffort ?? "";
+  const label = effort === "" ? "" : t(`effort.${effort}`) || effort;
+  return [model, label].filter((part) => part !== "").join(" \xB7 ");
+}
+function durationText(ms, t) {
+  if (typeof ms !== "number" || !Number.isFinite(ms) || ms <= 0) return "";
+  const seconds = Math.round(ms / 1e3);
+  if (seconds < 60) return `${seconds} \u79D2`;
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return t("time.minutes", { count: minutes });
+  const hours = Math.floor(minutes / 60);
+  return `${t("time.hours", { count: hours })} ${t("time.minutes", { count: minutes % 60 })}`;
+}
 function TaskCard({ task, t }) {
   const base = Object.entries(task.bases ?? {}).map(([repo, branch]) => `${repo} ${branch}`).join("\u3000");
-  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: ui_default.cardTitle }, task.title), /* @__PURE__ */ React.createElement(Row, { label: t("fact.branch") }, branchText(task) || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.state") }, /* @__PURE__ */ React.createElement(Status, { tone: toneOf(task.status), label: statusText(t, task.status) })), /* @__PURE__ */ React.createElement(Row, { label: t("fact.slot") }, slotText(task) || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.base") }, base || task.base || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.usage") }, usageText(task.usage) || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.createdAt") }, timeText(task.createdAt, t) || "\u2014"));
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: ui_default.cardTitle }, task.title), /* @__PURE__ */ React.createElement(Row, { label: t("fact.branch") }, branchText(task) || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.state") }, /* @__PURE__ */ React.createElement(Status, { tone: toneOf(task.status), label: statusText(t, task.status) })), /* @__PURE__ */ React.createElement(Row, { label: t("fact.slot") }, slotText(task) || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.base") }, base || task.base || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.usage") }, usageText(task.usage) || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.model") }, modelText(task, t) || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.duration") }, durationText(task.durationMs, t) || "\u2014"), /* @__PURE__ */ React.createElement(Row, { label: t("fact.createdAt") }, timeText(task.createdAt, t) || "\u2014"));
 }
 function AcceptCard({ batch, contained, t }) {
   const passed = contained.filter((task) => task.status === "accepted" || task.acceptance === "accepted").length;

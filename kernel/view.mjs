@@ -132,6 +132,9 @@ export function snapshot(workspace, sessionId, settingsOverride) {
         slots: task.slots,
         warnings: task.warnings ?? [],
         usage: task.usage ?? null,
+        agentModel: task.agentModel ?? null,
+        agentStartedAt: task.agentStartedAt ?? null,
+        durationMs: taskDuration(task),
         acceptance: task.acceptance ?? null,
         createdAt: task.createdAt ?? null,
         pausedAt: task.pausedAt ?? null,
@@ -199,6 +202,16 @@ function baseCounts(bases) {
  * 指标用的开发任务统计。开发中沿用内核的 ACTIVE 集合，总数含所有开发任务。
  * @param {{ status: string }[]} tasks
  */
+/** 开发耗时：从派发那一刻算起，收口后用最后一次状态变化的时间收尾。 */
+function taskDuration(task) {
+  const start = Date.parse(task.agentStartedAt ?? task.createdAt ?? '');
+  if (!Number.isFinite(start)) return null;
+  const terminal = new Set(['merged', 'failed', 'stopped', 'abandoned', 'rejected']);
+  const last = [...(task.history ?? [])].reverse().find((entry) => terminal.has(entry.status));
+  const end = terminal.has(task.status) && last !== undefined ? Date.parse(last.at) : Date.now();
+  return Math.max(0, end - start);
+}
+
 function devCounts(tasks) {
   return {
     developing: tasks.filter((task) => ACTIVE.has(task.status)).length,

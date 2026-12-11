@@ -57,7 +57,26 @@ function Row({ label, children }: { label: string, children: React.ReactNode }) 
   )
 }
 
-/** 任务详情气泡：标题 / 分支 / 状态 / 开发槽位 / 基线槽位 / 用量 / 创建于。 */
+/** 任务详情气泡：标题 / 分支 / 状态 / 槽位 / 基线 / 用量 / 模型 / 耗时 / 创建于。 */
+/** 模型 + 推理等级，例如「deepseek-chat · 高」。 */
+export function modelText(task: TaskRow, t: Translate): string {
+  const model = task.agentModel?.model ?? ''
+  const effort = task.agentModel?.reasoningEffort ?? ''
+  const label = effort === '' ? '' : (t(`effort.${effort}` as Parameters<Translate>[0]) || effort)
+  return [model, label].filter((part) => part !== '').join(' · ')
+}
+
+/** 耗时：分钟以内按秒，超过一小时按「时 分」。 */
+export function durationText(ms: number | null | undefined, t: Translate): string {
+  if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) return ''
+  const seconds = Math.round(ms / 1000)
+  if (seconds < 60) return `${seconds} 秒`
+  const minutes = Math.round(seconds / 60)
+  if (minutes < 60) return t('time.minutes', { count: minutes })
+  const hours = Math.floor(minutes / 60)
+  return `${t('time.hours', { count: hours })} ${t('time.minutes', { count: minutes % 60 })}`
+}
+
 export function TaskCard({ task, t }: { task: TaskRow, t: Translate }) {
   const base = Object.entries(task.bases ?? {})
     .map(([repo, branch]) => `${repo} ${branch}`)
@@ -72,6 +91,8 @@ export function TaskCard({ task, t }: { task: TaskRow, t: Translate }) {
       <Row label={t('fact.slot')}>{slotText(task) || '—'}</Row>
       <Row label={t('fact.base')}>{base || task.base || '—'}</Row>
       <Row label={t('fact.usage')}>{usageText(task.usage) || '—'}</Row>
+      <Row label={t('fact.model')}>{modelText(task, t) || '—'}</Row>
+      <Row label={t('fact.duration')}>{durationText(task.durationMs, t) || '—'}</Row>
       <Row label={t('fact.createdAt')}>{timeText(task.createdAt, t) || '—'}</Row>
     </>
   )

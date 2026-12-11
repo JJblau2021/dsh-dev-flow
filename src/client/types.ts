@@ -108,6 +108,9 @@ export interface TaskRow {
   slots?: Record<string, { number?: string, path?: string, branch?: string | null, target?: string | null, port?: number }>
   warnings?: string[]
   usage?: TokenUsage | null
+  agentModel?: { provider?: string | null, model?: string | null, reasoningEffort?: string | null } | null
+  agentStartedAt?: string | null
+  durationMs?: number | null
   acceptance?: 'accepted' | null
   pausedAt?: string | null
   stoppedAt?: string | null
