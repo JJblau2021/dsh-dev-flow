@@ -1,3 +1,6 @@
+/** 同时运行的子代理上限：固定值，不再作为可配置项。 */
+export const AGENT_LIMIT = 3;
+
 /** Defaults used until the plugin detail page saves its own config. */
 export const DEFAULT_SETTINGS = Object.freeze({
   devModel: null,
@@ -7,7 +10,6 @@ export const DEFAULT_SETTINGS = Object.freeze({
   baseDir: 'base',
   taskBranch: 'df-task/xxx',
   acceptBranch: 'df-check/xxx',
-  agentLimit: 3,
   portBase: 4100,
 });
 
@@ -34,9 +36,6 @@ export function resolveSettings(override = {}) {
   assertBranchFormat(settings.acceptBranch, '验收分支格式');
   if (branchName(settings.taskBranch, 'same') === branchName(settings.acceptBranch, 'same')) {
     throw new FlowError('任务分支和验收分支不能配成同一个名字');
-  }
-  if (!Number.isInteger(settings.agentLimit) || settings.agentLimit < 1) {
-    throw new FlowError('子代理上限必须是正整数');
   }
   if (!Number.isInteger(settings.portBase) || settings.portBase < 1 || settings.portBase > 65535) {
     throw new FlowError('端口起点无效');

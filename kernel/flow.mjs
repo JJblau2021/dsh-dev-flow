@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, realpathSync, rmSync } from 'node:f
 import path from 'node:path';
 
 import { git, gitResult } from './git.mjs';
-import { assertId, branchName, FlowError, resolveSettings } from './settings.mjs';
+import { AGENT_LIMIT, assertId, branchName, FlowError, resolveSettings } from './settings.mjs';
 import { loadState, saveState, withStateLock } from './state.mjs';
 
 /** 依赖已「代码就绪」：待验收、验收通过（accepted）、待合入、已合入都算。
@@ -132,7 +132,7 @@ export function createDevTask(workspace, request) {
     }
   }
   const dirtyWarning = baseLocationDirty(state, repo, target) ? `${repo.name} 基线 ${target} 工作区不干净` : null;
-  if (blocked.length > 0 || runningAgents(state) >= settings.agentLimit) {
+  if (blocked.length > 0 || runningAgents(state) >= AGENT_LIMIT) {
     const task = baseTask(request, repos, dependsOn, 'waiting', now, target, group.number);
     task.wait = blocked.length > 0 ? { kind: 'dependency', tasks: blocked } : { kind: 'capacity' };
     task.warnings = dirtyWarning === null ? [] : [dirtyWarning];
@@ -210,7 +210,7 @@ export function wakeDevTask(workspace, id, settingsOverride) {
   const task = state.tasks[id];
   if (task === undefined || task.status !== 'waiting') return null;
   if (!dependenciesReady(state, task)) return null;
-  if (runningAgents(state) >= settings.agentLimit) return null;
+  if (runningAgents(state) >= AGENT_LIMIT) return null;
   const group = state.baseGroups?.[task.baseGroup];
   if (group === undefined) throw new FlowError(`任务 ${id} 的基线组已不存在`, 'missing-base-group');
   const repos = resolveRepos(workspace, (task.repos ?? []).map((repo) => repo.name));
@@ -498,7 +498,7 @@ export function startAcceptance(workspace, request) {
   const state = loadState(workspace);
   assertId(request.id);
   if (state.batches[request.id] !== undefined) throw new FlowError(`验收批次 ${request.id} 已存在`, 'exists');
-  if (runningAgents(state) >= settings.agentLimit) throw new FlowError('子代理已达上限', 'capacity');
+  if (runningAgents(state) >= AGENT_LIMIT) throw new FlowError('子代理已达上限', 'capacity');
   const tasks = request.taskIds.map((id) => requireTask(state, id));
   for (const task of tasks) {
     if (task.status !== 'pending-acceptance') throw new FlowError(`任务 ${task.id} 不是待验收`, 'status');
@@ -1035,7 +1035,7 @@ export function planDispatch(workspace, sessionId, request) {
     }
     if (task.status !== 'developing') throw new FlowError(`任务 ${task.id} 还不能派发给子代理`, 'status');
     if (task.agentStatus === 'running') throw new FlowError(`任务 ${task.id} 已有子代理`, 'busy');
-    if (runningAgents(state) >= settings.agentLimit) throw new FlowError('子代理已达上限', 'capacity');
+    if (runningAgents(state) >= AGENT_LIMIT) throw new FlowError('子代理已达上限', 'capacity');
     task.agentStatus = 'running';
     task.sessionId = sessionId;
     task.updatedAt = new Date().toISOString();
@@ -1058,7 +1058,7 @@ export function planDispatch(workspace, sessionId, request) {
   const batch = state.batches[request.id];
   if (batch === undefined || batch.status !== 'accepting') throw new FlowError(`验收批次 ${request.id} 不在进行中`, 'status');
   if (batch.agentStatus === 'running') throw new FlowError(`验收批次 ${request.id} 已有子代理`, 'busy');
-  if (runningAgents(state) >= settings.agentLimit) throw new FlowError('子代理已达上限', 'capacity');
+  if (runningAgents(state) >= AGENT_LIMIT) throw new FlowError('子代理已达上限', 'capacity');
   batch.agentStatus = 'running';
   const agentId = noteAgent(state, 'accept', batch.id, 'running');
   saveState(workspace, state);

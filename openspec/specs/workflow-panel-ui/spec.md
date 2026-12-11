@@ -10,16 +10,16 @@ TBD - created by archiving change refactor-plugin-ui. Update Purpose after archi
 #### Scenario: 从引导卡片打开面板
 
 - **WHEN** 用户从右侧栏「工作流」引导卡片进入
-- **THEN** 面板以 `dev-flow` 停靠，顶部 38px 是五页导航与刷新键，导航之下直接是页面内容，没有额外的标题或面包屑
+- **THEN** 面板以 `dev-flow` 停靠，顶部 38px 是页面导航与刷新键，导航之下直接是页面内容，没有额外的标题或面包屑
 
 #### Scenario: 会话不在工作区根
 
 - **WHEN** 会话的工作目录不是工作区根
 - **THEN** 面板只提示打开根目录，不渲染任何列表
 
-### Requirement: 五页导航与手动刷新
+### Requirement: 页面导航与手动刷新
 
-面板顶部有两层：最上一行 28px 是 shell 的 pane 标签，MUST 使用 dockkit 的 quiet 形态（13px `label-primary`、无底色、无关闭键、左侧标签图标），插件 MUST NOT 在这行再叠第二个控件行。第二层是 38px 页面导航行：一排 13px 文本标签，依序为概览、任务、槽位、基线、代理，选中项 `label-primary` + 500，其余 `label-tertiary`，标签 26px 高、R8、hover 用 `interactive-bg-hover`；MUST NOT 用 `SegmentedTabs` 之类的分段控件容器，MUST NOT 用卡片、胶囊或下划线指示器。导航行右端 MUST 依次放「最近刷新时间 + 28px 刷新图标键（配 `Tooltip`）」：时间是 12px `label-tertiary`，紧贴刷新键左侧 8px，五页都 MUST 有；MUST NOT 把刷新时间画进页面内容里（例如指标区底部）。导航行下沿 MUST NOT 画线：第一条带的带色边缘本身就是分隔。刷新后重新读取同一份 `.dev-flow/` 快照，面板 MUST NOT 轮询。
+面板顶部有两层：最上一行 28px 是 shell 的 pane 标签，MUST 使用 dockkit 的 quiet 形态（13px `label-primary`、无底色、无关闭键、左侧标签图标），插件 MUST NOT 在这行再叠第二个控件行。第二层是 38px 页面导航行：一排 13px 文本标签，依序为概览、任务、槽位、基线，选中项 `label-primary` + 500，其余 `label-tertiary`，标签 26px 高、R8、hover 用 `interactive-bg-hover`；MUST NOT 用 `SegmentedTabs` 之类的分段控件容器，MUST NOT 用卡片、胶囊或下划线指示器。导航行右端 MUST 依次放「最近刷新时间 + 28px 刷新图标键（配 `Tooltip`）」：时间是 12px `label-tertiary`，紧贴刷新键左侧 8px，每页都 MUST 有；MUST NOT 把刷新时间画进页面内容里（例如指标区底部）。导航行下沿 MUST NOT 画线：第一条带的带色边缘本身就是分隔。刷新后重新读取同一份 `.dev-flow/` 快照，面板 MUST NOT 轮询。
 
 #### Scenario: 切换页面
 
@@ -40,9 +40,9 @@ TBD - created by archiving change refactor-plugin-ui. Update Purpose after archi
 
 概览页 MUST 是「指标摘要 + 活跃任务子面板 + 项目子面板」，全部用列表项，没有任何表格与列头；活跃任务与项目 MUST 是两块子面板，指标摘要不参与分区。
 
-- **指标** MUST 是六格：子代理 `2/5`、活跃任务、待验收、项目、基线组、基线改动。
+- **指标** MUST 是五格：项目、活跃任务、待验收、基线组、基线改动。
 
-项目行可点击筛选：选中后六格指标与「活跃任务」只统计该项目，项目行显示选中态；「项目」子面板标题右侧 MUST 出现重置键，点击后回到全部项目。再点一次已选中的项目等同重置。刷新时间 MUST NOT 出现在指标区（它在页头刷新键旁，见「五页导航与手动刷新」）。
+项目行可点击筛选：选中后五格指标与「活跃任务」只统计该项目，项目行显示选中态；「项目」子面板标题右侧 MUST 出现重置键，点击后回到全部项目。再点一次已选中的项目等同重置。刷新时间 MUST NOT 出现在指标区（它在页头刷新键旁，见「五页导航与手动刷新」）。
 - **活跃任务** 每项：状态点 + 任务名（后面可跟仓库的等宽后缀）+ 右侧状态词；悬停右侧换成「定位 / 删除」。排序固定 失败 → 待验收 → 待合入 → 开发中 → 等待。
 - **项目** 每项：仓库图标 + 仓库名 + 右侧计数簇；顺序固定 开发 → 等待 → 验收 → 合入 → 失败，零项不写；悬停右侧换成「打开」。计数簇的写法 MUST 是「状态名 11px `label-tertiary` + 计数 13px/500 `label-primary`、tabular-nums」，名与数之间 5px、对与对之间 14px；失败那一对 MUST 只把数字染成 error 色（状态名仍是三级墨色）。MUST NOT 用彩色胶囊、MUST NOT 给计数加背景块。
 - 三段段头 MUST 只有标题与计数，MUST NOT 放筛选、排序或动作控件。
@@ -114,13 +114,13 @@ TBD - created by archiving change refactor-plugin-ui. Update Purpose after archi
 
 **边界**
 
-- 分区划分固定：概览 = 活跃任务 / 项目；任务 = 调度 / 开发 / 验收 / 详情；槽位 = 每个仓库一块；基线 = 每个基线组一块 + 编辑或新增；代理 = 主会话 / 子代理。
-- 页面顶部的摘要（概览指标、代理运行指标）MUST NOT 参与分区：不折叠、不可拖。
+- 分区划分固定：概览 = 活跃任务 / 项目；任务 = 调度 / 开发 / 验收 / 详情；槽位 = 每个仓库一块；基线 = 每个基线组一块 + 编辑或新增。
+- 页面顶部的摘要（概览指标）MUST NOT 参与分区：不折叠、不可拖。
 - 任务详情与基线编辑/新增 MUST 是普通分区：可折叠、可拖高、可换序，MUST NOT 做成固定不动的底栏或浮层。
 
 #### Scenario: 折叠一块
 
-- **WHEN** 用户点「子代理」的标题行
+- **WHEN** 用户点「活跃任务」的标题行
 - **THEN** 这块只剩一行标题、箭头指向右，下面的内容让位；再点一次回到原来的高度
 
 #### Scenario: 拖高度
@@ -313,20 +313,6 @@ TBD - created by archiving change refactor-plugin-ui. Update Purpose after archi
 
 - **WHEN** 某项目选中的分支在工作区不存在
 - **THEN** 该项目的选择器标红，底部写「保存失败：分支 hotfix/pay 已不存在」，保存键禁用
-
-### Requirement: 代理页
-
-代理页 MUST 是「三个数字 + 主会话子面板 + 子代理子面板」：主会话与子代理各是一个可折叠、可拖高度的子面板（三格数字不参与分区）。
-
-- 数字 MUST 是 `2/5 运行中`、验收中、空闲三格。
-- 主会话项 MUST 只有一行：图标 + 「只做调度」+ 右侧「不计入」。
-- 子代理项：代理砖 + 名字（后面跟「开发 / 验收」）+ 右侧用量（等宽数字）；验收代理 MUST 在名字里写批次号。
-- 空闲代理 MUST 保留一行，名字降为三级墨色，后缀写「上一任务 X」，右侧不写用量。
-
-#### Scenario: 两个代理在跑
-
-- **WHEN** 两个子代理正在工作
-- **THEN** 每行是「代理砖 + agent-N + 类型 + 用量」，空闲的两行在下面且更淡
 
 ### Requirement: 会话开关
 

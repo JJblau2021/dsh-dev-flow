@@ -1054,12 +1054,6 @@ function IconAcceptTask() {
 function IconRepo() {
   return /* @__PURE__ */ React2.createElement(Svg, { size: 18, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M10 10.5 8 13l2 2.5" }), /* @__PURE__ */ React2.createElement("path", { d: "m14 10.5 2 2.5-2 2.5" }), /* @__PURE__ */ React2.createElement("path", { d: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z" }));
 }
-function IconAgent() {
-  return /* @__PURE__ */ React2.createElement(Svg, { size: 18, viewBox: "0 0 24 24", strokeWidth: 1.5 }, /* @__PURE__ */ React2.createElement("path", { d: "M12 8V4H8" }), /* @__PURE__ */ React2.createElement("path", { d: "M2 14h2" }), /* @__PURE__ */ React2.createElement("path", { d: "M20 14h2" }), /* @__PURE__ */ React2.createElement("path", { d: "M15 13v2" }), /* @__PURE__ */ React2.createElement("path", { d: "M9 13v2" }), /* @__PURE__ */ React2.createElement("path", { d: "M4 8h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2" }));
-}
-function IconChat() {
-  return /* @__PURE__ */ React2.createElement(Svg, null, /* @__PURE__ */ React2.createElement("path", { d: "M3.6 5.2a1.6 1.6 0 0 1 1.6-1.6h5.6a1.6 1.6 0 0 1 1.6 1.6v3.2a1.6 1.6 0 0 1-1.6 1.6H7l-2.6 2v-2H5.2a1.6 1.6 0 0 1-1.6-1.6Z" }));
-}
 function IconTray() {
   return /* @__PURE__ */ React2.createElement(Svg, { size: 28 }, /* @__PURE__ */ React2.createElement("path", { d: "M3.2 9.2h2.6l1.2 2h4l1.2-2h2.6" }), /* @__PURE__ */ React2.createElement("path", { d: "M3.2 9.2 5 4.9A1.4 1.4 0 0 1 6.3 4h5.4a1.4 1.4 0 0 1 1.3.9l1.8 4.3v4.2a1.4 1.4 0 0 1-1.4 1.4H4.6a1.4 1.4 0 0 1-1.4-1.4Z" }));
 }
@@ -3252,7 +3246,7 @@ function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }) {
           Status,
           {
             tone: "ok",
-            label: `${t("fact.concurrency")} ${data.counts.activeAgents}/${data.counts.agentLimit}`
+            label: `${t("fact.concurrency")} ${data.counts.activeAgents}`
           }
         )), barActions("schedule", schedules.map((schedule) => schedule.id)))
       ),
@@ -3738,67 +3732,6 @@ function groupTitle(group) {
 }
 var BASE_ROW_HINT = ui_default.item;
 
-// src/client/panel/Agents.tsx
-function Agents({ data, t }) {
-  const counts = data.counts;
-  const agents = data.agents ?? [];
-  const tasks = new Map((data.tasks ?? []).map((task) => [task.id, task]));
-  const limit = counts.agentLimit ?? 0;
-  const active = counts.activeAgents ?? 0;
-  const accepting = agents.filter((agent) => agent.status === "accepting").length;
-  const idle = Math.max(0, limit - active);
-  const metrics = [
-    {
-      key: "running",
-      value: /* @__PURE__ */ React.createElement(React.Fragment, null, active, /* @__PURE__ */ React.createElement("span", { className: ui_default.metricLabel, style: { fontSize: 13, marginLeft: 1 } }, `/${limit}`)),
-      label: t("agents.running")
-    },
-    { key: "accepting", value: accepting, label: t("status.accepting") },
-    { key: "idle", value: idle, label: t("status.idle") }
-  ];
-  return /* @__PURE__ */ React.createElement("div", { className: ui_default.group, style: { overflow: "hidden" } }, /* @__PURE__ */ React.createElement("div", { className: ui_default.metrics }, metrics.map((metric) => /* @__PURE__ */ React.createElement("div", { key: metric.key, className: ui_default.metric }, /* @__PURE__ */ React.createElement("span", { className: ui_default.metricValue }, metric.value), /* @__PURE__ */ React.createElement("span", { className: ui_default.metricLabel }, metric.label)))), /* @__PURE__ */ React.createElement(
-    SplitGroup,
-    {
-      panes: [
-        {
-          key: "main",
-          title: t("agents.main"),
-          content: /* @__PURE__ */ React.createElement(
-            Item,
-            {
-              icon: /* @__PURE__ */ React.createElement(IconChat, null),
-              title: t("agents.mainHint"),
-              titleAttr: t("agents.mainHint"),
-              trail: /* @__PURE__ */ React.createElement(Status, { tone: "idle", label: t("agents.notCounted") })
-            }
-          )
-        },
-        {
-          key: "sub",
-          title: t("agents.sub"),
-          count: agents.length,
-          content: agents.length === 0 ? /* @__PURE__ */ React.createElement(Empty, { text: t("agents.empty") }) : agents.map((agent) => agentRow(agent, tasks, t))
-        }
-      ]
-    }
-  ));
-}
-function agentRow(agent, tasks, t) {
-  const task = agent.taskId ? tasks.get(agent.taskId) : agent.lastTaskId ? tasks.get(agent.lastTaskId) : void 0;
-  const status = agent.status === "running" ? "running" : agent.status || "idle";
-  return /* @__PURE__ */ React.createElement(
-    Item,
-    {
-      key: agent.id,
-      icon: /* @__PURE__ */ React.createElement(IconAgent, null),
-      title: agent.id,
-      titleAttr: agent.id,
-      suffix: task ? task.title : t("status.idle"),
-      trail: /* @__PURE__ */ React.createElement(Status, { tone: toneOf(status), label: statusText(t, status) })
-    }
-  );
-}
-
 // src/client/focus-store.ts
 var EVENT = "dev-flow:focus-task";
 var pending = "";
@@ -3823,7 +3756,7 @@ function onFocus(handler) {
 
 // src/client/panel/Panel.tsx
 var lastSnapshot = /* @__PURE__ */ new Map();
-var PAGES = ["overview", "tasks", "slots", "bases", "agents"];
+var PAGES = ["overview", "tasks", "slots", "bases"];
 function textOf(value) {
   return value instanceof Error ? value.message : String(value);
 }
@@ -3914,7 +3847,7 @@ function Panel({ sessionId, call, t, ui, openDiff }) {
   } })), error === "" ? null : /* @__PURE__ */ React.createElement("p", { className: ui_default.note, role: "status" }, error), data === null ? null : data.initialized === false ? /* @__PURE__ */ React.createElement(Empty, { text: t("empty.init") }) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: ui_default.page, hidden: page !== "overview" }, /* @__PURE__ */ React.createElement(Overview, { data, t, ui, onOpenTask: (task) => {
     setFocus({ id: task.id, tick: Date.now() });
     setPage("tasks");
-  } })), /* @__PURE__ */ React.createElement("div", { className: ui_default.page, hidden: page !== "tasks" }, /* @__PURE__ */ React.createElement(Tasks, { data, t, call, sessionId, focus, reload, ui, openDiff })), /* @__PURE__ */ React.createElement("div", { className: ui_default.page, hidden: page !== "slots" }, /* @__PURE__ */ React.createElement(Slots, { data, t })), /* @__PURE__ */ React.createElement("div", { className: ui_default.page, hidden: page !== "bases" }, /* @__PURE__ */ React.createElement(Bases, { data, t })), /* @__PURE__ */ React.createElement("div", { className: ui_default.page, hidden: page !== "agents" }, /* @__PURE__ */ React.createElement(Agents, { data, t })))));
+  } })), /* @__PURE__ */ React.createElement("div", { className: ui_default.page, hidden: page !== "tasks" }, /* @__PURE__ */ React.createElement(Tasks, { data, t, call, sessionId, focus, reload, ui, openDiff })), /* @__PURE__ */ React.createElement("div", { className: ui_default.page, hidden: page !== "slots" }, /* @__PURE__ */ React.createElement(Slots, { data, t })), /* @__PURE__ */ React.createElement("div", { className: ui_default.page, hidden: page !== "bases" }, /* @__PURE__ */ React.createElement(Bases, { data, t })))));
 }
 function Overview({ data, t, ui, onOpenTask }) {
   const all2 = (data.tasks ?? []).filter((task) => isOpenTask(task.status)).sort((a, b) => openTaskOrder(a.status) - openTaskOrder(b.status));
@@ -3926,8 +3859,6 @@ function Overview({ data, t, ui, onOpenTask }) {
   const groups = (data.baseGroups ?? []).filter((group) => (group.repos ?? []).some((row) => row.repo === project?.name));
   const scoped = project === void 0 ? counts : {
     projects: 1,
-    activeAgents: project.stats?.activeAgents ?? 0,
-    agentLimit: counts.agentLimit,
     activeTasks: tasks.length,
     baseGroups: groups.length,
     pending: project.stats?.devTasks?.pending ?? 0,
@@ -3935,11 +3866,6 @@ function Overview({ data, t, ui, onOpenTask }) {
   };
   const metrics = [
     { key: "projects", label: t("nav.projects"), value: scoped.projects },
-    {
-      key: "agents",
-      label: t("metric.agents"),
-      value: /* @__PURE__ */ React.createElement(React.Fragment, null, scoped.activeAgents, /* @__PURE__ */ React.createElement("span", { className: ui_default.metricLabel, style: { fontSize: 13, marginLeft: 1 } }, `/${scoped.agentLimit ?? 0}`))
-    },
     { key: "tasks", label: t("metric.devTasks"), value: scoped.activeTasks },
     { key: "baseGroups", label: t("metric.baseGroups"), value: scoped.baseGroups },
     { key: "pending", label: t("status.pending-acceptance"), value: scoped.pending },

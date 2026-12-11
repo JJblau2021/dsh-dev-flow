@@ -8,13 +8,12 @@ import { Boundary, Empty, IconAcceptTask, IconAction, IconClose, IconDevTask, Ic
 import { Tasks } from './Tasks'
 import { Slots } from './Slots'
 import { Bases } from './Bases'
-import { Agents } from './Agents'
 import { isOpenTask, openTaskOrder, statusText, toneOf } from './status'
 import { branchText, TaskCard } from './cards'
 import { onFocus, takeFocus } from '../focus-store'
 import css from './ui.module.css'
 
-type PageId = 'overview' | 'tasks' | 'slots' | 'bases' | 'agents'
+type PageId = 'overview' | 'tasks' | 'slots' | 'bases'
 
 /**
  * 上一次成功的快照，按 session 存。
@@ -22,7 +21,7 @@ type PageId = 'overview' | 'tasks' | 'slots' | 'bases' | 'agents'
  */
 const lastSnapshot = new Map<string, { data: Snapshot | null, at: Date }>()
 
-const PAGES: PageId[] = ['overview', 'tasks', 'slots', 'bases', 'agents']
+const PAGES: PageId[] = ['overview', 'tasks', 'slots', 'bases']
 
 function textOf(value: unknown): string {
   return value instanceof Error ? value.message : String(value)
@@ -152,9 +151,6 @@ export function Panel({ sessionId, call, t, ui, openDiff }: {
               <div className={css.page} hidden={page !== 'bases'}>
                 <Bases data={data} t={t} />
               </div>
-              <div className={css.page} hidden={page !== 'agents'}>
-                <Agents data={data} t={t} />
-              </div>
             </>
           )}
     </div>
@@ -179,8 +175,6 @@ function Overview({ data, t, ui, onOpenTask }: { data: Snapshot, t: Translate, u
     ? counts
     : {
         projects: 1,
-        activeAgents: project.stats?.activeAgents ?? 0,
-        agentLimit: counts.agentLimit,
         activeTasks: tasks.length,
         baseGroups: groups.length,
         pending: project.stats?.devTasks?.pending ?? 0,
@@ -189,16 +183,6 @@ function Overview({ data, t, ui, onOpenTask }: { data: Snapshot, t: Translate, u
 
   const metrics: { key: string, label: string, value: React.ReactNode }[] = [
     { key: 'projects', label: t('nav.projects'), value: scoped.projects },
-    {
-      key: 'agents',
-      label: t('metric.agents'),
-      value: (
-        <>
-          {scoped.activeAgents}
-          <span className={css.metricLabel} style={{ fontSize: 13, marginLeft: 1 }}>{`/${scoped.agentLimit ?? 0}`}</span>
-        </>
-      ),
-    },
     { key: 'tasks', label: t('metric.devTasks'), value: scoped.activeTasks },
     { key: 'baseGroups', label: t('metric.baseGroups'), value: scoped.baseGroups },
     { key: 'pending', label: t('status.pending-acceptance'), value: scoped.pending },

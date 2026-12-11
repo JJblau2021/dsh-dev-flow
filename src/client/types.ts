@@ -30,7 +30,7 @@ export interface ProjectStats {
 export interface Counts {
   projects: number
   activeAgents: number
-  agentLimit: number
+  agentLimit?: number
   activeTasks: number
   activeSlots: number
   pending: number

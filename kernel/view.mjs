@@ -39,7 +39,6 @@ export function snapshot(workspace, sessionId, settingsOverride) {
       counts: {
         projects: 0,
         activeAgents: 0,
-        agentLimit: settings.agentLimit,
         activeTasks: 0,
         activeSlots: 0,
         baseGroups: 0,
@@ -81,7 +80,6 @@ export function snapshot(workspace, sessionId, settingsOverride) {
     counts: {
       projects: repos.length,
       activeAgents: (state.agents ?? []).filter((agent) => agent.status === 'running').length,
-      agentLimit: settings.agentLimit,
       activeTasks,
       activeSlots: devUsed + acceptUsed,
       baseGroups: baseGroups.length,

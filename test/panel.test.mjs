@@ -40,7 +40,7 @@ test('an uninitialized workspace reports zero counts until init', () => {
     baseSlots: { active: 0, dirty: 0, total: 0 },
     devTasks: { developing: 0, pending: 0, total: 0 },
   });
-  assert.equal(ready.counts.agentLimit, 3);
+  assert.equal(ready.counts.agentLimit, undefined);
   assert.deepEqual(ready.counts.baseSlots, { active: 0, dirty: 0, total: 0 });
   assert.deepEqual(ready.counts.devTasks, { developing: 0, pending: 0, total: 0 });
   rmSync(root, { recursive: true, force: true });
