@@ -96,6 +96,7 @@ export const zh: Record<string, string> = {
   'metric.limit': '上限',
   'metric.total': '总数',
   'overview.metrics': '指标总览',
+  'overview.clearProject': '重置项目筛选',
   'overview.noTasks': '没有未完成的任务',
   'overview.allShown': '已显示全部未完成任务',
   'filter.allProjects': '全部项目',

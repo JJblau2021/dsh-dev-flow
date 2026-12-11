@@ -4,7 +4,7 @@ import type { Call, ProjectRow, Snapshot, TaskRow, Translate } from '../types'
 import type { UiKit } from '../ui'
 import { normalizeSnapshot } from '../snapshot'
 import { TaskItem } from './TaskItem'
-import { Boundary, Empty, IconAcceptTask, IconAction, IconDevTask, IconRefresh, IconRepo, Item, Pairs, SplitGroup, Status, Toaster } from './parts'
+import { Boundary, Empty, IconAcceptTask, IconAction, IconClose, IconDevTask, IconRefresh, IconRepo, Item, Pairs, SplitGroup, Status, Toaster } from './parts'
 import { Tasks } from './Tasks'
 import { Slots } from './Slots'
 import { Bases } from './Bases'
@@ -141,7 +141,7 @@ export function Panel({ sessionId, call, t, ui, openDiff }: {
             <>
               {/* 五页常驻：切页签只切换可见性，不卸载，避免重建引发的闪烁与高度重排。 */}
               <div className={css.page} hidden={page !== 'overview'}>
-                <Overview data={data} t={t} onOpenTask={(task) => { setFocus({ id: task.id, tick: Date.now() }); setPage('tasks') }} />
+                <Overview data={data} t={t} ui={ui} onOpenTask={(task) => { setFocus({ id: task.id, tick: Date.now() }); setPage('tasks') }} />
               </div>
               <div className={css.page} hidden={page !== 'tasks'}>
                 <Tasks data={data} t={t} call={call} sessionId={sessionId} focus={focus} reload={reload} ui={ui} openDiff={openDiff} />
@@ -164,29 +164,45 @@ export function Panel({ sessionId, call, t, ui, openDiff }: {
 
 /* ── 概览 ─────────────────────────────────────────────────────────── */
 
-function Overview({ data, t, onOpenTask }: { data: Snapshot, t: Translate, onOpenTask: (task: TaskRow) => void }) {
-  const tasks = (data.tasks ?? [])
+function Overview({ data, t, ui, onOpenTask }: { data: Snapshot, t: Translate, ui: UiKit, onOpenTask: (task: TaskRow) => void }) {
+  const all = (data.tasks ?? [])
     .filter((task) => isOpenTask(task.status))
     .sort((a, b) => openTaskOrder(a.status) - openTaskOrder(b.status))
   const projects = data.projects ?? []
   const counts = data.counts
+  // 选中某个项目后，指标与活跃任务只看这一个项目；再点一次或按重置取消。
+  const [picked, setPicked] = useState('')
+  const project = projects.find((item) => item.name === picked)
+  const tasks = project === undefined ? all : all.filter((task) => task.repos.includes(project.name))
+  const groups = (data.baseGroups ?? []).filter((group) => (group.repos ?? []).some((row) => row.repo === project?.name))
+  const scoped = project === undefined
+    ? counts
+    : {
+        projects: 1,
+        activeAgents: project.stats?.activeAgents ?? 0,
+        agentLimit: counts.agentLimit,
+        activeTasks: tasks.length,
+        baseGroups: groups.length,
+        pending: project.stats?.devTasks?.pending ?? 0,
+        dirtyBases: project.dirty ? 1 : 0,
+      }
 
   const metrics: { key: string, label: string, value: React.ReactNode }[] = [
-    { key: 'projects', label: t('nav.projects'), value: counts.projects },
+    { key: 'projects', label: t('nav.projects'), value: scoped.projects },
     {
       key: 'agents',
       label: t('metric.agents'),
       value: (
         <>
-          {counts.activeAgents}
-          <span className={css.metricLabel} style={{ fontSize: 13, marginLeft: 1 }}>{`/${counts.agentLimit ?? 0}`}</span>
+          {scoped.activeAgents}
+          <span className={css.metricLabel} style={{ fontSize: 13, marginLeft: 1 }}>{`/${scoped.agentLimit ?? 0}`}</span>
         </>
       ),
     },
-    { key: 'tasks', label: t('metric.devTasks'), value: counts.activeTasks },
-    { key: 'baseGroups', label: t('metric.baseGroups'), value: counts.baseGroups },
-    { key: 'pending', label: t('status.pending-acceptance'), value: counts.pending },
-    { key: 'dirty', label: t('metric.dirtyBases'), value: counts.dirtyBases },
+    { key: 'tasks', label: t('metric.devTasks'), value: scoped.activeTasks },
+    { key: 'baseGroups', label: t('metric.baseGroups'), value: scoped.baseGroups },
+    { key: 'pending', label: t('status.pending-acceptance'), value: scoped.pending },
+    { key: 'dirty', label: t('metric.dirtyBases'), value: scoped.dirtyBases },
   ]
 
   return (
@@ -215,10 +231,20 @@ function Overview({ data, t, onOpenTask }: { data: Snapshot, t: Translate, onOpe
             key: 'projects',
             title: t('nav.projects'),
             count: projects.length,
+            actions: project === undefined
+              ? undefined
+              : <IconAction ui={ui} label={t('overview.clearProject')} icon={<IconClose />} onClick={() => setPicked('')} />,
             content: projects.length === 0
               ? <Empty text={t('overview.noTasks')} />
-              : projects.map((project) => (
-                <ProjectItem key={project.name} project={project} tasks={tasks} t={t} />
+              : projects.map((row) => (
+                <ProjectItem
+                  key={row.name}
+                  project={row}
+                  tasks={all}
+                  picked={row.name === picked}
+                  onSelect={() => setPicked(row.name === picked ? '' : row.name)}
+                  t={t}
+                />
               )),
           },
         ]}
@@ -235,7 +261,13 @@ const COUNT_ORDER: { status: string, label: string, tone?: 'err' }[] = [
   { status: 'failed', label: 'status.failed', tone: 'err' },
 ]
 
-function ProjectItem({ project, tasks, t }: { project: ProjectRow, tasks: TaskRow[], t: Translate }) {
+function ProjectItem({ project, tasks, t, picked, onSelect }: {
+  project: ProjectRow
+  tasks: TaskRow[]
+  t: Translate
+  picked: boolean
+  onSelect: () => void
+}) {
   const mine = tasks.filter((task) => task.repos.includes(project.name))
   const pairs = COUNT_ORDER.map((entry) => ({
     label: t(entry.label),
@@ -248,6 +280,8 @@ function ProjectItem({ project, tasks, t }: { project: ProjectRow, tasks: TaskRo
       title={project.name}
       titleAttr={project.path ?? project.name}
       trail={<Pairs items={pairs} />}
+      onClick={onSelect}
+      selected={picked}
     />
   )
 }

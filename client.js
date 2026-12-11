@@ -1696,6 +1696,7 @@ var zh = {
   "metric.limit": "\u4E0A\u9650",
   "metric.total": "\u603B\u6570",
   "overview.metrics": "\u6307\u6807\u603B\u89C8",
+  "overview.clearProject": "\u91CD\u7F6E\u9879\u76EE\u7B5B\u9009",
   "overview.noTasks": "\u6CA1\u6709\u672A\u5B8C\u6210\u7684\u4EFB\u52A1",
   "overview.allShown": "\u5DF2\u663E\u793A\u5168\u90E8\u672A\u5B8C\u6210\u4EFB\u52A1",
   "filter.allProjects": "\u5168\u90E8\u9879\u76EE",
@@ -3910,26 +3911,39 @@ function Panel({ sessionId, call, t, ui, openDiff }) {
     t(`page.${id}`)
   )), /* @__PURE__ */ React.createElement("span", { className: ui_default.stamp }, stamp(at)), /* @__PURE__ */ React.createElement(IconAction, { ui, label: t("action.refresh"), icon: /* @__PURE__ */ React.createElement(IconRefresh, null), onClick: () => {
     void load();
-  } })), error === "" ? null : /* @__PURE__ */ React.createElement("p", { className: ui_default.note, role: "status" }, error), data === null ? null : data.initialized === false ? /* @__PURE__ */ React.createElement(Empty, { text: t("empty.init") }) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: ui_default.page, hidden: page !== "overview" }, /* @__PURE__ */ React.createElement(Overview, { data, t, onOpenTask: (task) => {
+  } })), error === "" ? null : /* @__PURE__ */ React.createElement("p", { className: ui_default.note, role: "status" }, error), data === null ? null : data.initialized === false ? /* @__PURE__ */ React.createElement(Empty, { text: t("empty.init") }) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: ui_default.page, hidden: page !== "overview" }, /* @__PURE__ */ React.createElement(Overview, { data, t, ui, onOpenTask: (task) => {
     setFocus({ id: task.id, tick: Date.now() });
     setPage("tasks");
   } })), /* @__PURE__ */ React.createElement("div", { className: ui_default.page, hidden: page !== "tasks" }, /* @__PURE__ */ React.createElement(Tasks, { data, t, call, sessionId, focus, reload, ui, openDiff })), /* @__PURE__ */ React.createElement("div", { className: ui_default.page, hidden: page !== "slots" }, /* @__PURE__ */ React.createElement(Slots, { data, t })), /* @__PURE__ */ React.createElement("div", { className: ui_default.page, hidden: page !== "bases" }, /* @__PURE__ */ React.createElement(Bases, { data, t })), /* @__PURE__ */ React.createElement("div", { className: ui_default.page, hidden: page !== "agents" }, /* @__PURE__ */ React.createElement(Agents, { data, t })))));
 }
-function Overview({ data, t, onOpenTask }) {
-  const tasks = (data.tasks ?? []).filter((task) => isOpenTask(task.status)).sort((a, b) => openTaskOrder(a.status) - openTaskOrder(b.status));
+function Overview({ data, t, ui, onOpenTask }) {
+  const all2 = (data.tasks ?? []).filter((task) => isOpenTask(task.status)).sort((a, b) => openTaskOrder(a.status) - openTaskOrder(b.status));
   const projects = data.projects ?? [];
   const counts = data.counts;
+  const [picked, setPicked] = (0, import_react4.useState)("");
+  const project = projects.find((item) => item.name === picked);
+  const tasks = project === void 0 ? all2 : all2.filter((task) => task.repos.includes(project.name));
+  const groups = (data.baseGroups ?? []).filter((group) => (group.repos ?? []).some((row) => row.repo === project?.name));
+  const scoped = project === void 0 ? counts : {
+    projects: 1,
+    activeAgents: project.stats?.activeAgents ?? 0,
+    agentLimit: counts.agentLimit,
+    activeTasks: tasks.length,
+    baseGroups: groups.length,
+    pending: project.stats?.devTasks?.pending ?? 0,
+    dirtyBases: project.dirty ? 1 : 0
+  };
   const metrics = [
-    { key: "projects", label: t("nav.projects"), value: counts.projects },
+    { key: "projects", label: t("nav.projects"), value: scoped.projects },
     {
       key: "agents",
       label: t("metric.agents"),
-      value: /* @__PURE__ */ React.createElement(React.Fragment, null, counts.activeAgents, /* @__PURE__ */ React.createElement("span", { className: ui_default.metricLabel, style: { fontSize: 13, marginLeft: 1 } }, `/${counts.agentLimit ?? 0}`))
+      value: /* @__PURE__ */ React.createElement(React.Fragment, null, scoped.activeAgents, /* @__PURE__ */ React.createElement("span", { className: ui_default.metricLabel, style: { fontSize: 13, marginLeft: 1 } }, `/${scoped.agentLimit ?? 0}`))
     },
-    { key: "tasks", label: t("metric.devTasks"), value: counts.activeTasks },
-    { key: "baseGroups", label: t("metric.baseGroups"), value: counts.baseGroups },
-    { key: "pending", label: t("status.pending-acceptance"), value: counts.pending },
-    { key: "dirty", label: t("metric.dirtyBases"), value: counts.dirtyBases }
+    { key: "tasks", label: t("metric.devTasks"), value: scoped.activeTasks },
+    { key: "baseGroups", label: t("metric.baseGroups"), value: scoped.baseGroups },
+    { key: "pending", label: t("status.pending-acceptance"), value: scoped.pending },
+    { key: "dirty", label: t("metric.dirtyBases"), value: scoped.dirtyBases }
   ];
   return /* @__PURE__ */ React.createElement("div", { className: ui_default.group, style: { overflow: "hidden" } }, /* @__PURE__ */ React.createElement("div", { className: ui_default.metrics }, metrics.map((metric) => /* @__PURE__ */ React.createElement("div", { key: metric.key, className: ui_default.metric }, /* @__PURE__ */ React.createElement("span", { className: ui_default.metricValue }, metric.value), /* @__PURE__ */ React.createElement("span", { className: ui_default.metricLabel }, metric.label)))), /* @__PURE__ */ React.createElement(
     SplitGroup,
@@ -3945,7 +3959,18 @@ function Overview({ data, t, onOpenTask }) {
           key: "projects",
           title: t("nav.projects"),
           count: projects.length,
-          content: projects.length === 0 ? /* @__PURE__ */ React.createElement(Empty, { text: t("overview.noTasks") }) : projects.map((project) => /* @__PURE__ */ React.createElement(ProjectItem, { key: project.name, project, tasks, t }))
+          actions: project === void 0 ? void 0 : /* @__PURE__ */ React.createElement(IconAction, { ui, label: t("overview.clearProject"), icon: /* @__PURE__ */ React.createElement(IconClose, null), onClick: () => setPicked("") }),
+          content: projects.length === 0 ? /* @__PURE__ */ React.createElement(Empty, { text: t("overview.noTasks") }) : projects.map((row) => /* @__PURE__ */ React.createElement(
+            ProjectItem,
+            {
+              key: row.name,
+              project: row,
+              tasks: all2,
+              picked: row.name === picked,
+              onSelect: () => setPicked(row.name === picked ? "" : row.name),
+              t
+            }
+          ))
         }
       ]
     }
@@ -3958,7 +3983,7 @@ var COUNT_ORDER = [
   { status: "pending-merge", label: "status.pending-merge" },
   { status: "failed", label: "status.failed", tone: "err" }
 ];
-function ProjectItem({ project, tasks, t }) {
+function ProjectItem({ project, tasks, t, picked, onSelect }) {
   const mine = tasks.filter((task) => task.repos.includes(project.name));
   const pairs = COUNT_ORDER.map((entry) => ({
     label: t(entry.label),
@@ -3971,7 +3996,9 @@ function ProjectItem({ project, tasks, t }) {
       icon: /* @__PURE__ */ React.createElement(IconRepo, null),
       title: project.name,
       titleAttr: project.path ?? project.name,
-      trail: /* @__PURE__ */ React.createElement(Pairs, { items: pairs })
+      trail: /* @__PURE__ */ React.createElement(Pairs, { items: pairs }),
+      onClick: onSelect,
+      selected: picked
     }
   );
 }
