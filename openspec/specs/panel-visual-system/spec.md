@@ -36,8 +36,8 @@ TBD - created by archiving change refactor-plugin-ui. Update Purpose after archi
 
 #### Scenario: 页脚的两项统计
 
-- **WHEN** 需要同时显示活跃槽位数与基线改动数
-- **THEN** 它们是两格指标或两行文字，不写成「4 个活跃槽位 · 1 条基线有改动」
+- **WHEN** 需要同时显示基线组数与基线改动数
+- **THEN** 它们是两格指标或两行文字，不写成「4 个基线组 · 1 条基线有改动」
 
 #### Scenario: 一行里的仓库、编号与时间
 

@@ -184,7 +184,7 @@ function Overview({ data, t, onOpenTask }: { data: Snapshot, t: Translate, onOpe
       ),
     },
     { key: 'tasks', label: t('metric.devTasks'), value: counts.activeTasks },
-    { key: 'slots', label: t('metric.baseSlots'), value: counts.activeSlots },
+    { key: 'baseGroups', label: t('metric.baseGroups'), value: counts.baseGroups },
     { key: 'pending', label: t('status.pending-acceptance'), value: counts.pending },
     { key: 'dirty', label: t('metric.dirtyBases'), value: counts.dirtyBases },
   ]

@@ -1690,6 +1690,7 @@ var zh = {
   "settings.summary": "\u5F00\u53D1\u4E0E\u9A8C\u6536\u7684\u6A21\u578B\u3001\u63A8\u7406\u7B49\u7EA7\u3001\u76EE\u5F55\u548C\u5206\u652F",
   "metric.agents": "\u5B50\u4EE3\u7406",
   "metric.baseSlots": "\u57FA\u7EBF\u69FD\u4F4D",
+  "metric.baseGroups": "\u57FA\u7EBF\u7EC4",
   "metric.devTasks": "\u5F00\u53D1\u4EFB\u52A1",
   "metric.active": "\u6D3B\u8DC3",
   "metric.limit": "\u4E0A\u9650",
@@ -1944,6 +1945,7 @@ var en = {
   "settings.summary": "Models, reasoning effort, directories, and branch names",
   "metric.agents": "Agents",
   "metric.baseSlots": "Base slots",
+  "metric.baseGroups": "Base groups",
   "metric.devTasks": "Dev tasks",
   "metric.active": "Active",
   "metric.limit": "Limit",
@@ -3925,7 +3927,7 @@ function Overview({ data, t, onOpenTask }) {
       value: /* @__PURE__ */ React.createElement(React.Fragment, null, counts.activeAgents, /* @__PURE__ */ React.createElement("span", { className: ui_default.metricLabel, style: { fontSize: 13, marginLeft: 1 } }, `/${counts.agentLimit ?? 0}`))
     },
     { key: "tasks", label: t("metric.devTasks"), value: counts.activeTasks },
-    { key: "slots", label: t("metric.baseSlots"), value: counts.activeSlots },
+    { key: "baseGroups", label: t("metric.baseGroups"), value: counts.baseGroups },
     { key: "pending", label: t("status.pending-acceptance"), value: counts.pending },
     { key: "dirty", label: t("metric.dirtyBases"), value: counts.dirtyBases }
   ];
