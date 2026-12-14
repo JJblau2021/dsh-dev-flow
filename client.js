@@ -2466,13 +2466,13 @@ var panelSheet = `
   opacity: 0.45;
   transition: opacity 160ms ease;
 }
-.df-note[data-on='true'] { background: var(--dsw-alias-state-business-primary); color: var(--dsw-alias-bg-base); }
+.df-note[data-on='true'] { background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 66%, #000); color: var(--dsw-alias-label-primary-foreground, #fff); }
 .df-note:hover, .df-note:focus-within { opacity: 1; }
 .df-note-title { flex: none; font-size: 12px; line-height: 18px; font-weight: 560; }
-.df-toggle { display: flex; align-items: center; width: 26px; height: 14px; padding: 1px; border: 0; border-radius: 999px; background: color-mix(in srgb, currentColor 18%, var(--dsw-alias-bg-base)); cursor: pointer; }
-.df-note[data-on='true'] .df-toggle { justify-content: flex-end; background: var(--dsw-alias-bg-base); }
+.df-toggle { display: flex; align-items: center; width: 26px; height: 14px; padding: 1px; border: 0; border-radius: 999px; background: color-mix(in srgb, currentColor 18%, transparent); cursor: pointer; }
+.df-note[data-on='true'] .df-toggle { justify-content: flex-end; background: color-mix(in srgb, #000 30%, transparent); }
 .df-toggle i { width: 12px; height: 12px; border-radius: 50%; background: var(--dsw-alias-label-tertiary); }
-.df-note[data-on='true'] .df-toggle i { background: var(--dsw-alias-state-business-primary); }
+.df-note[data-on='true'] .df-toggle i { background: var(--dsw-alias-label-primary-foreground, #fff); }
 
 /* \u8BBE\u7F6E\u8868\u5355 */
 .df-form { display: flex; flex-direction: column; gap: 10px; }
