@@ -134,7 +134,7 @@ export function snapshot(workspace, sessionId, settingsOverride) {
         usage: task.usage ?? null,
         agentModel: task.agentModel ?? null,
         agentStartedAt: task.agentStartedAt ?? null,
-        durationMs: taskDuration(task),
+        durationMs: taskDuration(task, state),
         acceptance: task.acceptance ?? null,
         createdAt: task.createdAt ?? null,
         pausedAt: task.pausedAt ?? null,
@@ -202,14 +202,36 @@ function baseCounts(bases) {
  * 指标用的开发任务统计。开发中沿用内核的 ACTIVE 集合，总数含所有开发任务。
  * @param {{ status: string }[]} tasks
  */
-/** 开发耗时：从派发那一刻算起，收口后用最后一次状态变化的时间收尾。 */
-function taskDuration(task) {
+/** 任务收口后不再增长的开发耗时：从派发那一刻算起，开发完成后冻结。 */
+const SETTLED = new Set([
+  'pending-acceptance', 'accepted', 'pending-merge', 'merged',
+  'rejected', 'failed', 'stopped', 'abandoned',
+]);
+
+function taskDuration(task, state) {
   const start = Date.parse(task.agentStartedAt ?? task.createdAt ?? '');
   if (!Number.isFinite(start)) return null;
-  const terminal = new Set(['merged', 'failed', 'stopped', 'abandoned', 'rejected']);
-  const last = [...(task.history ?? [])].reverse().find((entry) => terminal.has(entry.status));
-  const end = terminal.has(task.status) && last !== undefined ? Date.parse(last.at) : Date.now();
+  let end = Date.now();
+  if (SETTLED.has(task.status)) {
+    const entryEnd = slotEndedAt(state, task);
+    const updated = Date.parse(task.updatedAt ?? '');
+    end = entryEnd ?? (Number.isFinite(updated) ? updated : end);
+  }
   return Math.max(0, end - start);
+}
+
+/** 槽位历史里这条任务释放的时间：任务完成时就是开发收口的时间。 */
+function slotEndedAt(state, task) {
+  let latest = null;
+  for (const [repo, slot] of Object.entries(task.slots ?? {})) {
+    const history = state.devSlots?.[repo]?.[slot.number]?.history ?? [];
+    for (const entry of history) {
+      if (entry.taskId !== task.id) continue;
+      const at = Date.parse(entry.endedAt ?? '');
+      if (Number.isFinite(at) && (latest === null || at > latest)) latest = at;
+    }
+  }
+  return latest;
 }
 
 function devCounts(tasks) {

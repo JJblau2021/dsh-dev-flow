@@ -85,6 +85,29 @@ test('the session switch is per session and acceptance keeps dev slot numbers', 
   rmSync(root, { recursive: true, force: true });
 });
 
+test('a finished task freezes its duration at completion time', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'dev-flow-view-'));
+  makeRepo(root, 'kit');
+  createDevTask(root, { id: 'login', title: '登录', repos: ['kit'] });
+  const slot = handle(root, 'session-a', 'snapshot').tasks.find((task) => task.id === 'login').slots.kit.path;
+  writeFileSync(path.join(slot, 'login.txt'), 'login\n');
+  git(slot, ['add', 'login.txt']);
+  git(slot, ['commit', '-m', 'login']);
+  completeDevTask(root, 'login');
+  const first = handle(root, 'session-a', 'snapshot').tasks.find((task) => task.id === 'login').durationMs;
+  assert.equal(typeof first, 'number');
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  const second = handle(root, 'session-a', 'snapshot').tasks.find((task) => task.id === 'login').durationMs;
+  assert.equal(second, first);
+  handle(root, 'session-a', 'session-set', { enabled: true });
+  handle(root, 'session-a', 'accept-start', { id: 'batch-1', taskIds: ['login'] });
+  const merged = handle(root, 'session-a', 'accept-finish', { id: 'batch-1', result: 'accepted' });
+  assert.equal(merged.tasks.find((task) => task.id === 'login').status, 'merged');
+  const final = handle(root, 'session-a', 'snapshot').tasks.find((task) => task.id === 'login').durationMs;
+  assert.equal(final, first);
+  rmSync(root, { recursive: true, force: true });
+});
+
 test('plugin settings reject a branch format without xxx and keep the file out of the workspace', () => {
   const home = mkdtempSync(path.join(tmpdir(), 'dev-flow-settings-'));
   const root = mkdtempSync(path.join(tmpdir(), 'dev-flow-workspace-'));

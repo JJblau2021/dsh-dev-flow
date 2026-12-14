@@ -71,6 +71,6 @@ test('the built client calls only functions it declares', () => {
   const missing = [...called]
     .filter((name) => !CALLABLE_GLOBALS.has(name) && !declared.has(name))
     // CSS 关键字（minmax/rgba 等）与语言关键字会出现在字符串里，这里按白名单跳过。
-    .filter((name) => !/^(?:factory|transform|if|for|while|switch|catch|return|typeof|void|async|await|new|not|var|media|calc|rgba|rgb|min|max|minmax|repeat|rotate|translate|translateX|gradient|has|mix|bezier)$/u.test(name));
+    .filter((name) => !/^(?:factory|transform|if|for|while|switch|catch|return|typeof|void|async|await|new|not|var|media|calc|rgba|rgb|min|max|minmax|repeat|rotate|translate|translateX|gradient|has|mix|bezier|blur|saturate)$/u.test(name));
   assert.deepEqual(missing, [], `client.js 调用了未定义的函数：${missing.join(', ')}`);
 });
