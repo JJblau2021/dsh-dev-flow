@@ -169,7 +169,6 @@ function overviewCounts(data: Snapshot, projectName?: string) {
   if (projectName === undefined) {
     return {
       activeAgents: data.counts.activeAgents,
-      agentLimit: data.counts.agentLimit ?? 0,
       baseSlots: data.counts.baseSlots ?? emptyBases,
       devTasks: data.counts.devTasks ?? emptyTasks,
     }
@@ -177,7 +176,6 @@ function overviewCounts(data: Snapshot, projectName?: string) {
   const stats = (data.projects ?? []).find((project) => project.name === projectName)?.stats
   return {
     activeAgents: stats?.activeAgents ?? 0,
-    agentLimit: data.counts.agentLimit,
     baseSlots: stats?.baseSlots ?? emptyBases,
     devTasks: stats?.devTasks ?? emptyTasks,
   }
@@ -287,9 +285,8 @@ function Overview({ ui, data, t }: { ui: UiKit, data: Snapshot, t: Translate }) 
       label: t('metric.agents'),
       parts: [
         { value: counts.activeAgents, tone: counts.activeAgents > 0 ? 'info' : undefined },
-        { value: counts.agentLimit },
       ],
-      legend: `${t('metric.active')} / ${t('metric.limit')}`,
+      legend: t('metric.active'),
     },
     {
       key: 'bases',
@@ -1350,7 +1347,7 @@ function Agents({ ui, data, t }: { ui: UiKit, data: Snapshot, t: Translate }) {
   const rows: AgentRow[] = [{ id: t('agent.lead'), status: 'lead', kind: 'lead' }, ...visibleAgents(data.agents)]
   return (
     <>
-      <p className="df-meta">{`${t('metric.agents')} ${data.counts.activeAgents}/${data.counts.agentLimit}`}</p>
+      <p className="df-meta">{`${t('metric.agents')} ${data.counts.activeAgents}`}</p>
       <div className="df-card">
         {rows.map((agent) => (
           <div key={agent.id} className="df-agent">
@@ -1753,7 +1750,6 @@ function acceptReason(data: Snapshot, picked: string[], t: Translate) {
   if (!data.enabled) return '会话未启用工作流'
   const selected = data.tasks.filter((task) => task.selectable && picked.includes(task.id))
   if (selected.length === 0) return t('hint.pick')
-  if (data.counts.activeAgents >= data.counts.agentLimit) return '子代理已达上限'
   const busy = selected.flatMap((task) => task.repos).filter((name) => data.repos.find((repo) => repo.name === name)?.acceptSlot?.batchId)
   if (busy.length > 0) return `${busy[0]} 的验收槽位正在占用`
   const perRepo = new Map<string, Set<string>>()

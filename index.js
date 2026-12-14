@@ -516,7 +516,7 @@ function spawnWait(subprocess, argv, cwd, stdin) {
 }
 
 function emptyCounts() {
-  return { projects: 0, activeAgents: 0, agentLimit: 3, activeTasks: 0, activeSlots: 0, pending: 0, devSlots: { used: 0, total: 0 }, acceptSlots: { used: 0, total: 0 }, dirtyBases: 0 };
+  return { projects: 0, activeAgents: 0, activeTasks: 0, activeSlots: 0, pending: 0, devSlots: { used: 0, total: 0 }, acceptSlots: { used: 0, total: 0 }, dirtyBases: 0 };
 }
 
 /**

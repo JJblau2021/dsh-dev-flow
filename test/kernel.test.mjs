@@ -454,6 +454,17 @@ test('dispatch stays closed until the session switch is on', () => {
   rmSync(root, { recursive: true, force: true });
 });
 
+test('dispatching more than three development agents is allowed', () => {
+  const root = workspace();
+  const ids = ['one', 'two', 'three', 'four'];
+  for (const id of ids) createDevTask(root, { id, title: id, repos: ['kit'] });
+  setSessionEnabled(root, 'session-a', true);
+  for (const id of ids) {
+    assert.equal(planDispatch(root, 'session-a', { kind: 'dev', id }).action, 'spawn');
+  }
+  rmSync(root, { recursive: true, force: true });
+});
+
 test('dispatch carries the provider and reasoning effort from the model selection', () => {
   const root = workspace();
   createDevTask(root, { id: 'login', title: '登录', repos: ['kit'] });

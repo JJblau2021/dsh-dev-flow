@@ -1,6 +1,3 @@
-/** 同时运行的子代理上限：固定值，不再作为可配置项。 */
-export const AGENT_LIMIT = 3;
-
 /** Defaults used until the plugin detail page saves its own config. */
 export const DEFAULT_SETTINGS = Object.freeze({
   devModel: null,
