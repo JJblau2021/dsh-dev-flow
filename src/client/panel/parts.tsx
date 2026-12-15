@@ -254,6 +254,75 @@ export function Pairs({ items }: { items: { label: string, value: number, tone?:
   )
 }
 
+/* ── 虚拟列表：只渲染滚动容器视口附近的行 ─────────────────────────── */
+
+const VIRTUAL_OVERSCAN = 4
+
+export function VirtualList<T>({ items, rowHeight, getKey, render }: {
+  items: T[]
+  rowHeight: number
+  getKey: (item: T) => string
+  render: (item: T, index: number) => React.ReactNode
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const [range, setRange] = useState<{ start: number, end: number }>({ start: 0, end: 0 })
+
+  useLayoutEffect(() => {
+    const wrap = wrapRef.current
+    if (wrap === null) return undefined
+    // 列表本身不滚动：找到包住它的那个滚动容器（子面板内容区），按它的视口裁行。
+    let root: HTMLElement | null = wrap.parentElement
+    while (root !== null) {
+      const overflowY = window.getComputedStyle(root).overflowY
+      if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') break
+      root = root.parentElement
+    }
+    if (root === null) return undefined
+    const scroller = root
+    let frame = 0
+    const update = () => {
+      const wrapRect = wrap.getBoundingClientRect()
+      const rootRect = scroller.getBoundingClientRect()
+      // 列表顶边在滚动内容里的位置；scrolled 是已经滚过的距离。
+      const top = wrapRect.top - rootRect.top
+      const overscan = VIRTUAL_OVERSCAN * rowHeight
+      const first = Math.max(0, Math.floor((-top - overscan) / rowHeight))
+      const last = Math.min(items.length, Math.ceil((-top + scroller.clientHeight + overscan) / rowHeight))
+      const next = { start: first, end: Math.max(first, last) }
+      setRange((prev) => (prev.start === next.start && prev.end === next.end ? prev : next))
+    }
+    const schedule = () => {
+      if (frame !== 0) return
+      frame = window.requestAnimationFrame(() => { frame = 0; update() })
+    }
+    const observer = new ResizeObserver(schedule)
+    observer.observe(scroller)
+    scroller.addEventListener('scroll', schedule, { passive: true })
+    update()
+    return () => {
+      window.cancelAnimationFrame(frame)
+      observer.disconnect()
+      scroller.removeEventListener('scroll', schedule)
+    }
+  }, [items.length, rowHeight])
+
+  const start = Math.min(range.start, items.length)
+  const end = Math.min(range.end, items.length)
+  return (
+    <div ref={wrapRef} className={css.virtualList} style={{ height: items.length * rowHeight }}>
+      {items.slice(start, end).map((item, index) => (
+        <div
+          key={getKey(item)}
+          className={css.virtualRow}
+          style={{ top: (start + index) * rowHeight, height: rowHeight }}
+        >
+          {render(item, start + index)}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 /* ── 子面板分组：可折叠、可拖高度 ───────────────────────────────────── */
 
 export interface PaneDef {

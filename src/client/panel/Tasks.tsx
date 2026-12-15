@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { UiKit } from '../ui'
 import type { Call, ScheduleRow, Snapshot, TaskDiff, TaskDiffFile, TaskRow, Translate, TokenUsage } from '../types'
 import { TaskItem } from './TaskItem'
-import { notify, Alert, Empty, IconAcceptTask, IconAction, IconBadgeCheck, IconCancel, IconCheck, IconCircleCheck, IconCircleX, IconClose, IconDevTask, IconMerge, IconPause, IconPlay, IconSchedule, IconSearch, IconSelectAll, IconStop, IconTrash, Item, SplitGroup, Status } from './parts'
+import { notify, Alert, Empty, IconAcceptTask, IconAction, IconBadgeCheck, IconCancel, IconCheck, IconCircleCheck, IconCircleX, IconClose, IconDevTask, IconMerge, IconPause, IconPlay, IconSchedule, IconSearch, IconSelectAll, IconStop, IconTrash, Item, SplitGroup, Status, VirtualList } from './parts'
 import type { PaneDef } from './parts'
 import { branchText, DiffPreview, slotText, timeText, usageText, AcceptCard, ScheduleCard, TaskCard } from './cards'
 import { openTaskOrder, statusText, toneOf } from './status'
@@ -179,6 +179,8 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
     return [task.title ?? '', ...branches, ...(task.repos ?? [])]
       .some((text) => String(text).toLowerCase().includes(needle))
   }
+  const devShown = dev.filter(matches)
+  const acceptShown = accept.filter(matches)
   // 退出也走一段动画：先标成「收起中」，动画结束再真正还原标题行。
   const closeSearch = () => {
     setSearchClosing(true)
@@ -301,29 +303,35 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
         <>
           {dev.length === 0
             ? <Empty text={t('section.emptyDev')} />
-            : dev.filter(matches).length === 0
+            : devShown.length === 0
               ? <Empty text={t('search.empty')} />
-              : dev.filter(matches).map((task) => (
-              <TaskItem
-                key={task.id}
-                task={task}
-                t={t}
-                variant="dev"
-                mode={scope === 'dev' ? mode : null}
-                pickable={canPick(task.id, 'dev')}
-                picked={mode === 'delete' && scope === 'dev' ? chosen.includes(task.id) : undefined}
-                selected={pickedTask?.id === task.id}
-                onSelect={() => (mode === null ? pickTask(task) : togglePick(task.id, 'dev'))}
-                ui={ui}
-                busy={busy}
-                onAction={mode === null
-                  ? (action) => {
-                    if (action === 'delete') void run('task-delete', { ids: [task.id] })
-                    else void run('accept-start', { id: `b-${Date.now().toString(36)}`, taskIds: [task.id] })
-                  }
-                  : undefined}
-              />
-            ))}
+              : (
+                <VirtualList
+                  items={devShown}
+                  rowHeight={38}
+                  getKey={(task) => task.id}
+                  render={(task) => (
+                    <TaskItem
+                      task={task}
+                      t={t}
+                      variant="dev"
+                      mode={scope === 'dev' ? mode : null}
+                      pickable={canPick(task.id, 'dev')}
+                      picked={mode === 'delete' && scope === 'dev' ? chosen.includes(task.id) : undefined}
+                      selected={pickedTask?.id === task.id}
+                      onSelect={() => (mode === null ? pickTask(task) : togglePick(task.id, 'dev'))}
+                      ui={ui}
+                      busy={busy}
+                      onAction={mode === null
+                        ? (action) => {
+                          if (action === 'delete') void run('task-delete', { ids: [task.id] })
+                          else void run('accept-start', { id: `b-${Date.now().toString(36)}`, taskIds: [task.id] })
+                        }
+                        : undefined}
+                    />
+                  )}
+                />
+              )}
         </>
       ),
     },
@@ -336,39 +344,45 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
         <>
           {accept.length === 0
             ? <Empty text={t('section.emptyAccept')} />
-            : accept.filter(matches).length === 0
+            : acceptShown.length === 0
               ? <Empty text={t('search.empty')} />
-              : accept.filter(matches).map((batch) => (
-          <TaskItem
-            key={batch.id}
-            task={batch}
-            t={t}
-            variant="accept"
-            ui={ui}
-            busy={busy}
-            contained={containedTasks(tasks, batch)}
-            selected={pickedTask?.id === batch.id}
-            onSelect={() => (mode === null ? pickTask(batch) : togglePick(batch.id, 'accept'))}
-            mode={scope === 'accept' ? mode : null}
-            pickable={canPick(batch.id, 'accept')}
-            picked={mode === 'delete' && scope === 'accept' ? chosen.includes(batch.id) : undefined}
-            actions={mode === null
-              ? (
-                <IconAction
-                  ui={ui}
-                  label={t('action.deleteBatch')}
-                  icon={<IconTrash />}
-                  tone="danger"
-                  disabled={busy || batch.status === 'accepting'}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    void run('accept-delete', { ids: [batch.id] })
-                  }}
+              : (
+                <VirtualList
+                  items={acceptShown}
+                  rowHeight={38}
+                  getKey={(batch) => batch.id}
+                  render={(batch) => (
+                    <TaskItem
+                      task={batch}
+                      t={t}
+                      variant="accept"
+                      ui={ui}
+                      busy={busy}
+                      contained={containedTasks(tasks, batch)}
+                      selected={pickedTask?.id === batch.id}
+                      onSelect={() => (mode === null ? pickTask(batch) : togglePick(batch.id, 'accept'))}
+                      mode={scope === 'accept' ? mode : null}
+                      pickable={canPick(batch.id, 'accept')}
+                      picked={mode === 'delete' && scope === 'accept' ? chosen.includes(batch.id) : undefined}
+                      actions={mode === null
+                        ? (
+                          <IconAction
+                            ui={ui}
+                            label={t('action.deleteBatch')}
+                            icon={<IconTrash />}
+                            tone="danger"
+                            disabled={busy || batch.status === 'accepting'}
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              void run('accept-delete', { ids: [batch.id] })
+                            }}
+                          />
+                        )
+                        : undefined}
+                    />
+                  )}
                 />
-              )
-              : undefined}
-          />
-            ))}
+              )}
         </>
       ),
     },

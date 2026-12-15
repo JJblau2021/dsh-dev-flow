@@ -420,6 +420,18 @@
   padding-bottom: 4px;
 }
 
+/* ── 虚拟列表 ─────────────────────────────────────────────── */
+.virtualList {
+  position: relative;
+  flex: none;
+}
+
+.virtualRow {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
 /* 折叠时 body 仍在流里，由分区高度裁切，这样收起/展开时内容是跟着高度一起被裁开的 */
 .panelCollapsed .panelBody {
   overflow: hidden;
