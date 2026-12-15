@@ -5,7 +5,7 @@ import type { Call, ScheduleRow, Snapshot, TaskDiff, TaskDiffFile, TaskRow, Tran
 import { TaskItem } from './TaskItem'
 import { notify, Alert, Empty, IconAcceptTask, IconAction, IconBadgeCheck, IconCancel, IconCheck, IconCircleCheck, IconCircleX, IconClose, IconDevTask, IconMerge, IconPause, IconPlay, IconSchedule, IconSearch, IconSelectAll, IconStop, IconTrash, Item, SplitGroup, Status, VirtualList } from './parts'
 import type { PaneDef } from './parts'
-import { branchText, DiffPreview, slotText, timeText, usageText, AcceptCard, ScheduleCard, TaskCard } from './cards'
+import { branchText, DiffPreview, durationText, modelText, slotText, timeText, usageText, AcceptCard, ScheduleCard, TaskCard } from './cards'
 import { openTaskOrder, statusText, toneOf } from './status'
 import css from './ui.module.css'
 
@@ -715,6 +715,8 @@ function DetailPane({ task, diff, t, ui, contained, onPick, onAction, onJudgeTas
         {kv(t('fact.branch'), Object.values(task.slots ?? {})[0]?.branch || '—')}
         {kv(t('fact.base'), base)}
         {kv(t('fact.usage'), usageText(task.usage) || '—')}
+        {!isBatch ? kv(t('fact.model'), modelText(task, t) || '—') : null}
+        {!isBatch ? kv(t('fact.duration'), durationText(task.durationMs, t) || '—') : null}
         {kv(t('fact.createdAt'), timeText(task.createdAt, t) || '—')}
         {task.pausedAt ? kv(t('fact.paused'), task.pausedAt) : null}
         {task.stoppedAt ? kv(t('fact.stopped'), task.stoppedAt) : null}

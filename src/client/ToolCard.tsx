@@ -4,7 +4,7 @@
  */
 import * as React from 'react'
 import { useEffect, useRef, useState } from 'react'
-import { branchText, DiffPreview, slotText, usageText } from './panel/cards'
+import { branchText, DiffPreview, durationText, modelText, slotText, usageText } from './panel/cards'
 import { recordCard } from './tool-store'
 import { TaskCard } from './panel/cards'
 import panelCss from './panel/ui.module.css'
@@ -276,6 +276,8 @@ function TaskBubble({ task, t }: { task: TaskRow, t?: (key: string) => string })
     [label('fact.slot', '槽位'), slot || '—'],
     [label('fact.base', '基线'), base || '—'],
     [label('fact.usage', '用量'), usageText(task.usage) || '—'],
+    [label('fact.model', '模型'), modelText(task, t as never) || '—'],
+    [label('fact.duration', '耗时'), durationText(task.durationMs, t as never) || '—'],
   ]
   return (
     <div className={css.bubble}>

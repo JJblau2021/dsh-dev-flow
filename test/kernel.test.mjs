@@ -27,7 +27,7 @@ import {
   startAcceptance,
 } from '../kernel/flow.mjs';
 import { FlowError, resolveSettings } from '../kernel/settings.mjs';
-import { loadState } from '../kernel/state.mjs';
+import { loadState, saveState } from '../kernel/state.mjs';
 
 function git(cwd, args) {
   execFileSync('git', args, { cwd, stdio: 'ignore' });
@@ -724,4 +724,29 @@ test('present 用批次卡替掉已进批次的开发任务', async () => {
 
   const both = await tool.execute({ action: 'present', ids: ['batch-in', 'in-batch'] }, {});
   assert.equal(both.text.match(/<!--dev-flow /g)?.length, 1);
+});
+
+test('present 任务卡带上模型与耗时字段', async () => {
+  const { createDevFlowTool } = await import('../kernel/tool.mjs');
+  const root = workspace();
+  createDevTask(root, { id: 'shown', title: '展示字段', repos: ['kit'] });
+  setSessionEnabled(root, 'sess', true);
+  planDispatch(root, 'sess', {
+    kind: 'dev',
+    id: 'shown',
+    settings: { devModel: { provider: 'deepseek', model: 'v4.1-flash', reasoningEffort: 'high' } },
+  });
+  const state = loadState(root);
+  state.tasks.shown.agentStartedAt = new Date(Date.now() - 3600 * 1000).toISOString();
+  saveState(root, state);
+
+  const tool = createDevFlowTool({
+    resolveWorkspace: async () => root,
+    resolveSession: () => 'sess',
+    settingsFor: () => ({ ...resolveSettings({}), sessionEnforcement: false }),
+  });
+  const shown = await tool.execute({ action: 'present', ids: ['shown'] }, {});
+  assert.match(shown.text, /模型 v4\.1-flash · 高/);
+  assert.match(shown.text, /耗时 1小时 0分钟/);
+  rmSync(root, { recursive: true, force: true });
 });

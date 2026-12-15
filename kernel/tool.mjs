@@ -51,6 +51,32 @@ function rowOf(data, id) {
   return batch
 }
 
+/** 推理等级的中文标签，和面板文案一致。 */
+function effortLabel(value) {
+  if (typeof value !== 'string' || value === '') return ''
+  const labels = { low: '低', medium: '中', high: '高' }
+  return labels[value] ?? value
+}
+
+/** 模型 + 推理等级，和任务气泡一致。 */
+function modelLabel(row) {
+  const agent = row.agentModel
+  if (agent === null || agent === undefined) return ''
+  const model = typeof agent.model === 'string' ? agent.model : ''
+  return [model, effortLabel(agent.reasoningEffort)].filter((part) => part !== '').join(' · ')
+}
+
+/** 耗时文案，和任务气泡一致。 */
+function durationLabel(ms) {
+  if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) return ''
+  const seconds = Math.round(ms / 1000)
+  if (seconds < 60) return `${seconds} 秒`
+  const minutes = Math.round(seconds / 60)
+  if (minutes < 60) return `${minutes}分钟`
+  const hours = Math.floor(minutes / 60)
+  return `${hours}小时 ${minutes % 60}分钟`
+}
+
 /** 卡片用的详情行：与任务详情面板同一组字段、同一个顺序。 */
 function detailLine(row) {
   if (row === undefined) return ''
@@ -59,6 +85,9 @@ function detailLine(row) {
   const slotPath = slots.map(([name, item]) => `${name}/${item.number}`).filter(Boolean).join(' ')
   const branch = slots.map(([, item]) => item.branch).filter(Boolean)[0] ?? row.branch ?? ''
   const base = row.base ?? row.baseGroup ?? ''
+  const dev = row.kind === 'dev'
+  const model = dev ? modelLabel(row) : ''
+  const duration = dev ? durationLabel(row.durationMs) : ''
   const usage = row.usage?.totalTokens !== undefined
     ? formatTokens(row.usage.totalTokens)
     : row.usage?.inputTokens !== undefined
@@ -72,6 +101,8 @@ function detailLine(row) {
     branch === '' ? '' : `分支 ${branch}`,
     base === '' ? '' : `基线 ${base}`,
     usage === '' ? '' : `用量 ${usage}`,
+    model === '' ? '' : `模型 ${model}`,
+    duration === '' ? '' : `耗时 ${duration}`,
     created === '' ? '' : `创建于 ${created}`,
     deps === 0 ? '' : `依赖 ${deps}`,
     tasks === 0 ? '' : `开发任务 ${tasks}`,
