@@ -395,31 +395,40 @@ function Pairs({ items }) {
   ))));
 }
 var VIRTUAL_OVERSCAN = 4;
+function virtualScroller(node) {
+  let current = node.parentElement;
+  while (current !== null) {
+    const overflowY = window.getComputedStyle(current).overflowY;
+    if (overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay") return current;
+    current = current.parentElement;
+  }
+  return null;
+}
 function VirtualList({ items, rowHeight, getKey, render }) {
   const wrapRef = (0, import_react.useRef)(null);
+  const itemsRef = (0, import_react.useRef)(items);
+  itemsRef.current = items;
   const [range, setRange] = (0, import_react.useState)({ start: 0, end: 0 });
+  const update = (0, import_react.useCallback)(() => {
+    const wrap = wrapRef.current;
+    if (wrap === null) return;
+    const scroller = virtualScroller(wrap);
+    const wrapRect = wrap.getBoundingClientRect();
+    const top = scroller === null ? wrapRect.top : wrapRect.top - scroller.getBoundingClientRect().top;
+    const viewport = scroller === null ? window.innerHeight : scroller.clientHeight;
+    const overscan = VIRTUAL_OVERSCAN * rowHeight;
+    const count = itemsRef.current.length;
+    const first = Math.max(0, Math.floor((-top - overscan) / rowHeight));
+    const last = Math.min(count, Math.ceil((-top + viewport + overscan) / rowHeight));
+    const next = { start: first, end: Math.max(first, last) };
+    setRange((prev) => prev.start === next.start && prev.end === next.end ? prev : next);
+  }, [rowHeight]);
+  (0, import_react.useLayoutEffect)(update);
   (0, import_react.useLayoutEffect)(() => {
     const wrap = wrapRef.current;
     if (wrap === null) return void 0;
-    let root = wrap.parentElement;
-    while (root !== null) {
-      const overflowY = window.getComputedStyle(root).overflowY;
-      if (overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay") break;
-      root = root.parentElement;
-    }
-    if (root === null) return void 0;
-    const scroller = root;
+    const scroller = virtualScroller(wrap);
     let frame = 0;
-    const update = () => {
-      const wrapRect = wrap.getBoundingClientRect();
-      const rootRect = scroller.getBoundingClientRect();
-      const top = wrapRect.top - rootRect.top;
-      const overscan = VIRTUAL_OVERSCAN * rowHeight;
-      const first = Math.max(0, Math.floor((-top - overscan) / rowHeight));
-      const last = Math.min(items.length, Math.ceil((-top + scroller.clientHeight + overscan) / rowHeight));
-      const next = { start: first, end: Math.max(first, last) };
-      setRange((prev) => prev.start === next.start && prev.end === next.end ? prev : next);
-    };
     const schedule = () => {
       if (frame !== 0) return;
       frame = window.requestAnimationFrame(() => {
@@ -428,15 +437,21 @@ function VirtualList({ items, rowHeight, getKey, render }) {
       });
     };
     const observer = new ResizeObserver(schedule);
-    observer.observe(scroller);
-    scroller.addEventListener("scroll", schedule, { passive: true });
+    observer.observe(wrap);
+    if (scroller !== null) {
+      observer.observe(scroller);
+      scroller.addEventListener("scroll", schedule, { passive: true });
+    }
+    const intersection = new IntersectionObserver(schedule, scroller === null ? void 0 : { root: scroller });
+    intersection.observe(wrap);
     update();
     return () => {
       window.cancelAnimationFrame(frame);
       observer.disconnect();
-      scroller.removeEventListener("scroll", schedule);
+      intersection.disconnect();
+      if (scroller !== null) scroller.removeEventListener("scroll", schedule);
     };
-  }, [items.length, rowHeight]);
+  }, [items.length, rowHeight, update]);
   const start = Math.min(range.start, items.length);
   const end = Math.min(range.end, items.length);
   return /* @__PURE__ */ React2.createElement("div", { ref: wrapRef, className: ui_default.virtualList, style: { height: items.length * rowHeight } }, items.slice(start, end).map((item, index) => /* @__PURE__ */ React2.createElement(
