@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { UiKit } from '../ui'
 import type { Call, ScheduleRow, Snapshot, TaskDiff, TaskDiffFile, TaskRow, Translate, TokenUsage } from '../types'
 import { TaskItem } from './TaskItem'
-import { notify, Alert, Empty, IconAcceptTask, IconAction, IconBadgeCheck, IconCancel, IconCheck, IconCircleCheck, IconCircleX, IconClose, IconDevTask, IconMerge, IconPause, IconPlay, IconSchedule, IconSearch, IconSelectAll, IconStop, IconTrash, Item, SplitGroup, Status, VirtualList } from './parts'
+import { notify, Alert, Empty, IconAcceptTask, IconAction, IconBadgeCheck, IconCancel, IconCheck, IconCircleCheck, IconCircleX, IconClose, IconDevTask, IconMerge, IconPause, IconPlay, IconSchedule, IconSearch, IconSelectAll, IconStop, IconTrash, Item, SplitGroup, Status, } from './parts'
 import type { PaneDef } from './parts'
 import { branchText, DiffPreview, durationText, modelText, slotText, timeText, usageText, AcceptCard, ScheduleCard, TaskCard } from './cards'
 import { openTaskOrder, statusText, toneOf } from './status'
@@ -305,13 +305,9 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
             ? <Empty text={t('section.emptyDev')} />
             : devShown.length === 0
               ? <Empty text={t('search.empty')} />
-              : (
-                <VirtualList
-                  items={devShown}
-                  rowHeight={38}
-                  getKey={(task) => task.id}
-                  render={(task) => (
-                    <TaskItem
+              : devShown.map((task) => (
+                <TaskItem
+                  key={task.id}
                       task={task}
                       t={t}
                       variant="dev"
@@ -328,10 +324,8 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
                           else void run('accept-start', { id: `b-${Date.now().toString(36)}`, taskIds: [task.id] })
                         }
                         : undefined}
-                    />
-                  )}
                 />
-              )}
+              ))}
         </>
       ),
     },
@@ -346,13 +340,9 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
             ? <Empty text={t('section.emptyAccept')} />
             : acceptShown.length === 0
               ? <Empty text={t('search.empty')} />
-              : (
-                <VirtualList
-                  items={acceptShown}
-                  rowHeight={38}
-                  getKey={(batch) => batch.id}
-                  render={(batch) => (
-                    <TaskItem
+              : acceptShown.map((batch) => (
+                <TaskItem
+                  key={batch.id}
                       task={batch}
                       t={t}
                       variant="accept"
@@ -379,10 +369,8 @@ export function Tasks({ data, t, call, sessionId, focus, reload, ui, openDiff }:
                           />
                         )
                         : undefined}
-                    />
-                  )}
                 />
-              )}
+              ))}
         </>
       ),
     },

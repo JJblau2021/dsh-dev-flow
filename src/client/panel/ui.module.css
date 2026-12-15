@@ -420,18 +420,6 @@
   padding-bottom: 4px;
 }
 
-/* ── 虚拟列表 ─────────────────────────────────────────────── */
-.virtualList {
-  position: relative;
-  flex: none;
-}
-
-.virtualRow {
-  position: absolute;
-  left: 0;
-  right: 0;
-}
-
 /* 折叠时 body 仍在流里，由分区高度裁切，这样收起/展开时内容是跟着高度一起被裁开的 */
 .panelCollapsed .panelBody {
   overflow: hidden;
@@ -477,6 +465,9 @@
   padding: 0 16px;
   border-radius: var(--dsw-radius-sm, 6px);
   color: var(--dsw-alias-label-primary);
+  /* 纯 CSS 虚拟化：视口外的行跳过渲染，DOM 仍在；固定行高给出占位尺寸。 */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 38px;
 }
 
 /* 可点的行一定有反馈：指针 + 悬停底色，否则用户不知道能点。 */
@@ -500,6 +491,7 @@
   padding-left: 44px;
   font-size: 12px;
   color: var(--dsw-alias-label-secondary);
+  contain-intrinsic-size: auto 30px;
 }
 
 @media (hover: hover) {

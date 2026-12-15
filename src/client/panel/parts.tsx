@@ -1,6 +1,6 @@
 import * as React from 'react'
 import type { UiKit } from '../ui'
-import { cloneElement, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { cloneElement, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { PaneLayout } from './store'
 import { readPaneLayout, writePaneLayout } from './store'
 import css from './ui.module.css'
@@ -251,95 +251,6 @@ export function Pairs({ items }: { items: { label: string, value: number, tone?:
         </span>
       ))}
     </>
-  )
-}
-
-/* ── 虚拟列表：只渲染滚动容器视口附近的行 ─────────────────────────── */
-
-const VIRTUAL_OVERSCAN = 4
-
-function virtualScroller(node: HTMLElement): HTMLElement | null {
-  let current: HTMLElement | null = node.parentElement
-  while (current !== null) {
-    const overflowY = window.getComputedStyle(current).overflowY
-    if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') return current
-    current = current.parentElement
-  }
-  return null
-}
-
-export function VirtualList<T>({ items, rowHeight, getKey, render }: {
-  items: T[]
-  rowHeight: number
-  getKey: (item: T) => string
-  render: (item: T, index: number) => React.ReactNode
-}) {
-  const wrapRef = useRef<HTMLDivElement>(null)
-  const itemsRef = useRef(items)
-  itemsRef.current = items
-  const [range, setRange] = useState<{ start: number, end: number }>({ start: 0, end: 0 })
-
-  const update = useCallback(() => {
-    const wrap = wrapRef.current
-    if (wrap === null) return
-    // 列表本身不滚动：找到包住它的那个滚动容器（子面板内容区），按它的视口裁行。
-    const scroller = virtualScroller(wrap)
-    const wrapRect = wrap.getBoundingClientRect()
-    const top = scroller === null ? wrapRect.top : wrapRect.top - scroller.getBoundingClientRect().top
-    const viewport = scroller === null ? window.innerHeight : scroller.clientHeight
-    const overscan = VIRTUAL_OVERSCAN * rowHeight
-    const count = itemsRef.current.length
-    const first = Math.max(0, Math.floor((-top - overscan) / rowHeight))
-    const last = Math.min(count, Math.ceil((-top + viewport + overscan) / rowHeight))
-    const next = { start: first, end: Math.max(first, last) }
-    setRange((prev) => (prev.start === next.start && prev.end === next.end ? prev : next))
-  }, [rowHeight])
-
-  // 每次渲染后都对一次范围：隐藏页切到可见、分区展开、数据刷新时，即使尺寸观察
-  // 没来得及回调，也能把只渲染了 overscan 行的状态收回来。
-  useLayoutEffect(update)
-
-  useLayoutEffect(() => {
-    const wrap = wrapRef.current
-    if (wrap === null) return undefined
-    const scroller = virtualScroller(wrap)
-    let frame = 0
-    const schedule = () => {
-      if (frame !== 0) return
-      frame = window.requestAnimationFrame(() => { frame = 0; update() })
-    }
-    const observer = new ResizeObserver(schedule)
-    observer.observe(wrap)
-    if (scroller !== null) {
-      observer.observe(scroller)
-      scroller.addEventListener('scroll', schedule, { passive: true })
-    }
-    // 进/出可视区（隐藏→可见、滚出滚回）也触发重算。
-    const intersection = new IntersectionObserver(schedule, scroller === null ? undefined : { root: scroller })
-    intersection.observe(wrap)
-    update()
-    return () => {
-      window.cancelAnimationFrame(frame)
-      observer.disconnect()
-      intersection.disconnect()
-      if (scroller !== null) scroller.removeEventListener('scroll', schedule)
-    }
-  }, [items.length, rowHeight, update])
-
-  const start = Math.min(range.start, items.length)
-  const end = Math.min(range.end, items.length)
-  return (
-    <div ref={wrapRef} className={css.virtualList} style={{ height: items.length * rowHeight }}>
-      {items.slice(start, end).map((item, index) => (
-        <div
-          key={getKey(item)}
-          className={css.virtualRow}
-          style={{ top: (start + index) * rowHeight, height: rowHeight }}
-        >
-          {render(item, start + index)}
-        </div>
-      ))}
-    </div>
   )
 }
 
