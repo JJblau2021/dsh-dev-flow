@@ -6,6 +6,7 @@ import { ActionButton, Dot, type UiKit } from './ui'
 import { FileDiff } from './vendor/FileDiff'
 import { diffLabelsOf, diffStateOf } from './diff'
 import { normalizeSnapshot } from './snapshot'
+import { formatTokens } from './panel/cards'
 
 /** 打开一条任务 diff 的入口：由插件在 Sidebar 里新开一个 tab，并选中这次的文件。 */
 type OpenDiff = (taskId: string, title: string, index: number) => void
@@ -1847,12 +1848,6 @@ function usageRows(usage: TokenUsage | null | undefined, t: Translate) {
   const cache = (usage.cacheReadTokens ?? 0) + (usage.cacheWriteTokens ?? 0)
   if (cache > 0) parts.push(`${t('usage.cache')} ${formatCount(cache)}`)
   return [{ slot: t('fact.usage'), detail: parts.join(' · '), wide: true }]
-}
-
-function formatTokens(total: number) {
-  if (total >= 10000) return `${Math.round(total / 1000)}k`
-  if (total >= 1000) return `${(total / 1000).toFixed(1)}k`
-  return String(total)
 }
 
 function formatCount(total: number) {

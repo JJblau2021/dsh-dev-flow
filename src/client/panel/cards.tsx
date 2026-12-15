@@ -26,10 +26,19 @@ export function timeText(value?: string | null, t?: Translate): string {
   return t ? t('time.years', { count: Math.floor(months / 12) }) : `${Math.floor(months / 12)}年前`
 }
 
+/** token 用量按数量级切换单位，避免大数值一直以 k 展示。 */
+export function formatTokens(total: number): string {
+  if (total >= 1_000_000) return `${(total / 1_000_000).toFixed(1)}M`
+  if (total >= 1000) {
+    const k = total / 1000
+    return k >= 999.95 ? `${(total / 1_000_000).toFixed(1)}M` : `${k.toFixed(1)}k`
+  }
+  return String(total)
+}
+
 export function usageText(usage?: TokenUsage | null): string {
   if (!usage || usage.totalTokens <= 0) return ''
-  if (usage.totalTokens >= 1000) return `${(usage.totalTokens / 1000).toFixed(1)}k`
-  return String(usage.totalTokens)
+  return formatTokens(usage.totalTokens)
 }
 
 /** 分支名：行右侧与气泡都用它，不再暴露开发槽位号。 */
