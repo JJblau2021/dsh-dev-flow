@@ -465,7 +465,17 @@
   padding: 0 16px;
   border-radius: var(--dsw-radius-sm, 6px);
   color: var(--dsw-alias-label-primary);
-  /* 纯 CSS 虚拟化：视口外的行跳过渲染，DOM 仍在；固定行高给出占位尺寸。 */
+}
+
+/* 纯 CSS 虚拟化：视口外的行跳过渲染，DOM 仍在；固定行高给出占位尺寸。
+   裁剪只作用在行内容上，悬浮气泡作为行的兄弟节点挂载，不能被 paint containment 裁掉。 */
+.itemBody {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
   content-visibility: auto;
   contain-intrinsic-size: auto 38px;
 }
@@ -491,6 +501,9 @@
   padding-left: 44px;
   font-size: 12px;
   color: var(--dsw-alias-label-secondary);
+}
+
+.itemSub .itemBody {
   contain-intrinsic-size: auto 30px;
 }
 

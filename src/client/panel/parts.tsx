@@ -157,7 +157,7 @@ export function Item({
     element.style.setProperty('--scroll-shift', '0px')
   }
   const body = (
-    <>
+    <span className={css.itemBody}>
       {icon === undefined ? null : <span className={css.icon}>{icon}</span>}
       <span className={css.name} ref={scrollRef} title={titleAttr}>
         <span className={css.nameRun}>
@@ -166,7 +166,7 @@ export function Item({
         </span>
       </span>
       {trail === undefined ? null : <span className={css.trail}>{trail}</span>}
-    </>
+    </span>
   )
   const dataAttr = dataId === undefined ? {} : { 'data-task-id': dataId }
   const rowRef = useRef<HTMLDivElement>(null)
