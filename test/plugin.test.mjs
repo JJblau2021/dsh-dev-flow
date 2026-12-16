@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -74,4 +75,78 @@ test('reads the workspace from an agent session, not the agent itself', () => {
   };
   assert.equal(resolveWorkspace(rpc, 'session-a'), '/work/plugins/current');
   assert.equal(resolveWorkspace({ agents: { get: () => agent } }, 'session-a'), '/work/plugins');
+});
+
+function captureHandler(admit) {
+  let handler;
+  const ctx = {
+    skills: { registerProvider() {} },
+    on() {},
+    get() { return undefined; },
+    inject(deps, callback) {
+      if (!deps.includes('connection')) return;
+      callback({
+        webServer: {
+          register(route) {
+            handler = route.handler;
+            return () => {};
+          },
+        },
+        connection: { admit },
+        agents: { get() { return undefined; } },
+        sessions: { get() { return undefined; } },
+        effect() {},
+      });
+    },
+  };
+  apply(ctx);
+  assert.equal(typeof handler, 'function');
+  return handler;
+}
+
+async function callSnapshot(handler, peer) {
+  const req = new EventEmitter();
+  req.method = 'POST';
+  req.url = '/dev-flow/snapshot';
+  req.headers = {};
+  const res = {
+    status: 0,
+    body: '',
+    writeHead(status) { this.status = status; },
+    end(body) { this.body = String(body ?? ''); },
+  };
+  const pending = handler(req, res, peer);
+  setImmediate(() => {
+    req.emit('data', Buffer.from(JSON.stringify({
+      type: 'client-request',
+      rpcId: 'r1',
+      method: 'snapshot',
+      payload: {},
+    })));
+    req.emit('end');
+  });
+  await pending;
+  return res;
+}
+
+test('uses the route-admitted peer instead of calling admit without inject', async () => {
+  const handler = captureHandler(() => {
+    throw new Error('cannot get property "connection.authentication" without inject');
+  });
+  const res = await callSnapshot(handler, { id: 'peer-1' });
+  assert.equal(res.status, 200);
+  const parsed = JSON.parse(res.body);
+  assert.equal(parsed.result.ok, true);
+  assert.equal(parsed.result.value.initialized, false);
+});
+
+test('falls back to connection.admit when the host passes no peer', async () => {
+  let calls = 0;
+  const handler = captureHandler((_req) => {
+    calls += 1;
+    return { rejection: 401 };
+  });
+  const res = await callSnapshot(handler, undefined);
+  assert.equal(calls, 1);
+  assert.equal(res.status, 401);
 });

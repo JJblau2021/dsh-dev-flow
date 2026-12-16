@@ -135,11 +135,21 @@ export function apply(ctx) {
     const route = rpc.webServer.register({
       kind: 'prefix',
       path: CHANNEL,
-      handler: async (req, res) => {
-        const admission = rpc.connection.admit(req);
-        if (admission.rejection !== undefined) {
-          reject(res, admission.rejection, admission.rejection === 401 ? 'unauthorized' : 'forbidden');
-          return;
+      handler: async (req, res, peer) => {
+        // 新版宿主在路由层完成准入，并把 Peer 作为末尾参数传入；旧版宿主没有
+        // 路由级认证，仍在 handler 内自行 admit。拿不到 Peer 时才回退到 admit。
+        if (peer === undefined) {
+          let admission;
+          try {
+            admission = rpc.connection.admit(req);
+          } catch {
+            reject(res, 401, 'unauthorized');
+            return;
+          }
+          if (admission.rejection !== undefined) {
+            reject(res, admission.rejection, admission.rejection === 401 ? 'unauthorized' : 'forbidden');
+            return;
+          }
         }
         if (req.method !== 'POST') {
           reject(res, 405, 'method not allowed');
