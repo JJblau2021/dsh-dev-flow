@@ -3,11 +3,13 @@ import { DiffTab } from './diff-tab'
 import { en, NAMESPACE, zh } from './locale'
 import { ensureSheet } from './sheet'
 import { SettingsForm, Title, WorkflowSwitch } from './pages'
-import { DEV_FLOW_TOOL } from './tool-shared'
 import { Panel } from './panel/Panel'
 import { requestFocus } from './focus-store'
-import { TurnTailCard } from './TurnTailCard'
-import { ToolCard } from './ToolCard'
+import {
+  CARD_A2UI_COMPONENT,
+  devFlowTaskCardA2UIDefinition,
+  setCardA2UIReady,
+} from './a2ui-card'
 import type { Call, ClientContext, Translate } from './types'
 import { loadUi, type UiKit } from './ui'
 
@@ -70,6 +72,31 @@ export function apply(ctx: ClientContext) {
     }, signal)
     if (!envelope?.ok) throw new Error(envelope?.error?.message || 'dev-flow 请求失败')
     return envelope.value as Awaited<ReturnType<Call>>
+  }
+
+  const openDiff = (taskId: string, title: string, index: number) => ctx.sidebarRight.openResource(diffAddress({ taskId, title }), { params: { index } })
+  // 卡片里点子任务：打开面板并聚焦到这条任务。
+  const openTask = (taskId: string) => {
+    requestFocus(taskId)
+    ctx.sidebarRight.openTab('dev-flow')
+  }
+
+  if (typeof ctx.inject === 'function') {
+    ctx.inject(['a2ui'], (a2uiCtx) => {
+      const a2ui = a2uiCtx.a2ui
+      if (a2ui?.apiVersion !== 2) return
+      const definition = devFlowTaskCardA2UIDefinition({
+        t, call, ui: ui as unknown as Record<string, unknown>, openTask, openDiff,
+      })
+      a2uiCtx.effect(() => {
+        const dispose = a2ui.registerComponent(CARD_A2UI_COMPONENT, definition)
+        setCardA2UIReady(true)
+        return () => {
+          setCardA2UIReady(false)
+          dispose()
+        }
+      }, 'dev-flow: a2ui task card')
+    })
   }
 
   ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
@@ -168,48 +195,6 @@ export function apply(ctx: ClientContext) {
     locale: NAMESPACE,
     inject: (sessionId: unknown) => ({ ...(typeof sessionId === 'string' ? { sessionId } : {}), call, ui }),
   }, WorkflowSwitch)), 'dev-flow: switch')
-
-  // 卡片视图：自定义工具在部分事件里拿不到名字（`call.name` 为空），而视图是按
-  // wire name 查座的，于是同一个组件同时占住 `dev_flow` 与空 key 两个座位；
-  // 空座位是否被别的工具命中由组件自己判定（不是 dev_flow 就返回 null）。
-  ctx.effect(() => ctx.slots.inject('tool.call.toolview', () => {
-    const unregisters = [DEV_FLOW_TOOL, ''].map((key) => ctx.slots.register({
-      name: 'tool.call.toolview',
-      key,
-      // 卡片里的文件行要和详情面板一样能点开 diff，所以把同一个 opener 传进去。
-      inject: () => ({
-        openDiff: (taskId: string, title: string, index: number) => ctx.sidebarRight.openResource(diffAddress({ taskId, title }), { params: { index } }),
-        call,
-        ui,
-        t,
-        // 卡片里点子任务：打开面板并聚焦到这条任务。
-        openTask: (taskId: string) => {
-          requestFocus(taskId)
-          ctx.sidebarRight.openTab('dev-flow')
-        },
-      }),
-    }, ToolCard))
-    return () => { for (const unregister of unregisters) unregister() }
-  }), 'dev-flow: tool card')
-
-  // 回复末尾的任务卡：把 dev_flow 的工具结果登记成本轮的一种会话事件，
-  // turnTail 再从「本轮」里取，天然按会话与轮次隔离（不会像上一版那样串会话）。
-  ctx.effect(() => ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
-    name: 'conversation.chat.turnTail',
-    id: PACKAGE_NAME,
-    locale: NAMESPACE,
-    order: 40,
-    inject: () => ({
-      openDiff: (taskId: string, title: string, index: number) => ctx.sidebarRight.openResource(diffAddress({ taskId, title }), { params: { index } }),
-      call,
-      ui,
-      t,
-      openTask: (taskId: string) => {
-        requestFocus(taskId)
-        ctx.sidebarRight.openTab('dev-flow')
-      },
-    }),
-  }, TurnTailCard)), 'dev-flow: turn card')
 
   ctx.effect(() => ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
     name: 'plugins.bundle.config',

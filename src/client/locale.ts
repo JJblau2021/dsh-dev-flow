@@ -241,6 +241,8 @@ export const zh: Record<string, string> = {
   'agents.empty': '没有子代理',
   'status.running': '运行中',
   'status.none': '未建立',
+  'card.a2uiInvalid': '任务卡数据无效',
+  'markdown.footnotes': '脚注',
 }
 
 export const en: Record<string, string> = {
@@ -483,4 +485,6 @@ export const en: Record<string, string> = {
   'hint.order': 'Merge order follows the selection',
   'hint.pick': 'Select pending tasks first',
   'hint.baseMismatch': 'Selected tasks use different baselines; review them in separate batches',
+  'card.a2uiInvalid': 'Invalid task card data',
+  'markdown.footnotes': 'Footnotes',
 }

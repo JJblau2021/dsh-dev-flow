@@ -1303,7 +1303,7 @@ function OpenInApp({ path, t, openApps, openPath }) {
   });
   const [open, setOpen] = useState2(false);
   const box = React.useRef(null);
-  const ready = path !== "" && openPath !== void 0;
+  const ready2 = path !== "" && openPath !== void 0;
   useEffect2(() => {
     let alive = true;
     if (path === "" || openApps === void 0) {
@@ -1367,7 +1367,7 @@ function OpenInApp({ path, t, openApps, openPath }) {
       className: "df-openin-main",
       "aria-label": t("review.openInApp"),
       title: current === void 0 ? t("review.openInApp") : t("review.openInApp") + " \xB7 " + current.name,
-      disabled: !ready || current === void 0,
+      disabled: !ready2 || current === void 0,
       onClick: () => {
         if (current !== void 0) launch(current);
       }
@@ -1380,7 +1380,7 @@ function OpenInApp({ path, t, openApps, openPath }) {
       className: "df-openin-more",
       "aria-label": t("review.openInApp"),
       "aria-expanded": open,
-      disabled: !ready,
+      disabled: !ready2,
       onClick: () => setOpen((prev) => !prev)
     },
     /* @__PURE__ */ React.createElement("svg", { width: "12", height: "12", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "m6 9 6 6 6-6" }))
@@ -1833,7 +1833,9 @@ var zh = {
   "agents.running": "\u8FD0\u884C\u4E2D",
   "agents.empty": "\u6CA1\u6709\u5B50\u4EE3\u7406",
   "status.running": "\u8FD0\u884C\u4E2D",
-  "status.none": "\u672A\u5EFA\u7ACB"
+  "status.none": "\u672A\u5EFA\u7ACB",
+  "card.a2uiInvalid": "\u4EFB\u52A1\u5361\u6570\u636E\u65E0\u6548",
+  "markdown.footnotes": "\u811A\u6CE8"
 };
 var en = {
   "tab.title": "dev-flow",
@@ -2072,7 +2074,9 @@ var en = {
   "status.rejected": "Rejected",
   "hint.order": "Merge order follows the selection",
   "hint.pick": "Select pending tasks first",
-  "hint.baseMismatch": "Selected tasks use different baselines; review them in separate batches"
+  "hint.baseMismatch": "Selected tasks use different baselines; review them in separate batches",
+  "card.a2uiInvalid": "Invalid task card data",
+  "markdown.footnotes": "Footnotes"
 };
 
 // src/client/sheet.ts
@@ -3006,9 +3010,6 @@ function ModelField({ ui, label, value, catalog, error, onChange }) {
     choice?.reasoningEffort === item.id ? /* @__PURE__ */ React.createElement("span", { className: "df-model-check" }, "\u2713") : null
   )))));
 }
-
-// src/client/tool-shared.ts
-var DEV_FLOW_TOOL = "dev_flow";
 
 // src/client/panel/Panel.tsx
 var import_react4 = require("react");
@@ -3963,36 +3964,19 @@ function ProjectItem({ project, tasks, t, picked, onSelect }) {
   );
 }
 
-// src/client/TurnTailCard.tsx
+// src/client/a2ui-card.tsx
 var React4 = __toESM(require("react"), 1);
 
-// src/client/ToolCard.tsx
+// src/client/CardView.tsx
 var React3 = __toESM(require("react"), 1);
 var import_react5 = require("react");
 
-// src/client/tool-store.ts
-var latest = /* @__PURE__ */ new Map();
-var KEEP = 40;
-function recordCard(sessionId, text) {
-  if (sessionId === "" || text === "") return;
-  latest.delete(sessionId);
-  latest.set(sessionId, text);
-  if (latest.size > KEEP) {
-    const oldest = latest.keys().next();
-    if (!oldest.done) latest.delete(oldest.value);
-  }
-}
-function latestCard(sessionId) {
-  if (sessionId === "") return "";
-  return latest.get(sessionId) ?? "";
-}
-
 // src/client/tool-card.module.css
-register("/* \u4F1A\u8BDD\u91CC\u7684\u4EFB\u52A1\u5361\uFF1A\u5B57\u6BB5\u4E0E\u6392\u7248\u7167\u300C\u4EFB\u52A1\u8BE6\u60C5\u300D\u5B50\u9762\u677F\uFF0C\u53EA\u7528\u4E3B\u9898 token\u3002 */\n\n.df-card-7d3a76 {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  margin: 4px 0;\n  padding: 8px 12px 10px;\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-layer-1);\n}\n\n.df-head-7d3a76 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 2px 0 6px;\n  min-width: 0;\n}\n\n.df-icon-7d3a76 {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 18px;\n  height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-icon-7d3a76 svg { width: 16px; height: 16px; }\n\n.df-title-7d3a76 {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 13px;\n  line-height: 20px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n}\n\n.df-running-7d3a76 {\n  flex: none;\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--dsw-alias-state-business-primary);\n}\n\n.df-kvGrid-7d3a76 {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  column-gap: 24px;\n}\n\n.df-kvRow-7d3a76 {\n  display: flex;\n  gap: 12px;\n  align-items: baseline;\n  min-height: 26px;\n  padding: 3px 0;\n  min-width: 0;\n}\n\n.df-kvLabel-7d3a76 {\n  flex: none;\n  width: 56px;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-kvValue-7d3a76 {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-children-7d3a76 {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  padding-top: 4px;\n}\n\n.df-child-7d3a76 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 24px;\n  min-width: 0;\n}\n\n.df-childIcon-7d3a76 {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 18px;\n  height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-childIcon-7d3a76 svg { width: 16px; height: 16px; }\n\n.df-childTitle-7d3a76 {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-state-7d3a76 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  flex: none;\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n  white-space: nowrap;\n}\n\n.df-lamp-7d3a76 { width: 6px; height: 6px; border-radius: 50%; flex: none; }\n.df-lampOk-7d3a76 { background: var(--dsw-alias-state-success-primary); }\n.df-lampWarn-7d3a76 { background: var(--dsw-alias-state-warn-primary); }\n.df-lampErr-7d3a76 { background: var(--dsw-alias-state-error-primary); }\n.df-lampIdle-7d3a76 { background: var(--dsw-alias-label-tertiary); }\n\n.df-lampRun-7d3a76,\n.df-lampPulse-7d3a76 {\n  width: 7px;\n  height: 7px;\n  background: var(--dsw-alias-state-business-primary);\n  animation: cardBreathe 1.9s ease-in-out infinite;\n}\n\n.df-lampPulse-7d3a76 { background: var(--dsw-alias-state-warn-primary); }\n\n@keyframes cardBreathe {\n  0%, 100% { opacity: 1; }\n  50% { opacity: 0.45; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .df-lampRun-7d3a76,\n  .df-lampPulse-7d3a76 { animation: none; }\n}\n\n/* \u300C\u6539\u52A8 N \u4E2A\u6587\u4EF6\u300D\u6BB5\u843D\uFF1A\u4E0E\u8BE6\u60C5\u9762\u677F\u540C\u4E00\u7EC4\u6570\u503C\uFF0812px \u4E8C\u7EA7\u58A8\u8272 + \u7B49\u5BBD\u8DEF\u5F84 + \u7EA2\u7EFF\u884C\u6570\uFF09\u3002 */\n.df-sectionLabel-7d3a76 {\n  padding: 8px 0 2px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-fileRow-7d3a76 {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  height: 24px;\n  min-width: 0;\n}\n\n.df-filePath-7d3a76 {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-family: var(--dsw-alias-font-mono, ui-monospace, monospace);\n  font-size: 11px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-fileAdd-7d3a76 {\n  flex: none;\n  font-size: 11px;\n  color: var(--dsw-alias-state-success-primary, #15803d);\n}\n\n.df-fileDel-7d3a76 {\n  flex: none;\n  font-size: 11px;\n  color: var(--dsw-alias-state-error-primary, #d1242f);\n}\n\n/* \u9996\u884C\u5C3E\u90E8\u7684\u8865\u5145\u8BF4\u660E\uFF08\u5982\u300C\u69FD\u4F4D\u5DF2\u91CA\u653E\uFF0C\u5206\u652F\u4FDD\u7559\u300D\uFF09\uFF0C\u5355\u72EC\u4E00\u884C\u3001\u4E0D\u6324\u72B6\u6001\u3002 */\n.df-note-7d3a76 {\n  padding: 0 0 4px 26px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n/* \u6587\u4EF6\u884C\u53EF\u70B9\uFF1A\u70B9\u5F00\u4E0E\u8BE6\u60C5\u9762\u677F\u76F8\u540C\u7684 diff \u9875\u3002 */\nbutton.df-fileRow-7d3a76 {\n  /* \u6587\u5B57\u4ECD\u7F29\u5728\u5361\u7247\u5185\u5BB9\u533A\u91CC\uFF08\u5DE6\u53F3\u5404\u7559 4px\uFF09\uFF0C\u60AC\u505C\u5E95\u8272\u5411\u5916\u591A\u94FA 4px\uFF1B\n     \u5BBD\u5EA6\u8865\u56DE\u4E24\u4FA7\u8D1F\u5916\u8FB9\u8DDD\uFF0C\u53F3\u7F18\u624D\u4E0E\u6807\u9898\u7684\u72B6\u6001\u8BCD\u5BF9\u9F50\u3002 */\n  width: calc(100% + 8px);\n  padding: 0 4px;\n  border: 0;\n  margin: 0 -4px;\n  background: transparent;\n  border-radius: var(--dsw-radius-xs, 4px);\n  cursor: pointer;\n  text-align: left;\n  font: inherit;\n}\n\nbutton.df-fileRow-7d3a76:disabled { cursor: default; }\n\n@media (hover: hover) {\n  button.df-fileRow-7d3a76:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); }\n}\n\n/* \u5B50\u4EFB\u52A1\u884C\u53EF\u70B9\uFF1A\u8DF3\u5230\u4FA7\u8FB9\u680F\u7684\u4EFB\u52A1\u8BE6\u60C5\uFF1B\u60AC\u505C\u51FA\u6C14\u6CE1\u3002 */\nbutton.df-child-7d3a76 {\n  width: calc(100% + 8px);\n  padding: 0 4px;\n  border: 0;\n  margin: 0 -4px;\n  background: transparent;\n  border-radius: var(--dsw-radius-xs, 4px);\n  cursor: pointer;\n  text-align: left;\n  font: inherit;\n}\n\nbutton.df-child-7d3a76:disabled { cursor: default; }\n\n@media (hover: hover) {\n  button.df-child-7d3a76:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); }\n}\n\n.df-bubble-7d3a76 { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; }\n.df-bubbleTitle-7d3a76 { font-size: 13px; font-weight: 500; color: var(--dsw-alias-label-primary); }\n.df-bubbleRow-7d3a76 { display: flex; gap: 12px; font-size: 12px; line-height: 18px; }\n.df-bubbleKey-7d3a76 { flex: none; width: 32px; color: var(--dsw-alias-label-tertiary); }\n.df-bubbleValue-7d3a76 { color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n\n/* \u6807\u9898\u53EF\u70B9\uFF1A\u8DF3\u53F3\u4FA7\u680F\u7684\u4EFB\u52A1\u8BE6\u60C5\u5B50\u9762\u677F\u3002 */\nbutton.df-titleAction-7d3a76 {\n  padding: 0;\n  border: 0;\n  margin: 0;\n  background: transparent;\n  /* \u4E0E\u8BE6\u60C5\u9762\u677F\u7684 .df-detailHeadTitle-7d3a76 \u5B8C\u5168\u4E00\u81F4\uFF1A13/20\u3001500\uFF1B\u70B9\u51FB\u6837\u5F0F\u53EA\u989D\u5916\u52A0\u4E0B\u5212\u7EBF\u3002 */\n  font-family: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  font-weight: 500;\n  color: inherit;\n  text-align: left;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  cursor: pointer;\n}\n\n@media (hover: hover) {\n  button.df-titleAction-7d3a76:hover { text-decoration: underline; text-underline-offset: 2px; }\n}\n\n/* \u6CA1\u6709\u4EFB\u52A1\u6807\u8BB0\u7684\u5DE5\u5177\u7ED3\u679C\uFF1A\u6309\u666E\u901A\u6587\u672C\u663E\u793A\uFF0C\u4E0D\u5957\u5361\u7247\u5916\u58F3\u3002 */\n.df-plain-7d3a76 {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  white-space: pre-wrap;\n}\n");
-var tool_card_default = { "card": "df-card-7d3a76", "head": "df-head-7d3a76", "icon": "df-icon-7d3a76", "title": "df-title-7d3a76", "running": "df-running-7d3a76", "kvGrid": "df-kvGrid-7d3a76", "kvRow": "df-kvRow-7d3a76", "kvLabel": "df-kvLabel-7d3a76", "kvValue": "df-kvValue-7d3a76", "children": "df-children-7d3a76", "child": "df-child-7d3a76", "childIcon": "df-childIcon-7d3a76", "childTitle": "df-childTitle-7d3a76", "state": "df-state-7d3a76", "lamp": "df-lamp-7d3a76", "lampOk": "df-lampOk-7d3a76", "lampWarn": "df-lampWarn-7d3a76", "lampErr": "df-lampErr-7d3a76", "lampIdle": "df-lampIdle-7d3a76", "lampRun": "df-lampRun-7d3a76", "lampPulse": "df-lampPulse-7d3a76", "sectionLabel": "df-sectionLabel-7d3a76", "fileRow": "df-fileRow-7d3a76", "filePath": "df-filePath-7d3a76", "fileAdd": "df-fileAdd-7d3a76", "fileDel": "df-fileDel-7d3a76", "note": "df-note-7d3a76", "bubble": "df-bubble-7d3a76", "bubbleTitle": "df-bubbleTitle-7d3a76", "bubbleRow": "df-bubbleRow-7d3a76", "bubbleKey": "df-bubbleKey-7d3a76", "bubbleValue": "df-bubbleValue-7d3a76", "titleAction": "df-titleAction-7d3a76", "detailHeadTitle": "df-detailHeadTitle-7d3a76", "plain": "df-plain-7d3a76" };
+register("/* \u4F1A\u8BDD\u91CC\u7684\u4EFB\u52A1\u5361\uFF1A\u5B57\u6BB5\u4E0E\u6392\u7248\u7167\u300C\u4EFB\u52A1\u8BE6\u60C5\u300D\u5B50\u9762\u677F\uFF0C\u53EA\u7528\u4E3B\u9898 token\u3002 */\n\n.df-card-d52ea7 {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  margin: 4px 0;\n  padding: 8px 12px 10px;\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: var(--dsw-radius-md);\n  background: var(--dsw-alias-bg-layer-1);\n}\n\n/* \u5BF9\u8BDD\u91CC\u7531 A2UI \u56F4\u680F\u627F\u8F7D\u65F6\uFF0C\u5916\u6846\u3001\u6807\u9898\u680F\u548C\u7559\u767D\u90FD\u5C5E\u4E8E\u56F4\u680F\uFF0C\u5361\u7247\u672C\u8EAB\u53EA\u4FDD\u7559\u5185\u5BB9\u6392\u7248\u3002 */\n.df-card-d52ea7.df-embedded-d52ea7 {\n  margin: 0;\n  padding: 0;\n  border: 0;\n  border-radius: 0;\n  background: transparent;\n}\n\n.df-invalid-d52ea7 {\n  padding: 4px 0;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-state-error-primary);\n}\n\n.df-head-d52ea7 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 2px 0 6px;\n  min-width: 0;\n}\n\n.df-icon-d52ea7 {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 18px;\n  height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-icon-d52ea7 svg { width: 16px; height: 16px; }\n\n.df-title-d52ea7 {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 13px;\n  line-height: 20px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n}\n\n.df-running-d52ea7 {\n  flex: none;\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--dsw-alias-state-business-primary);\n}\n\n.df-kvGrid-d52ea7 {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  column-gap: 24px;\n}\n\n.df-kvRow-d52ea7 {\n  display: flex;\n  gap: 12px;\n  align-items: baseline;\n  min-height: 26px;\n  padding: 3px 0;\n  min-width: 0;\n}\n\n.df-kvLabel-d52ea7 {\n  flex: none;\n  width: 56px;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-kvValue-d52ea7 {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-children-d52ea7 {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  padding-top: 4px;\n}\n\n.df-child-d52ea7 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 24px;\n  min-width: 0;\n}\n\n.df-childIcon-d52ea7 {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 18px;\n  height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-childIcon-d52ea7 svg { width: 16px; height: 16px; }\n\n.df-childTitle-d52ea7 {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-state-d52ea7 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  flex: none;\n  font-size: 12px;\n  line-height: 16px;\n  color: var(--dsw-alias-label-tertiary);\n  white-space: nowrap;\n}\n\n.df-lamp-d52ea7 { width: 6px; height: 6px; border-radius: 50%; flex: none; }\n.df-lampOk-d52ea7 { background: var(--dsw-alias-state-success-primary); }\n.df-lampWarn-d52ea7 { background: var(--dsw-alias-state-warn-primary); }\n.df-lampErr-d52ea7 { background: var(--dsw-alias-state-error-primary); }\n.df-lampIdle-d52ea7 { background: var(--dsw-alias-label-tertiary); }\n\n.df-lampRun-d52ea7,\n.df-lampPulse-d52ea7 {\n  width: 7px;\n  height: 7px;\n  background: var(--dsw-alias-state-business-primary);\n  animation: cardBreathe 1.9s ease-in-out infinite;\n}\n\n.df-lampPulse-d52ea7 { background: var(--dsw-alias-state-warn-primary); }\n\n@keyframes cardBreathe {\n  0%, 100% { opacity: 1; }\n  50% { opacity: 0.45; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .df-lampRun-d52ea7,\n  .df-lampPulse-d52ea7 { animation: none; }\n}\n\n/* \u300C\u6539\u52A8 N \u4E2A\u6587\u4EF6\u300D\u6BB5\u843D\uFF1A\u4E0E\u8BE6\u60C5\u9762\u677F\u540C\u4E00\u7EC4\u6570\u503C\uFF0812px \u4E8C\u7EA7\u58A8\u8272 + \u7B49\u5BBD\u8DEF\u5F84 + \u7EA2\u7EFF\u884C\u6570\uFF09\u3002 */\n.df-sectionLabel-d52ea7 {\n  padding: 8px 0 2px;\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-tertiary);\n}\n\n.df-fileRow-d52ea7 {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  height: 24px;\n  min-width: 0;\n}\n\n.df-filePath-d52ea7 {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-family: var(--dsw-alias-font-mono, ui-monospace, monospace);\n  font-size: 11px;\n  color: var(--dsw-alias-label-secondary);\n}\n\n.df-fileAdd-d52ea7 {\n  flex: none;\n  font-size: 11px;\n  color: var(--dsw-alias-state-success-primary, #15803d);\n}\n\n.df-fileDel-d52ea7 {\n  flex: none;\n  font-size: 11px;\n  color: var(--dsw-alias-state-error-primary, #d1242f);\n}\n\n/* \u6587\u4EF6\u884C\u53EF\u70B9\uFF1A\u70B9\u5F00\u4E0E\u8BE6\u60C5\u9762\u677F\u76F8\u540C\u7684 diff \u9875\u3002 */\nbutton.df-fileRow-d52ea7 {\n  /* \u6587\u5B57\u4ECD\u7F29\u5728\u5361\u7247\u5185\u5BB9\u533A\u91CC\uFF08\u5DE6\u53F3\u5404\u7559 4px\uFF09\uFF0C\u60AC\u505C\u5E95\u8272\u5411\u5916\u591A\u94FA 4px\uFF1B\n     \u5BBD\u5EA6\u8865\u56DE\u4E24\u4FA7\u8D1F\u5916\u8FB9\u8DDD\uFF0C\u53F3\u7F18\u624D\u4E0E\u6807\u9898\u7684\u72B6\u6001\u8BCD\u5BF9\u9F50\u3002 */\n  width: calc(100% + 8px);\n  padding: 0 4px;\n  border: 0;\n  margin: 0 -4px;\n  background: transparent;\n  border-radius: var(--dsw-radius-xs, 4px);\n  cursor: pointer;\n  text-align: left;\n  font: inherit;\n}\n\nbutton.df-fileRow-d52ea7:disabled { cursor: default; }\n\n@media (hover: hover) {\n  button.df-fileRow-d52ea7:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); }\n}\n\n/* \u5B50\u4EFB\u52A1\u884C\u53EF\u70B9\uFF1A\u8DF3\u5230\u4FA7\u8FB9\u680F\u7684\u4EFB\u52A1\u8BE6\u60C5\uFF1B\u60AC\u505C\u51FA\u6C14\u6CE1\u3002 */\nbutton.df-child-d52ea7 {\n  width: calc(100% + 8px);\n  padding: 0 4px;\n  border: 0;\n  margin: 0 -4px;\n  background: transparent;\n  border-radius: var(--dsw-radius-xs, 4px);\n  cursor: pointer;\n  text-align: left;\n  font: inherit;\n}\n\nbutton.df-child-d52ea7:disabled { cursor: default; }\n\n@media (hover: hover) {\n  button.df-child-d52ea7:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); }\n}\n\n.df-bubble-d52ea7 { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; }\n.df-bubbleTitle-d52ea7 { font-size: 13px; font-weight: 500; color: var(--dsw-alias-label-primary); }\n.df-bubbleRow-d52ea7 { display: flex; gap: 12px; font-size: 12px; line-height: 18px; }\n.df-bubbleKey-d52ea7 { flex: none; width: 32px; color: var(--dsw-alias-label-tertiary); }\n.df-bubbleValue-d52ea7 { color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n\n/* \u6807\u9898\u53EF\u70B9\uFF1A\u8DF3\u53F3\u4FA7\u680F\u7684\u4EFB\u52A1\u8BE6\u60C5\u5B50\u9762\u677F\u3002 */\nbutton.df-titleAction-d52ea7 {\n  padding: 0;\n  border: 0;\n  margin: 0;\n  background: transparent;\n  /* \u4E0E\u8BE6\u60C5\u9762\u677F\u7684 .df-detailHeadTitle-d52ea7 \u5B8C\u5168\u4E00\u81F4\uFF1A13/20\u3001500\uFF1B\u70B9\u51FB\u6837\u5F0F\u53EA\u989D\u5916\u52A0\u4E0B\u5212\u7EBF\u3002 */\n  font-family: inherit;\n  font-size: 13px;\n  line-height: 20px;\n  font-weight: 500;\n  color: inherit;\n  text-align: left;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  cursor: pointer;\n}\n\n@media (hover: hover) {\n  button.df-titleAction-d52ea7:hover { text-decoration: underline; text-underline-offset: 2px; }\n}\n\n/* \u6CA1\u6709\u4EFB\u52A1\u6807\u8BB0\u7684\u5DE5\u5177\u7ED3\u679C\uFF1A\u6309\u666E\u901A\u6587\u672C\u663E\u793A\uFF0C\u4E0D\u5957\u5361\u7247\u5916\u58F3\u3002 */\n.df-plain-d52ea7 {\n  font-size: 12px;\n  line-height: 18px;\n  color: var(--dsw-alias-label-secondary);\n  white-space: pre-wrap;\n}\n");
+var tool_card_default = { "card": "df-card-d52ea7", "embedded": "df-embedded-d52ea7", "invalid": "df-invalid-d52ea7", "head": "df-head-d52ea7", "icon": "df-icon-d52ea7", "title": "df-title-d52ea7", "running": "df-running-d52ea7", "kvGrid": "df-kvGrid-d52ea7", "kvRow": "df-kvRow-d52ea7", "kvLabel": "df-kvLabel-d52ea7", "kvValue": "df-kvValue-d52ea7", "children": "df-children-d52ea7", "child": "df-child-d52ea7", "childIcon": "df-childIcon-d52ea7", "childTitle": "df-childTitle-d52ea7", "state": "df-state-d52ea7", "lamp": "df-lamp-d52ea7", "lampOk": "df-lampOk-d52ea7", "lampWarn": "df-lampWarn-d52ea7", "lampErr": "df-lampErr-d52ea7", "lampIdle": "df-lampIdle-d52ea7", "lampRun": "df-lampRun-d52ea7", "lampPulse": "df-lampPulse-d52ea7", "sectionLabel": "df-sectionLabel-d52ea7", "fileRow": "df-fileRow-d52ea7", "filePath": "df-filePath-d52ea7", "fileAdd": "df-fileAdd-d52ea7", "fileDel": "df-fileDel-d52ea7", "bubble": "df-bubble-d52ea7", "bubbleTitle": "df-bubbleTitle-d52ea7", "bubbleRow": "df-bubbleRow-d52ea7", "bubbleKey": "df-bubbleKey-d52ea7", "bubbleValue": "df-bubbleValue-d52ea7", "titleAction": "df-titleAction-d52ea7", "detailHeadTitle": "df-detailHeadTitle-d52ea7", "plain": "df-plain-d52ea7" };
 
-// src/client/ToolCard.tsx
-var STATUS_LABEL = {
+// src/client/card-model.ts
+var CARD_STATUS_LABEL = {
   developing: "\u5F00\u53D1\u4E2D",
   waiting: "\u7B49\u5F85",
   scheduling: "\u8C03\u5EA6\u4E2D",
@@ -4008,6 +3992,64 @@ var STATUS_LABEL = {
   stopped: "\u5DF2\u505C\u6B62",
   abandoned: "\u5DF2\u653E\u5F03"
 };
+function recordOf(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? value : null;
+}
+function textOf2(value) {
+  return typeof value === "string" ? value : "";
+}
+function normalizeCardModel(value) {
+  const raw = recordOf(value);
+  if (raw === null) return null;
+  if (raw.kind === "plain") return { kind: "plain", text: textOf2(raw.text) };
+  if (raw.kind !== "task") return null;
+  const fields = [];
+  if (Array.isArray(raw.fields)) {
+    for (const item of raw.fields) {
+      const field = recordOf(item);
+      if (field !== null) fields.push({ label: textOf2(field.label), value: textOf2(field.value) });
+    }
+  }
+  const children = [];
+  if (Array.isArray(raw.children)) {
+    for (const item of raw.children) {
+      const child = recordOf(item);
+      if (child === null) continue;
+      if (child.kind === "section") {
+        children.push({ kind: "section", title: textOf2(child.title) });
+      } else if (child.kind === "file") {
+        children.push({
+          kind: "file",
+          title: textOf2(child.title),
+          added: textOf2(child.added),
+          deleted: textOf2(child.deleted)
+        });
+      } else if (child.kind === "task") {
+        children.push({
+          kind: "task",
+          title: textOf2(child.title),
+          status: textOf2(child.status),
+          taskKey: textOf2(child.taskKey)
+        });
+      }
+    }
+  }
+  return {
+    kind: "task",
+    isAcceptTask: raw.isAcceptTask === true,
+    taskId: textOf2(raw.taskId),
+    taskTitle: textOf2(raw.taskTitle),
+    title: textOf2(raw.title),
+    phase: textOf2(raw.phase),
+    running: raw.running === true,
+    status: textOf2(raw.status),
+    note: textOf2(raw.note),
+    fields,
+    children
+  };
+}
+
+// src/client/CardView.tsx
 var LAMP = {
   run: tool_card_default.lampRun,
   pulse: tool_card_default.lampPulse,
@@ -4016,105 +4058,10 @@ var LAMP = {
   err: tool_card_default.lampErr,
   idle: tool_card_default.lampIdle
 };
-function readArgs(props) {
-  const block = props.block ?? {};
-  for (const candidate of [block.args, props.args, block.argsRaw]) {
-    try {
-      const value = typeof candidate === "function" ? candidate() : candidate;
-      if (value !== null && typeof value === "object") return value;
-    } catch {
-    }
-  }
-  return {};
-}
-function textOf2(value) {
-  if (typeof value === "string") return value;
-  if (Array.isArray(value)) {
-    return value.map((part) => typeof part === "string" ? part : typeof part?.text === "string" ? part.text : "").join("\n").trim();
-  }
-  const text = value?.text;
-  return typeof text === "string" ? text : "";
-}
-function readResult(props) {
-  const block = props.block ?? {};
-  for (const candidate of [block.content, block.result, props.result, block.output]) {
-    const text = textOf2(candidate);
-    if (text.length > 0) return text;
-  }
-  return "";
-}
 function State({ status }) {
   if (status === "") return null;
   const tone = toneOf(status);
-  return /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.state }, /* @__PURE__ */ React3.createElement("span", { className: `${tool_card_default.lamp} ${LAMP[tone] ?? tool_card_default.lampIdle}`, "aria-hidden": "true" }), /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.stateText }, STATUS_LABEL[status] ?? status));
-}
-function firstText(...values) {
-  for (const value of values) if (typeof value === "string" || typeof value === "number") return String(value);
-  return "";
-}
-function turnOf(props) {
-  const block = props.block ?? {};
-  const location = block.location ?? {};
-  const call = block.call ?? {};
-  const result = block.result ?? {};
-  return firstText(location.turn, block.turn, props.turn, call.turn, result.turn);
-}
-function sessionOf(props) {
-  const block = props.block ?? {};
-  const location = block.location ?? {};
-  const call = block.call ?? {};
-  return firstText(props.sessionId, block.sessionId, location.sessionId, call.sessionId);
-}
-function ToolCard(props) {
-  try {
-    return /* @__PURE__ */ React3.createElement(ToolCardBody, { ...props });
-  } catch (error) {
-    console.error("[dev-flow] tool card render failed", error);
-    return /* @__PURE__ */ React3.createElement("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary)" } }, readResult(props) || "dev_flow");
-  }
-}
-function ToolCardBody(props) {
-  const resultText = readResult(props);
-  const phase = typeof props.phase === "string" ? props.phase : "";
-  const action = orderAction(props);
-  if (action === "") return null;
-  const args = readArgs(props);
-  const marked = phase === "result" && resultText.includes("<!--dev-flow ");
-  (0, import_react5.useEffect)(() => {
-    if (!marked) return;
-    recordCard(sessionOf(props), resultText);
-    window.dispatchEvent(new CustomEvent("dev-flow:refresh"));
-  }, [marked, resultText]);
-  const extra = props;
-  return /* @__PURE__ */ React3.createElement(
-    CardBody,
-    {
-      text: resultText,
-      action,
-      phase,
-      titleHint: typeof args.title === "string" ? args.title : "",
-      openDiff: extra.openDiff,
-      openTask: extra.openTask,
-      call: extra.call,
-      ui: extra.ui,
-      t: extra.t,
-      sessionId: String(
-        props.sessionId ?? props.block?.sessionId ?? ""
-      )
-    }
-  );
-}
-function orderAction(props) {
-  const args = readArgs(props);
-  if (typeof args.action === "string") return args.action;
-  const raw = props.block?.call?.argsRaw;
-  if (typeof raw !== "string") return "";
-  try {
-    const parsed = JSON.parse(raw);
-    return typeof parsed.action === "string" ? parsed.action : "";
-  } catch {
-    return "";
-  }
+  return /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.state }, /* @__PURE__ */ React3.createElement("span", { className: `${tool_card_default.lamp} ${LAMP[tone] ?? tool_card_default.lampIdle}`, "aria-hidden": "true" }), /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.stateText }, CARD_STATUS_LABEL[status] ?? status));
 }
 var diffCache = /* @__PURE__ */ new Map();
 function loadDiff(call, taskId, sessionId = "") {
@@ -4227,258 +4174,188 @@ function CardFileRow({
     }
   );
 }
-function CardBody({ text, action, phase = "", titleHint = "", openDiff, openTask, call, ui, t, sessionId = "" }) {
-  const running = phase === "preparing" || phase === "start";
-  const raw = text.split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
-  const markerLine = raw.find((line) => line.startsWith("<!--dev-flow "));
-  if (markerLine === void 0 && !running) {
-    return /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.plain }, text.trim() || "\u2014");
-  }
-  let marker = {};
-  if (markerLine !== void 0) {
-    try {
-      marker = JSON.parse(markerLine.replace(/^<!--dev-flow /u, "").replace(/-->$/u, ""));
-    } catch {
-      marker = {};
-    }
-  }
-  const isAcceptTask = marker.kind === "accept" || action.startsWith("accept") || action === "judge" || typeof marker.title === "string" && marker.title.startsWith("\u6279\u6B21");
-  const KindIcon = isAcceptTask ? IconAcceptTask : IconDevTask;
-  const taskId = typeof marker.id === "string" ? marker.id : "";
-  const taskTitle = typeof marker.title === "string" ? marker.title : "";
-  const childIds = Array.isArray(marker.children) ? marker.children : [];
-  const lines = raw.filter((line) => !line.startsWith("<!--dev-flow "));
-  const headline = lines[0] ?? "";
-  const parts = headline.replace(/^[^：:]*[：:]\s*/u, "").split(/\s·\s/u);
-  const title = titleHint.length > 0 ? titleHint : parts[0] ?? "";
-  const rest = parts.slice(1).map((item) => item.trim()).filter((item) => item !== "");
-  const known = rest.find((item) => STATUS_LABEL[item] !== void 0);
-  const status = known ?? rest[rest.length - 1] ?? "";
-  const note = rest.filter((item) => item !== status).join(" \xB7 ");
-  const fields = (lines[1] ?? "").split("\xB7").map((item) => item.trim()).filter((item) => item.length > 0).map((item) => {
-    const at = item.indexOf(" ");
-    return at < 0 ? { label: "", value: item } : { label: item.slice(0, at), value: item.slice(at + 1) };
-  });
-  const byTitle = /* @__PURE__ */ new Map();
-  for (const item of childIds) {
-    const title2 = typeof item?.title === "string" ? item.title : "";
-    if (title2 !== "" && !byTitle.has(title2)) byTitle.set(title2, item);
-  }
-  const childQueue = [...childIds];
-  const childUsed = /* @__PURE__ */ new Set();
-  const children = lines.slice(2).map((line) => {
-    const body = line.replace(/^›\s*/u, "");
-    const section = /^改动 (\d+) 个文件$/u.exec(body);
-    if (section !== null) return { kind: "section", title: `\u6539\u52A8 ${section[1]} \u4E2A\u6587\u4EF6`, status: "" };
-    const file = /^(.*\S)\s\+(\d+)\s−(\d+)$/u.exec(body);
-    if (file !== null) {
-      return { kind: "file", title: file[1] ?? "", status: "", added: file[2] ?? "0", deleted: file[3] ?? "0" };
-    }
-    const items = body.split(/\s·\s/u);
-    return { kind: "task", title: items[0] ?? "", status: items.length > 1 ? items[items.length - 1] : "" };
-  });
-  return /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.card, "data-phase": phase }, /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.head }, /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.icon, "aria-hidden": "true" }, /* @__PURE__ */ React3.createElement(KindIcon, null)), openTask === void 0 || taskId === "" ? /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.title }, title) : /* @__PURE__ */ React3.createElement(
-    "button",
+function CardView({
+  model,
+  openDiff,
+  openTask,
+  call,
+  ui,
+  t,
+  sessionId = "",
+  embedded = false
+}) {
+  if (model.kind === "plain") return /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.plain }, model.text.trim() || "\u2014");
+  const card = model;
+  const KindIcon = card.isAcceptTask ? IconAcceptTask : IconDevTask;
+  return /* @__PURE__ */ React3.createElement(
+    "div",
     {
-      type: "button",
-      className: `${tool_card_default.title} ${tool_card_default.titleAction}`,
-      onClick: () => openTask(taskId),
-      title
+      className: `${tool_card_default.card}${embedded ? ` ${tool_card_default.embedded}` : ""}`,
+      "data-phase": card.phase,
+      "data-a2ui-card": embedded ? "true" : void 0
     },
-    title
-  ), running ? /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.running }, "\u8FDB\u884C\u4E2D") : null, /* @__PURE__ */ React3.createElement(State, { status })), note === "" ? null : /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.note }, note), fields.length > 0 ? /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.kvGrid }, fields.map((field, index) => /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.kvRow, key: `${field.label}-${index}` }, /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.kvLabel }, field.label), /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.kvValue }, field.value)))) : null, children.length > 0 ? /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.children }, children.map((child, index) => {
-    if (child.kind === "section") {
-      return /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.sectionLabel, key: `section-${index}` }, child.title);
-    }
-    if (child.kind === "file") {
-      const fileIndex = children.slice(0, index).filter((item) => item.kind === "file").length;
+    /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.head }, /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.icon, "aria-hidden": "true" }, /* @__PURE__ */ React3.createElement(KindIcon, null)), openTask === void 0 || card.taskId === "" ? /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.title }, card.title) : /* @__PURE__ */ React3.createElement(
+      "button",
+      {
+        type: "button",
+        className: `${tool_card_default.title} ${tool_card_default.titleAction}`,
+        onClick: () => openTask(card.taskId),
+        title: card.title
+      },
+      card.title
+    ), card.running ? /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.running }, "\u8FDB\u884C\u4E2D") : null, /* @__PURE__ */ React3.createElement(State, { status: card.status })),
+    card.note === "" ? null : /* @__PURE__ */ React3.createElement(Alert, { items: [card.note] }),
+    card.fields.length > 0 ? /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.kvGrid }, card.fields.map((field, index) => /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.kvRow, key: `${field.label}-${index}` }, /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.kvLabel }, field.label), /* @__PURE__ */ React3.createElement("span", { className: tool_card_default.kvValue }, field.value)))) : null,
+    card.children.length > 0 ? /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.children }, card.children.map((child, index) => {
+      if (child.kind === "section") {
+        return /* @__PURE__ */ React3.createElement("div", { className: tool_card_default.sectionLabel, key: `section-${index}` }, child.title);
+      }
+      if (child.kind === "file") {
+        const fileIndex = card.children.slice(0, index).filter((item) => item.kind === "file").length;
+        return /* @__PURE__ */ React3.createElement(
+          CardFileRow,
+          {
+            key: `file-${index}`,
+            path: child.title,
+            added: child.added,
+            deleted: child.deleted,
+            taskId: card.taskId,
+            title: card.taskTitle,
+            index: fileIndex,
+            onOpen: openDiff,
+            call,
+            ui,
+            t,
+            sessionId
+          }
+        );
+      }
       return /* @__PURE__ */ React3.createElement(
-        CardFileRow,
+        CardChildRow,
         {
-          key: `file-${index}`,
-          path: child.title,
-          added: child.added ?? "0",
-          deleted: child.deleted ?? "0",
-          taskId,
-          title: taskTitle,
-          index: fileIndex,
-          onOpen: openDiff,
+          key: `${child.title}-${index}`,
+          title: child.title,
+          status: child.status,
+          taskKey: child.taskKey,
           call,
           ui,
           t,
+          onOpen: openTask,
           sessionId
         }
       );
-    }
-    const matched = byTitle.get(child.title);
-    if (matched?.id !== void 0) childUsed.add(matched.id);
-    let linked = matched;
-    while (linked === void 0) {
-      const next = childQueue.shift();
-      if (next === void 0) break;
-      if (next.id !== void 0 && childUsed.has(next.id)) continue;
-      linked = next;
-    }
-    if (linked?.id !== void 0) childUsed.add(linked.id);
-    return /* @__PURE__ */ React3.createElement(
-      CardChildRow,
-      {
-        key: `${child.title}-${index}`,
-        title: child.title,
-        status: child.status ?? "",
-        taskKey: linked?.id ?? "",
-        call,
-        ui,
-        t,
-        onOpen: openTask,
-        sessionId
-      }
-    );
-  })) : null);
+    })) : null
+  );
 }
 
-// src/client/TurnTailCard.tsx
-function splitCards(text) {
-  const parts = text.split(/\n\s*\n/);
-  const cards = parts.filter((part) => markerPayload(part) !== null);
-  if (cards.length > 0) return cards;
-  const single = cards.length === 0 && markerPayload(text) !== null ? [text] : [];
-  return single;
+// src/client/a2ui-card.tsx
+var CARD_A2UI_COMPONENT = "dev-flow:TaskCard";
+var CARD_A2UI_SURFACE_ID = "dev-flow-task-card";
+var ready = false;
+var listeners = /* @__PURE__ */ new Set();
+function setCardA2UIReady(next) {
+  if (ready === next) return;
+  ready = next;
+  for (const listener of [...listeners]) listener();
 }
-function findCardTexts(value, depth = 0, out = []) {
-  if (depth > 8 || out.length >= 3) return out;
-  if (typeof value === "string") {
-    if (markerPayload(value) !== null) for (const card of splitCards(value)) out.push(card);
-    return out;
-  }
-  if (value === null || typeof value !== "object") return out;
-  if (Array.isArray(value)) {
-    for (let index = value.length - 1; index >= 0 && out.length < 3; index -= 1) findCardTexts(value[index], depth + 1, out);
-    return out;
-  }
-  for (const item of Object.values(value)) {
-    if (out.length >= 3) break;
-    findCardTexts(item, depth + 1, out);
-  }
-  return out;
-}
-var IDENTITY = (state) => state;
-function callHook(props, name) {
-  const hook = props[name];
-  if (typeof hook !== "function") return void 0;
-  try {
-    return hook(IDENTITY);
-  } catch {
-    return void 0;
-  }
-}
-var MARKER_RE = /<!--dev-flow\s+(\{[\s\S]*?\})-->/;
-function markerPayload(text) {
-  const hit = MARKER_RE.exec(text);
-  if (hit === null) return null;
-  try {
-    const parsed = JSON.parse(hit[1]);
-    return typeof parsed?.id === "string" && parsed.id !== "" ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-function toNum(value) {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))) return Number(value);
-  return null;
-}
-function boundsOfTurn(trajectory, turnId) {
-  if (trajectory === null || typeof trajectory !== "object") return null;
-  const nodes = trajectory.eventNodes;
-  if (!Array.isArray(nodes)) return null;
-  const mine = [];
-  const later = [];
-  const target = Number(turnId);
-  for (const node of nodes) {
-    if (node === null || typeof node !== "object") continue;
-    const record = node;
-    const turn = toNum(record.turn);
-    const seq = toNum(record.seq);
-    if (turn === null || seq === null) continue;
-    if (turn === target) mine.push(seq);
-    else if (turn > target && Number.isFinite(turn)) later.push(seq);
-  }
-  if (mine.length === 0) return null;
-  const start = Math.min(...mine);
-  const end = later.length === 0 ? Number.POSITIVE_INFINITY : Math.min(...later) - 1;
-  return end >= start ? [start, end] : null;
-}
-function findCardTextsInBounds(trajectory, bounds) {
-  if (trajectory === null || typeof trajectory !== "object") return [];
-  const nodes = trajectory.eventNodes;
-  if (!Array.isArray(nodes)) return [];
-  const out = [];
-  for (let index = nodes.length - 1; index >= 0 && out.length < 3; index -= 1) {
-    const node = nodes[index];
-    if (node === null || typeof node !== "object") continue;
-    const seq = toNum(node.seq);
-    if (seq !== null && (seq < bounds[0] || seq > bounds[1])) continue;
-    const found = findCardTexts(node);
-    for (const card of found) {
-      const id = markerPayload(card)?.id;
-      if (typeof id !== "string") continue;
-      if (out.some((item) => markerPayload(item)?.id === id)) continue;
-      out.push(card);
+var EXAMPLE_MODEL = {
+  kind: "task",
+  isAcceptTask: false,
+  taskId: "",
+  taskTitle: "",
+  title: "\u4E3A\u4F1A\u8BDD\u4EFB\u52A1\u5361\u63A5\u5165 A2UI",
+  phase: "result",
+  running: false,
+  status: "developing",
+  note: "\u69FD\u4F4D\u5DF2\u91CA\u653E\uFF0C\u5206\u652F\u4FDD\u7559",
+  fields: [
+    { label: "\u5206\u652F", value: "df-task/demo" },
+    { label: "\u69FD\u4F4D", value: "\u5F00\u53D1 1" }
+  ],
+  children: [
+    { kind: "section", title: "\u6539\u52A8 2 \u4E2A\u6587\u4EF6" },
+    { kind: "file", title: "src/client/a2ui-card.tsx", added: "86", deleted: "0" },
+    { kind: "file", title: "src/client/CardView.tsx", added: "20", deleted: "8" },
+    { kind: "task", title: "\u8865\u5145 A2UI \u5361\u7247\u6D4B\u8BD5", status: "pending-acceptance", taskKey: "" }
+  ]
+};
+function cardA2UISurface(model, surfaceId = CARD_A2UI_SURFACE_ID, sessionId = "") {
+  return {
+    version: "1.0",
+    createSurface: {
+      surfaceId,
+      components: [
+        {
+          id: "root",
+          component: CARD_A2UI_COMPONENT,
+          card: { "@path": "/card" },
+          sessionId: { "@path": "/sessionId" }
+        }
+      ],
+      dataModel: { card: model, sessionId }
     }
-  }
-  return out;
+  };
 }
-function turnHasDevFlow(trajectory, bounds) {
-  if (trajectory === null || typeof trajectory !== "object") return false;
-  const nodes = trajectory.eventNodes;
-  if (!Array.isArray(nodes)) return false;
-  for (const node of nodes) {
-    if (node === null || typeof node !== "object") continue;
-    const seq = toNum(node.seq);
-    if (bounds !== null && seq !== null && (seq < bounds[0] || seq > bounds[1])) continue;
-    const blob = JSON.stringify(node);
-    if (blob.includes("dev_flow") && blob.includes('"action"')) {
-      return typeof node.content !== "undefined" || typeof node.blocks !== "undefined" || Array.isArray(node);
-    }
-  }
-  return false;
-}
-function TurnTailCard(props) {
-  const sessionId = sessionOf(props);
-  const turn = props.turn ?? {};
-  const turnId = typeof turn.turn === "number" || typeof turn.turn === "string" ? String(turn.turn) : turnOf(props);
-  const trajectory = callHook(props, "useTrajectory");
-  const bounds = boundsOfTurn(trajectory, turnId);
-  const cards = [
-    ...findCardTexts(props.turn),
-    ...bounds === null ? [] : findCardTextsInBounds(trajectory, bounds)
-  ];
-  const unique = [];
-  for (const card of cards) {
-    const id = markerPayload(card)?.id;
-    if (typeof id !== "string") continue;
-    if (unique.some((item) => markerPayload(item)?.id === id)) continue;
-    unique.push(card);
-  }
-  const fallback = unique.length === 0 && turnHasDevFlow(trajectory, bounds) ? latestCard(sessionId) : "";
-  const shown = unique.length > 0 ? unique : fallback === "" ? [] : [fallback];
-  if (shown.length === 0) return null;
-  const pass = props;
-  return /* @__PURE__ */ React4.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 8 } }, shown.map((text, index) => /* @__PURE__ */ React4.createElement(
-    CardBody,
+function DevFlowTaskCardA2UI({ model, deps, sessionId }) {
+  return /* @__PURE__ */ React4.createElement(
+    CardView,
     {
-      key: `${markerPayload(text)?.id ?? "card"}-${index}`,
-      text,
-      action: text.includes("\u9A8C\u6536") ? "accept_pass" : "status",
-      openTask: pass.openTask,
-      openDiff: pass.openDiff,
-      call: pass.call,
-      ui: pass.ui,
-      t: pass.t,
+      model,
+      embedded: true,
+      openTask: deps.openTask,
+      openDiff: deps.openDiff,
+      call: deps.call,
+      ui: deps.ui,
+      t: deps.t,
       sessionId
     }
-  )));
+  );
+}
+function pick(resolve, node, field) {
+  if (!(field in node)) return void 0;
+  const raw = node[field];
+  if (raw === void 0 || raw === null) return void 0;
+  if (Array.isArray(raw)) return raw;
+  return resolve(raw, field);
+}
+function devFlowTaskCardA2UIDefinition(deps) {
+  const example = cardA2UISurface(EXAMPLE_MODEL, "dev-flow-task-card-demo");
+  const metadata = {
+    title: "dev-flow \u4F1A\u8BDD\u4EFB\u52A1\u5361",
+    description: "\u5728\u5BF9\u8BDD\u91CC\u5C55\u793A dev-flow \u7684\u4EFB\u52A1\u5361\uFF0C\u53EF\u70B9\u51FB\u4EFB\u52A1\u6807\u9898\u3001\u5B50\u4EFB\u52A1\u548C\u6587\u4EF6\u884C\uFF0C\u60AC\u505C\u67E5\u770B\u8BE6\u60C5\u6216 diff \u9884\u89C8\u3002",
+    props: [
+      {
+        name: "card",
+        type: "object",
+        description: "\u4EFB\u52A1\u5361\u6A21\u578B\uFF08kind\u3001\u6807\u9898\u3001\u72B6\u6001\u3001\u5B57\u6BB5\u4E0E\u5B50\u9879\uFF09\uFF0C\u901A\u5E38\u901A\u8FC7 dataModel \u7684 /card \u8DEF\u5F84\u7ED1\u5B9A\u4F20\u5165\u3002",
+        required: true
+      },
+      {
+        name: "sessionId",
+        type: "string",
+        description: "\u4F1A\u8BDD id\uFF0C\u9009\u4E2D\u5B50\u4EFB\u52A1\u6216\u6587\u4EF6\u9884\u89C8\u65F6\u7528\u6765\u5B9A\u4F4D\u5DE5\u4F5C\u533A\uFF1B\u901A\u5E38\u7ED1\u5B9A dataModel \u7684 /sessionId\u3002"
+      }
+    ],
+    supportsChildren: false,
+    interactive: true,
+    example: {
+      title: "dev-flow \u4EFB\u52A1\u5361",
+      description: "\u5C55\u793A\u5B57\u6BB5\u548C\u6587\u4EF6\u6539\u52A8\uFF1B\u793A\u4F8B\u4E0D\u7ED1\u5B9A\u771F\u5B9E\u4EFB\u52A1\uFF0C\u70B9\u51FB\u4E0D\u4F1A\u6253\u5F00\u4EFB\u52A1\u3002",
+      code: JSON.stringify(example, null, 2)
+    }
+  };
+  return {
+    metadata,
+    render({ id, node, resolve }) {
+      const model = normalizeCardModel(pick(resolve, node, "card"));
+      if (model === null) {
+        return /* @__PURE__ */ React4.createElement("div", { className: tool_card_default.invalid }, deps.t?.("card.a2uiInvalid") ?? "\u4EFB\u52A1\u5361\u6570\u636E\u65E0\u6548");
+      }
+      const rawSessionId = pick(resolve, node, "sessionId");
+      const sessionId = typeof rawSessionId === "string" ? rawSessionId : "";
+      return /* @__PURE__ */ React4.createElement(DevFlowTaskCardA2UI, { key: id, model, deps, sessionId });
+    }
+  };
 }
 
 // src/client/plugin.tsx
@@ -4537,6 +4414,32 @@ function apply(ctx) {
     if (!envelope?.ok) throw new Error(envelope?.error?.message || "dev-flow \u8BF7\u6C42\u5931\u8D25");
     return envelope.value;
   };
+  const openDiff = (taskId, title, index) => ctx.sidebarRight.openResource(diffAddress({ taskId, title }), { params: { index } });
+  const openTask = (taskId) => {
+    requestFocus(taskId);
+    ctx.sidebarRight.openTab("dev-flow");
+  };
+  if (typeof ctx.inject === "function") {
+    ctx.inject(["a2ui"], (a2uiCtx) => {
+      const a2ui = a2uiCtx.a2ui;
+      if (a2ui?.apiVersion !== 2) return;
+      const definition2 = devFlowTaskCardA2UIDefinition({
+        t,
+        call,
+        ui,
+        openTask,
+        openDiff
+      });
+      a2uiCtx.effect(() => {
+        const dispose = a2ui.registerComponent(CARD_A2UI_COMPONENT, definition2);
+        setCardA2UIReady(true);
+        return () => {
+          setCardA2UIReady(false);
+          dispose();
+        };
+      }, "dev-flow: a2ui task card");
+    });
+  }
   ctx.effect(() => ctx.slots.inject("sidebar.right.pane.tab", () => ctx.slots.register({
     name: "sidebar.right.pane.tab",
     key: TYPE_ID,
@@ -4625,43 +4528,6 @@ function apply(ctx) {
     locale: NAMESPACE,
     inject: (sessionId) => ({ ...typeof sessionId === "string" ? { sessionId } : {}, call, ui })
   }, WorkflowSwitch)), "dev-flow: switch");
-  ctx.effect(() => ctx.slots.inject("tool.call.toolview", () => {
-    const unregisters = [DEV_FLOW_TOOL, ""].map((key) => ctx.slots.register({
-      name: "tool.call.toolview",
-      key,
-      // 卡片里的文件行要和详情面板一样能点开 diff，所以把同一个 opener 传进去。
-      inject: () => ({
-        openDiff: (taskId, title, index) => ctx.sidebarRight.openResource(diffAddress({ taskId, title }), { params: { index } }),
-        call,
-        ui,
-        t,
-        // 卡片里点子任务：打开面板并聚焦到这条任务。
-        openTask: (taskId) => {
-          requestFocus(taskId);
-          ctx.sidebarRight.openTab("dev-flow");
-        }
-      })
-    }, ToolCard));
-    return () => {
-      for (const unregister of unregisters) unregister();
-    };
-  }), "dev-flow: tool card");
-  ctx.effect(() => ctx.slots.inject("conversation.chat.turnTail", () => ctx.slots.register({
-    name: "conversation.chat.turnTail",
-    id: PACKAGE_NAME,
-    locale: NAMESPACE,
-    order: 40,
-    inject: () => ({
-      openDiff: (taskId, title, index) => ctx.sidebarRight.openResource(diffAddress({ taskId, title }), { params: { index } }),
-      call,
-      ui,
-      t,
-      openTask: (taskId) => {
-        requestFocus(taskId);
-        ctx.sidebarRight.openTab("dev-flow");
-      }
-    })
-  }, TurnTailCard)), "dev-flow: turn card");
   ctx.effect(() => ctx.slots.inject("plugins.bundle.config", () => ctx.slots.register({
     name: "plugins.bundle.config",
     key: PACKAGE_NAME,

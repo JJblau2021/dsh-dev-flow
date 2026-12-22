@@ -45,6 +45,8 @@ export interface UiKit {
   IconWrapFillRegular?: React.ComponentType<{ size?: number, className?: string }>
   IconNowrapFillRegular?: React.ComponentType<{ size?: number, className?: string }>
   IconInspectOutlineRegular?: React.ComponentType<{ size?: number, className?: string }>
+  /** Markdown 渲染器：用来承载 `a2ui` 围栏，由 dsh-a2ui 接管成任务卡。 */
+  MarkdownText?: React.ComponentType<{ text: string, labels: Record<string, unknown>, streaming?: boolean }>
 }
 
 declare function require(id: string): unknown

@@ -11,6 +11,22 @@
   background: var(--dsw-alias-bg-layer-1);
 }
 
+/* 对话里由 A2UI 围栏承载时，外框、标题栏和留白都属于围栏，卡片本身只保留内容排版。 */
+.card.embedded {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.invalid {
+  padding: 4px 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-state-error-primary);
+}
+
 .head {
   display: flex;
   align-items: center;
@@ -197,14 +213,6 @@
   flex: none;
   font-size: 11px;
   color: var(--dsw-alias-state-error-primary, #d1242f);
-}
-
-/* 首行尾部的补充说明（如「槽位已释放，分支保留」），单独一行、不挤状态。 */
-.note {
-  padding: 0 0 4px 26px;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--dsw-alias-label-tertiary);
 }
 
 /* 文件行可点：点开与详情面板相同的 diff 页。 */

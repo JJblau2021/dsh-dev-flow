@@ -8,6 +8,7 @@ import { handle } from './kernel/service.mjs';
 import { createDevFlowTool } from './kernel/tool.mjs';
 import { flushStateWrites, loadState, setStateWriter, statePath } from './kernel/state.mjs';
 import { loadPluginSettings } from './kernel/plugin-settings.mjs';
+import { devFlowTurnCards, devFlowTurnCardsPrompt } from './kernel/turn-cards.mjs';
 import { bindChildSession, findUsageTarget, inferActiveTask, normalizeUsage, recordUsage } from './kernel/usage.mjs';
 import { verificationNotes } from './kernel/verify.mjs';
 
@@ -125,6 +126,14 @@ export function apply(ctx) {
       interpolate: false,
       text: (context) => leadContext(scope, context, cli),
     });
+    // 本轮 dev-flow 结果不再由会话扩展在回复后追加。宿主只在这里交出「去重后的
+    // 卡片围栏」，由模型在正文里讲到对应事情时插入，保证卡片仍属于正文。
+    const section = scope.systemPrompt.section({
+      name: 'dev-flow:turn-cards',
+      order: 9480,
+      text: (context) => devFlowTurnCardsPrompt(context?.agent?.session ?? context?.session),
+    });
+    scope.effect(() => section, 'dev-flow: turn cards prompt');
   });
 
   ctx.inject(['sandboxPolicy'], (scoped) => {
@@ -172,7 +181,7 @@ export function apply(ctx) {
           const payload = body.payload ?? {};
           const sessionId = typeof payload.sessionId === 'string' ? payload.sessionId : '';
           const workspace = withState(resolveWorkspace(rpc, sessionId) ?? (typeof payload.workspace === 'string' ? payload.workspace : ''));
-          if (workspace === '' && endpoint !== 'settings-get' && endpoint !== 'settings-set' && endpoint !== 'models-list' && endpoint !== 'subagent-routes') {
+          if (workspace === '' && endpoint !== 'settings-get' && endpoint !== 'settings-set' && endpoint !== 'models-list' && endpoint !== 'subagent-routes' && endpoint !== 'turn-cards') {
             const value = endpoint === 'snapshot'
               ? { initialized: false, enabled: false, problem: '找不到工作区', counts: emptyCounts(), projects: [], bases: [], tasks: [], repos: [], agents: [] }
               : null;
@@ -189,11 +198,13 @@ export function apply(ctx) {
             ? await listModelCatalog(rpc)
             : endpoint === 'subagent-routes'
               ? await listSubagentRoutes(rpc)
-              : endpoint === 'open-apps'
-                ? await listOpenApps(rpc, workspace, payload)
-                : endpoint === 'open-path'
-                  ? await openWithApp(rpc, workspace, payload)
-                  : handle(workspace, sessionId, endpoint, payload);
+              : endpoint === 'turn-cards'
+                ? turnCardsForSession(rpc, sessionId, payload.turn)
+                : endpoint === 'open-apps'
+                  ? await listOpenApps(rpc, workspace, payload)
+                  : endpoint === 'open-path'
+                    ? await openWithApp(rpc, workspace, payload)
+                    : handle(workspace, sessionId, endpoint, payload);
           await flushStateWrites();
           if (endpoint === 'task-pause' || endpoint === 'task-stop') {
             value.interrupt = await interruptTaskAgent(rpc, value);
@@ -659,6 +670,26 @@ function asSession(value) {
   if (value?.header && typeof value.id === 'string') return value;
   if (value?.session?.header && typeof value.session.id === 'string') return value.session;
   return undefined;
+}
+
+/**
+ * 客户端正文围栏按轮次取卡片模型。这里只读会话日志，不依赖写入中的工作区快照，
+ * 因此同一轮后续状态变化后，已经渲染的围栏重新挂载时仍能拿到该轮最新模型。
+ */
+function turnCardsForSession(rpc, sessionId, requestedTurn) {
+  const session = asSession(rpc.agents?.get?.(sessionId))
+    ?? asSession(rpc.sessions?.get?.(sessionId));
+  if (session === undefined || typeof session.snapshotEvents !== 'function') {
+    throw new Error('找不到会话');
+  }
+  let events = [];
+  try {
+    events = session.snapshotEvents();
+  } catch {
+    events = [];
+  }
+  const turn = Number.isSafeInteger(requestedTurn) && requestedTurn >= 0 ? requestedTurn : undefined;
+  return devFlowTurnCards(events, turn);
 }
 
 /**

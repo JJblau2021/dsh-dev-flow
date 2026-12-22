@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 export type Translate = (key: string) => string
 
 export type Call = (
@@ -264,6 +266,44 @@ export interface TabInfo {
 /** Sidebar 的导航服务：按资源地址打开或揭示一个 tab。 */
 export interface SidebarRightService {
   openResource: (address: string, options?: { params?: unknown, revealIfOpened?: boolean }) => void
+  openTab: (tabId: string) => void
+}
+
+/** `@jjblau2021/dsh-a2ui` 提供的扩展契约（apiVersion 2）。 */
+export interface A2UIComponentMetadata {
+  title: string
+  description: string
+  props: readonly {
+    name: string
+    type: string
+    description: string
+    required?: boolean
+    defaultValue?: string
+  }[]
+  supportsChildren: boolean
+  interactive?: boolean
+  example: { title?: string; description?: string; code: string }
+}
+
+export interface A2UIComponentProps {
+  id: string
+  surfaceId: string
+  node: Readonly<Record<string, unknown>>
+  resolve(value: unknown, field?: string): unknown
+  renderChild(id: string): ReactNode
+  renderChildren(ids: readonly string[]): ReactNode
+}
+
+export interface A2UIComponentDefinition {
+  metadata: A2UIComponentMetadata
+  render(props: A2UIComponentProps): ReactNode
+}
+
+export interface A2UIService {
+  readonly apiVersion: number
+  registerComponent(name: string, definition: A2UIComponentDefinition): () => void
+  hasComponent?(name: string): boolean
+  listComponents?(): string[]
 }
 
 export interface ClientContext {
@@ -285,6 +325,9 @@ export interface ClientContext {
     inject: (name: string, register: () => () => void) => () => void
     register: (options: Record<string, unknown>, component: unknown) => () => void
   }
+  /** 可选服务注入：没有 dsh-a2ui 时不会阻塞插件加载。 */
+  inject?: (deps: string[], callback: (ctx: ClientContext & { a2ui?: A2UIService }) => void) => void
+  a2ui?: A2UIService
   /** 宿主远程过程（仅桌面端提供）：把工作区里的文件交给系统默认应用打开。 */
   remote?: {
     session?: {
