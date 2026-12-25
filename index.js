@@ -131,6 +131,7 @@ export function apply(ctx) {
     const section = scope.systemPrompt.section({
       name: 'dev-flow:turn-cards',
       order: 9480,
+      interpolate: false,
       text: (context) => devFlowTurnCardsPrompt(context?.agent?.session ?? context?.session),
     });
     scope.effect(() => section, 'dev-flow: turn cards prompt');

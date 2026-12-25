@@ -221,6 +221,21 @@ test('the system prompt carries one Column of TaskCards with built-in dividers i
   assert.equal(devFlowTurnCardsPrompt(undefined), '');
 });
 
+test('the turn-card prompt keeps task text literal instead of treating braces as template variables', () => {
+  const title = '修复 {{name}} 与 {{not a variable}} 模板';
+  const events = [
+    turnStart(1, 7),
+    devCall('login', 2, { action: 'create' }),
+    devResult('login', 3, taskResult(title, 'developing', 'login')),
+  ];
+  const prompt = devFlowTurnCardsPrompt({
+    header: { id: 'session-a' },
+    snapshotEvents: () => events,
+  });
+  assert.match(prompt, /\{\{name\}\}/u);
+  assert.match(prompt, /\{\{not a variable\}\}/u);
+});
+
 function readResponse(req, route) {
   return new Promise((resolve, reject) => {
     const res = {
@@ -279,6 +294,7 @@ test('apply exposes the turn-cards RPC and registers the turn prompt section', a
     const section = sections.find((item) => item.name === 'dev-flow:turn-cards');
     assert.ok(section, 'the dev-flow:turn-cards prompt section should be registered');
     assert.equal(section.order, 9480);
+    assert.equal(section.interpolate, false, 'task text must stay literal in the system prompt');
     assert.match(section.text({ session }), /dev-flow:TaskCard/u);
 
     assert.ok(route, 'the dev-flow RPC route should be registered');
