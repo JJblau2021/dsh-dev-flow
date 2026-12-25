@@ -1380,7 +1380,7 @@ export function SettingsForm({ ui, view, call, t }: { ui: UiKit, view?: string, 
   const [draft, setDraft] = useState<Settings | null>(null)
   const [catalog, setCatalog] = useState<ModelCatalog | null>(null)
   const [catalogError, setCatalogError] = useState('')
-  const [routeSession, setRouteSession] = useState<string | null | undefined>(undefined)
+  const [catalogProblem, setCatalogProblem] = useState('')
   const [message, setMessage] = useState('')
   useEffect(() => {
     if (view === 'summary') return undefined
@@ -1390,17 +1390,11 @@ export function SettingsForm({ ui, view, call, t }: { ui: UiKit, view?: string, 
       .catch((reason: unknown) => setMessage(reason instanceof Error ? reason.message : String(reason)))
     call('subagent-routes', {}, controller.signal)
       .then((value) => {
-        const routes = value as ModelCatalog & { sessionId?: string | null }
-        if (routes.providers?.some((provider) => provider.models.length > 0)) {
-          setCatalog(routes)
-          setRouteSession(routes.sessionId ?? null)
-          return undefined
-        }
-        return call('models-list', {}, controller.signal).then((fallback) => setCatalog(fallback as ModelCatalog))
+        const routes = value as ModelCatalog
+        setCatalog(routes)
+        setCatalogProblem(routes.problem ?? '')
       })
-      .catch(() => call('models-list', {}, controller.signal)
-        .then((fallback) => setCatalog(fallback as ModelCatalog))
-        .catch((reason: unknown) => setCatalogError(reason instanceof Error ? reason.message : String(reason))))
+      .catch((reason: unknown) => setCatalogError(reason instanceof Error ? reason.message : String(reason)))
     return () => controller.abort()
   }, [view, call])
   if (view === 'summary') return <span className="df-meta">{t('settings.summary')}</span>
@@ -1424,7 +1418,7 @@ export function SettingsForm({ ui, view, call, t }: { ui: UiKit, view?: string, 
         label="开发任务模型"
         value={draft.devModel}
         catalog={catalog}
-        error={catalogError}
+        error={catalogError || catalogProblem}
         onChange={(next) => setDraft({ ...draft, devModel: next })}
       />
       <ModelField
@@ -1432,11 +1426,13 @@ export function SettingsForm({ ui, view, call, t }: { ui: UiKit, view?: string, 
         label="验收任务模型"
         value={draft.acceptModel}
         catalog={catalog}
-        error={catalogError}
+        error={catalogError || catalogProblem}
         onChange={(next) => setDraft({ ...draft, acceptModel: next })}
       />
-      {routeSession === undefined ? null : (
-        <p className="df-form-note">模型列表来自最近会话{routeSession === null ? '' : ` ${routeSession}`} 的可用路由；新会话可能不同。</p>
+      {catalog?.enabled === true ? (
+        <p className="df-form-note">模型列表来自 DSH 全局「子代理模型选择」设置，不受会话影响。</p>
+      ) : catalogProblem === '' ? null : (
+        <p className="df-form-note" role="status">{catalogProblem}</p>
       )}
       {textFields.map(([key, label]) => (
         <label key={key} className="df-field">

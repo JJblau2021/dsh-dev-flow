@@ -2832,7 +2832,7 @@ function SettingsForm({ ui, view, call, t }) {
   const [draft, setDraft] = useState3(null);
   const [catalog, setCatalog] = useState3(null);
   const [catalogError, setCatalogError] = useState3("");
-  const [routeSession, setRouteSession] = useState3(void 0);
+  const [catalogProblem, setCatalogProblem] = useState3("");
   const [message, setMessage] = useState3("");
   useEffect3(() => {
     if (view === "summary") return void 0;
@@ -2840,13 +2840,9 @@ function SettingsForm({ ui, view, call, t }) {
     call("settings-get", {}, controller.signal).then((value) => setDraft(value)).catch((reason) => setMessage(reason instanceof Error ? reason.message : String(reason)));
     call("subagent-routes", {}, controller.signal).then((value) => {
       const routes = value;
-      if (routes.providers?.some((provider) => provider.models.length > 0)) {
-        setCatalog(routes);
-        setRouteSession(routes.sessionId ?? null);
-        return void 0;
-      }
-      return call("models-list", {}, controller.signal).then((fallback) => setCatalog(fallback));
-    }).catch(() => call("models-list", {}, controller.signal).then((fallback) => setCatalog(fallback)).catch((reason) => setCatalogError(reason instanceof Error ? reason.message : String(reason))));
+      setCatalog(routes);
+      setCatalogProblem(routes.problem ?? "");
+    }).catch((reason) => setCatalogError(reason instanceof Error ? reason.message : String(reason)));
     return () => controller.abort();
   }, [view, call]);
   if (view === "summary") return /* @__PURE__ */ React.createElement("span", { className: "df-meta" }, t("settings.summary"));
@@ -2871,7 +2867,7 @@ function SettingsForm({ ui, view, call, t }) {
       label: "\u5F00\u53D1\u4EFB\u52A1\u6A21\u578B",
       value: draft.devModel,
       catalog,
-      error: catalogError,
+      error: catalogError || catalogProblem,
       onChange: (next) => setDraft({ ...draft, devModel: next })
     }
   ), /* @__PURE__ */ React.createElement(
@@ -2881,10 +2877,10 @@ function SettingsForm({ ui, view, call, t }) {
       label: "\u9A8C\u6536\u4EFB\u52A1\u6A21\u578B",
       value: draft.acceptModel,
       catalog,
-      error: catalogError,
+      error: catalogError || catalogProblem,
       onChange: (next) => setDraft({ ...draft, acceptModel: next })
     }
-  ), routeSession === void 0 ? null : /* @__PURE__ */ React.createElement("p", { className: "df-form-note" }, "\u6A21\u578B\u5217\u8868\u6765\u81EA\u6700\u8FD1\u4F1A\u8BDD", routeSession === null ? "" : ` ${routeSession}`, " \u7684\u53EF\u7528\u8DEF\u7531\uFF1B\u65B0\u4F1A\u8BDD\u53EF\u80FD\u4E0D\u540C\u3002"), textFields.map(([key, label]) => /* @__PURE__ */ React.createElement("label", { key, className: "df-field" }, label, /* @__PURE__ */ React.createElement("input", { value: draft[key] ?? "", onChange: (event) => setDraft({ ...draft, [key]: event.target.value }) }))), /* @__PURE__ */ React.createElement(ActionButton, { ui, type: "submit", variant: "primary" }, t("action.save")), message ? /* @__PURE__ */ React.createElement("p", { className: "df-form-note", role: "status" }, message) : null);
+  ), catalog?.enabled === true ? /* @__PURE__ */ React.createElement("p", { className: "df-form-note" }, "\u6A21\u578B\u5217\u8868\u6765\u81EA DSH \u5168\u5C40\u300C\u5B50\u4EE3\u7406\u6A21\u578B\u9009\u62E9\u300D\u8BBE\u7F6E\uFF0C\u4E0D\u53D7\u4F1A\u8BDD\u5F71\u54CD\u3002") : catalogProblem === "" ? null : /* @__PURE__ */ React.createElement("p", { className: "df-form-note", role: "status" }, catalogProblem), textFields.map(([key, label]) => /* @__PURE__ */ React.createElement("label", { key, className: "df-field" }, label, /* @__PURE__ */ React.createElement("input", { value: draft[key] ?? "", onChange: (event) => setDraft({ ...draft, [key]: event.target.value }) }))), /* @__PURE__ */ React.createElement(ActionButton, { ui, type: "submit", variant: "primary" }, t("action.save")), message ? /* @__PURE__ */ React.createElement("p", { className: "df-form-note", role: "status" }, message) : null);
 }
 function modelChoiceOf(value) {
   if (value === null || value === void 0 || value === "") return null;
@@ -4251,6 +4247,127 @@ function CardView({
 // src/client/a2ui-card.tsx
 var CARD_A2UI_COMPONENT = "dev-flow:TaskCard";
 var CARD_A2UI_SURFACE_ID = "dev-flow-task-card";
+var CARD_FIELD_SCHEMA = {
+  type: "object",
+  properties: {
+    label: { type: "string" },
+    value: { type: "string" }
+  },
+  required: ["label", "value"],
+  additionalProperties: false
+};
+var CARD_SECTION_SCHEMA = {
+  type: "object",
+  properties: {
+    kind: { const: "section" },
+    title: { type: "string" }
+  },
+  required: ["kind", "title"],
+  additionalProperties: false
+};
+var CARD_FILE_SCHEMA = {
+  type: "object",
+  properties: {
+    kind: { const: "file" },
+    title: { type: "string" },
+    added: { type: "string" },
+    deleted: { type: "string" }
+  },
+  required: ["kind", "title", "added", "deleted"],
+  additionalProperties: false
+};
+var CARD_CHILD_TASK_SCHEMA = {
+  type: "object",
+  properties: {
+    kind: { const: "task" },
+    title: { type: "string" },
+    status: { type: "string" },
+    taskKey: { type: "string" }
+  },
+  required: ["kind", "title", "status", "taskKey"],
+  additionalProperties: false
+};
+var TASK_CARD_MODEL_SCHEMA = {
+  type: "object",
+  properties: {
+    kind: { const: "task" },
+    isAcceptTask: { type: "boolean" },
+    taskId: { type: "string" },
+    taskTitle: { type: "string" },
+    title: { type: "string" },
+    phase: { type: "string" },
+    running: { type: "boolean" },
+    status: { type: "string" },
+    note: { type: "string" },
+    fields: {
+      type: "array",
+      items: { $ref: "#/$defs/cardField" }
+    },
+    children: {
+      type: "array",
+      items: {
+        anyOf: [
+          { $ref: "#/$defs/cardSection" },
+          { $ref: "#/$defs/cardFile" },
+          { $ref: "#/$defs/cardChildTask" }
+        ]
+      }
+    }
+  },
+  required: [
+    "kind",
+    "isAcceptTask",
+    "taskId",
+    "taskTitle",
+    "title",
+    "phase",
+    "running",
+    "status",
+    "note",
+    "fields",
+    "children"
+  ],
+  additionalProperties: false
+};
+var PLAIN_CARD_MODEL_SCHEMA = {
+  type: "object",
+  properties: {
+    kind: { const: "plain" },
+    text: { type: "string" }
+  },
+  required: ["kind", "text"],
+  additionalProperties: false
+};
+var CARD_A2UI_SCHEMA = {
+  $schema: "https://json-schema.org/draft/2020-12/schema",
+  type: "object",
+  $defs: {
+    cardField: CARD_FIELD_SCHEMA,
+    cardSection: CARD_SECTION_SCHEMA,
+    cardFile: CARD_FILE_SCHEMA,
+    cardChildTask: CARD_CHILD_TASK_SCHEMA,
+    taskCard: TASK_CARD_MODEL_SCHEMA,
+    plainCard: PLAIN_CARD_MODEL_SCHEMA
+  },
+  properties: {
+    component: { const: CARD_A2UI_COMPONENT },
+    card: {
+      anyOf: [
+        { $ref: "#/$defs/taskCard" },
+        { $ref: "#/$defs/plainCard" },
+        { $ref: "#/$defs/PathBinding" }
+      ]
+    },
+    sessionId: {
+      anyOf: [
+        { type: "string" },
+        { $ref: "#/$defs/PathBinding" }
+      ]
+    }
+  },
+  required: ["component", "card"],
+  additionalProperties: false
+};
 var ready = false;
 var listeners = /* @__PURE__ */ new Set();
 function setCardA2UIReady(next) {
@@ -4326,14 +4443,14 @@ function devFlowTaskCardA2UIDefinition(deps) {
     props: [
       {
         name: "card",
-        type: "object",
-        description: "\u4EFB\u52A1\u5361\u6A21\u578B\uFF08kind\u3001\u6807\u9898\u3001\u72B6\u6001\u3001\u5B57\u6BB5\u4E0E\u5B50\u9879\uFF09\uFF0C\u901A\u5E38\u901A\u8FC7 dataModel \u7684 /card \u8DEF\u5F84\u7ED1\u5B9A\u4F20\u5165\u3002",
+        type: 'object | {"@path": "/..."}',
+        description: "\u4EFB\u52A1\u5361\u6A21\u578B\uFF08kind\u3001\u6807\u9898\u3001\u72B6\u6001\u3001\u5B57\u6BB5\u4E0E\u5B50\u9879\uFF09\u6216 dataModel \u7684 /card \u8DEF\u5F84\u7ED1\u5B9A\u3002",
         required: true
       },
       {
         name: "sessionId",
-        type: "string",
-        description: "\u4F1A\u8BDD id\uFF0C\u9009\u4E2D\u5B50\u4EFB\u52A1\u6216\u6587\u4EF6\u9884\u89C8\u65F6\u7528\u6765\u5B9A\u4F4D\u5DE5\u4F5C\u533A\uFF1B\u901A\u5E38\u7ED1\u5B9A dataModel \u7684 /sessionId\u3002"
+        type: 'string | {"@path": "/..."}',
+        description: "\u4F1A\u8BDD id \u6216 dataModel \u7684 /sessionId \u8DEF\u5F84\u7ED1\u5B9A\uFF0C\u9009\u4E2D\u5B50\u4EFB\u52A1\u6216\u6587\u4EF6\u9884\u89C8\u65F6\u7528\u6765\u5B9A\u4F4D\u5DE5\u4F5C\u533A\u3002"
       }
     ],
     supportsChildren: false,
@@ -4346,6 +4463,7 @@ function devFlowTaskCardA2UIDefinition(deps) {
   };
   return {
     metadata,
+    schema: CARD_A2UI_SCHEMA,
     render({ id, node, resolve }) {
       const model = normalizeCardModel(pick(resolve, node, "card"));
       if (model === null) {
@@ -4422,7 +4540,7 @@ function apply(ctx) {
   if (typeof ctx.inject === "function") {
     ctx.inject(["a2ui"], (a2uiCtx) => {
       const a2ui = a2uiCtx.a2ui;
-      if (a2ui?.apiVersion !== 2) return;
+      if (a2ui?.apiVersion !== 3) return;
       const definition2 = devFlowTaskCardA2UIDefinition({
         t,
         call,

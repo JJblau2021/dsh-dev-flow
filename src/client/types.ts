@@ -226,6 +226,8 @@ export interface ModelCatalogModel {
 
 export interface ModelCatalog {
   providers: { id: string, name: string, models: ModelCatalogModel[] }[]
+  enabled?: boolean
+  problem?: string
 }
 
 export interface Settings {
@@ -269,7 +271,7 @@ export interface SidebarRightService {
   openTab: (tabId: string) => void
 }
 
-/** `@jjblau2021/dsh-a2ui` 提供的扩展契约（apiVersion 2）。 */
+/** `@jjblau2021/dsh-a2ui` 提供的扩展契约（apiVersion 3）。 */
 export interface A2UIComponentMetadata {
   title: string
   description: string
@@ -285,6 +287,9 @@ export interface A2UIComponentMetadata {
   example: { title?: string; description?: string; code: string }
 }
 
+/** 组件节点的标准 JSON Schema（draft 2020-12）。 */
+export type A2UIJsonSchema = Readonly<Record<string, unknown>>
+
 export interface A2UIComponentProps {
   id: string
   surfaceId: string
@@ -292,10 +297,14 @@ export interface A2UIComponentProps {
   resolve(value: unknown, field?: string): unknown
   renderChild(id: string): ReactNode
   renderChildren(ids: readonly string[]): ReactNode
+  pending: boolean
+  dispatchAction(name: string, context?: unknown): Promise<boolean>
+  updateDataModel(path: string, value: unknown): boolean
 }
 
 export interface A2UIComponentDefinition {
   metadata: A2UIComponentMetadata
+  schema: A2UIJsonSchema
   render(props: A2UIComponentProps): ReactNode
 }
 

@@ -294,20 +294,45 @@ async function listModelCatalog(rpc) {
 }
 const acceptanceSignals = new Set();
 
-/** 当前会话允许的子代理路由：优先读最后一个策略事件，没有策略时退回父会话模型。 */
-function subagentRoutesOf(session) {
-  const events = session?.snapshotEvents?.() ?? [];
-  for (let index = events.length - 1; index >= 0; index -= 1) {
-    const event = events[index];
-    if (event?.type !== 'subagent/model-selection-policy') continue;
-    return (event.data?.allowedModels ?? [])
-      .map((item) => ({ provider: String(item?.provider ?? ''), model: String(item?.model ?? '') }))
-      .filter((item) => item.provider !== '' && item.model !== '');
+/**
+ * 宿主全局「子代理模型选择」设置当前允许的模型。
+ * 该设置是全局的，每次读取都取宿主实时值，不受当前或最近会话影响。
+ */
+function globalSubagentRoutes(rpc) {
+  const selection = typeof rpc?.get === 'function'
+    ? rpc.get('subagentModelSelection')
+    : rpc?.subagentModelSelection;
+  if (selection === undefined || typeof selection.allowedRoutes !== 'function') {
+    return {
+      enabled: false,
+      routes: [],
+      problem: '宿主没有提供「子代理模型选择」设置，请确认宿主工具插件可用后重启 DSH。',
+    };
   }
-  const config = session?.requestHeader?.()?.config ?? session?.requestContext?.();
-  return config?.provider && config?.model
-    ? [{ provider: config.provider, model: config.model }]
-    : [];
+  let routes;
+  try {
+    routes = selection.allowedRoutes();
+  } catch (error) {
+    return {
+      enabled: false,
+      routes: [],
+      problem: `读取全局「子代理模型选择」设置失败：${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
+  if (routes === undefined) {
+    return {
+      enabled: false,
+      routes: [],
+      problem: '宿主未启用「子代理模型选择」设置，目前只能跟随主会话模型。',
+    };
+  }
+  return {
+    enabled: true,
+    routes: routes
+      .map((item) => ({ provider: String(item?.provider ?? ''), model: String(item?.model ?? '') }))
+      .filter((item) => item.provider !== '' && item.model !== ''),
+    problem: '',
+  };
 }
 
 async function routeCatalog(rpc, routes) {
@@ -323,7 +348,7 @@ async function routeCatalog(rpc, routes) {
     try {
       info = await rpc.llm.resolveModelInfo(route.provider, route.model);
     } catch {
-      continue;
+      // 详情只用于展示。模型已经在全局允许列表里，不能因为一次解析失败就从候选里消失。
     }
     const group = groups.get(route.provider) ?? {
       id: route.provider,
@@ -333,30 +358,23 @@ async function routeCatalog(rpc, routes) {
     if (group.models.some((model) => model.id === route.model)) continue;
     group.models.push({
       id: route.model,
-      name: info.name ?? route.model,
-      ...(info.description === undefined ? {} : { description: info.description }),
-      efforts: info.reasoning?.efforts ?? [],
-      defaultEffort: info.reasoning?.defaultEffort ?? null,
+      name: info?.name ?? route.model,
+      ...(info?.description === undefined ? {} : { description: info.description }),
+      efforts: info?.reasoning?.efforts ?? [],
+      defaultEffort: info?.reasoning?.defaultEffort ?? null,
     });
     groups.set(route.provider, group);
   }
   return { providers: [...groups.values()] };
 }
 
-/** 插件设置页不知道当前会话，默认取最近创建的顶层会话。 */
+/** 设置页的模型候选来自宿主全局的子代理允许列表，与会话无关。 */
 async function listSubagentRoutes(rpc) {
-  const sessions = (rpc.sessions?.list?.() ?? []).filter((session) => {
-    const header = session?.header;
-    if (header?.parentSession !== undefined && header.parentSession !== null) return false;
-    if (typeof header?.delegationDepth === 'number' && header.delegationDepth > 0) return false;
-    return true;
-  });
-  const session = sessions.at(-1);
-  const routes = session === undefined ? [] : subagentRoutesOf(session);
+  const { enabled, routes, problem } = globalSubagentRoutes(rpc);
   return {
     ...(await routeCatalog(rpc, routes)),
-    sessionId: session?.header?.id ?? null,
-    source: routes.length === 0 ? 'none' : 'session',
+    enabled,
+    ...(problem === '' ? {} : { problem }),
   };
 }
 
@@ -364,11 +382,16 @@ async function acceptanceAgentOptions(rpc, sessionId, choice) {
   const provider = typeof choice?.provider === 'string' ? choice.provider : '';
   const model = typeof choice?.model === 'string' ? choice.model : '';
   if (provider === '' || model === '') return undefined;
-  const session = rpc.sessions?.get?.(sessionId);
-  const routes = subagentRoutesOf(session);
-  if (routes.length > 0 && !routes.some((route) => route.provider === provider && route.model === model)) {
+  void sessionId;
+  const { enabled, routes, problem } = globalSubagentRoutes(rpc);
+  if (!enabled) {
+    const error = new Error(`无法为验收任务固定模型 ${provider}/${model}：${problem} 请改 DSH 的全局「子代理模型选择」设置，或把验收任务模型设为跟随主会话。`);
+    error.code = 'model-not-allowed';
+    throw error;
+  }
+  if (!routes.some((route) => route.provider === provider && route.model === model)) {
     const available = routes.map((route) => `${route.provider}/${route.model}`).join('、');
-    const error = new Error(`验收任务模型 ${provider}/${model} 不在当前会话允许的子代理路由里；可用：${available || '无'}。请改插件设置，或新开一个包含该模型的会话。`);
+    const error = new Error(`验收任务模型 ${provider}/${model} 不在 DSH 全局「子代理模型选择」的允许列表里；可用：${available || '无'}。请改 DSH 的子代理模型选择设置。`);
     error.code = 'model-not-allowed';
     throw error;
   }
@@ -748,4 +771,4 @@ function readBody(req) {
   });
 }
 
-export { acceptanceAgentOptions, launchAcceptance, listSubagentRoutes, subagentRoutesOf };
+export { acceptanceAgentOptions, launchAcceptance, listSubagentRoutes };

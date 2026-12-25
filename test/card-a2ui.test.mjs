@@ -167,7 +167,7 @@ function loadClient(call = async () => ({ cards: [] })) {
 
   const components = new Map();
   const a2ui = {
-    apiVersion: 2,
+    apiVersion: 3,
     registerComponent(name, definition) {
       components.set(name, definition);
       return () => { components.delete(name); };
@@ -224,7 +224,26 @@ test('apply registers only the namespaced TaskCard A2UI component with a runnabl
   assert.equal(client.slots.some((item) => item.definition.name === 'conversation.chat.node'), false);
   assert.equal(client.slots.some((item) => item.definition.name === 'conversation.chat.turnTail'), false);
   assert.equal(client.slots.some((item) => item.definition.name === 'tool.call.toolview'), false);
-  assert.deepEqual(JSON.parse(JSON.stringify(taskDefinition.metadata.props.map((prop) => [prop.name, prop.type, Boolean(prop.required)]))), [['card', 'object', true], ['sessionId', 'string', false]]);
+  assert.deepEqual(JSON.parse(JSON.stringify(taskDefinition.metadata.props.map((prop) => [prop.name, prop.type, Boolean(prop.required)]))), [
+    ['card', 'object | {"@path": "/..."}', true],
+    ['sessionId', 'string | {"@path": "/..."}', false],
+  ]);
+  assert.equal(taskDefinition.schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
+  assert.equal(taskDefinition.schema.type, 'object');
+  assert.equal(taskDefinition.schema.properties.component.const, 'dev-flow:TaskCard');
+  assert.deepEqual(JSON.parse(JSON.stringify(taskDefinition.schema.required)), ['component', 'card']);
+  assert.equal(taskDefinition.schema.additionalProperties, false);
+  assert.deepEqual(JSON.parse(JSON.stringify(taskDefinition.schema.properties.card.anyOf)), [
+    { $ref: '#/$defs/taskCard' },
+    { $ref: '#/$defs/plainCard' },
+    { $ref: '#/$defs/PathBinding' },
+  ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(taskDefinition.schema.properties.sessionId.anyOf)), [
+    { type: 'string' },
+    { $ref: '#/$defs/PathBinding' },
+  ]);
+  assert.equal(taskDefinition.schema.$defs.taskCard.properties.kind.const, 'task');
+  assert.equal(taskDefinition.schema.$defs.plainCard.properties.kind.const, 'plain');
 
   const example = JSON.parse(taskDefinition.metadata.example.code);
   assert.equal(example.version, '1.0');

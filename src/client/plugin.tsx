@@ -84,7 +84,7 @@ export function apply(ctx: ClientContext) {
   if (typeof ctx.inject === 'function') {
     ctx.inject(['a2ui'], (a2uiCtx) => {
       const a2ui = a2uiCtx.a2ui
-      if (a2ui?.apiVersion !== 2) return
+      if (a2ui?.apiVersion !== 3) return
       const definition = devFlowTaskCardA2UIDefinition({
         t, call, ui: ui as unknown as Record<string, unknown>, openTask, openDiff,
       })
